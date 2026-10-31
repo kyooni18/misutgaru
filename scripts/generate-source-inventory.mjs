@@ -17,7 +17,7 @@ const output = path.join(repoRoot, 'docs/source-map/INVENTORY.md');
 const roots = ['packages', 'packages-private', 'scripts'];
 const ignoredDirectories = new Set(['node_modules', '.git', '.pi', 'dist', 'built', 'build', 'coverage', 'storybook-static', 'target']);
 const sourceExtensions = new Set([
-  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue',
+  '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.vue', '.mun',
   '.scss', '.sass', '.css', '.html', '.json', '.json5', '.yml', '.yaml', '.sh',
 ]);
 

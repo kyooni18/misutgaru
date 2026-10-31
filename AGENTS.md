@@ -13,11 +13,11 @@ The phase journals under `docs/archive` are history only. Their Vune counts, dep
 
 ## Current validation boundary
 
-The active frontend is Vue-only. Vune sources, packages, compiler integration, host adapters, and the `packages/modules/Vune` submodule are not part of the current build. Frontend changes should pass `pnpm --filter frontend typecheck` and `pnpm --filter frontend build`; repository-wide structural changes should also pass `pnpm verify:integrity`.
+The active frontend has a Vue shell and independent native Mün islands. Read `docs/FRONTEND_HYBRID.md` before changing framework boundaries. Mün uses the local `packages/modules/Mun` workspace and current `@mun-ui/*` names. Vune remains absent. Frontend changes should pass `pnpm --filter frontend typecheck` and `pnpm --filter frontend build`; repository-wide structural changes should also pass `pnpm verify:integrity`.
 
 ## Fork-specific rules
 
-- Keep the active frontend on Vue 3. Do not introduce `.vune` sources, `vune-ui`, `@vune-ui/*`, Vune host adapters, or Vune-specific build steps.
+- Keep the active shell on Vue 3; use native `@mun-ui/web` islands for incremental Mün adoption. Never render Mün graphs through Vue. Do not introduce `.vune` sources, `vune-ui`, `@vune-ui/*`, Vune host adapters, or Vune-specific build steps.
 - Prefer upstream-shaped Vue components and Vue composables when restoring or extending UI behavior, and isolate fork-only contracts/helpers in `packages/misutgaru-core` when practical.
 - Keep NIRAX routing and component lifecycle integration compatible with the Vue application root.
 - Treat documents under `docs/archive` and Vune-specific migration notes as historical references, not current implementation requirements.

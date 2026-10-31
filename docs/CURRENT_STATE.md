@@ -1,5 +1,9 @@
 # Current project state
 
+Frontend update (2026-10-31): Vue remains the shell and native Mün islands now
+compile/render independently. The older Vue-only checkpoint below is historical;
+see [FRONTEND_HYBRID.md](FRONTEND_HYBRID.md) for current setup and validation.
+
 Checkpoint date: 2026-09-10.
 
 Misutgaru is a Misskey `2026.9.0` fork with a Vue 3 frontend, backend runtime optimizations, and fork-specific thread, translation, recommendation, and push behavior.

@@ -5,15 +5,15 @@ Misutgaru retains the Misskey protocol, database lineage, API surface, and packa
 ## Frontend path
 
 ```text
-Vue application and components
-  -> NIRAX route/component binding
-  -> Vue reactivity and composables
-  -> Vue templates / CSS / browser DOM
+Vue application shell / NIRAX / established application services
+  -> Vue SFC compiler and runtime -> Vue-owned DOM
+  -> lazy MunIsland host -> Mün compiler / core / native web -> Mün-owned DOM
 ```
 
-The current frontend is Vue-only. Vune compiler plugins, renderer packages, host adapters, native Vune views, and Vune-specific motion/runtime layers are not part of the active application path.
-
-NIRAX continues to provide route matching/navigation while the application root, route views, component lifecycle, and reactive state ownership remain in Vue.
+The independent renderers share a document and explicit service/snapshot
+contracts. They never patch each other's descendants or translate View Graphs
+into Vue VNodes. See [FRONTEND_HYBRID.md](FRONTEND_HYBRID.md) for ownership,
+lifecycles, setup, retained legacy sources and validation boundaries.
 
 ## Timeline rendering path
 

@@ -1,0 +1,145 @@
+# Independent Vue and Mün frontend
+
+Vue remains the application shell (`src/boot/main-boot.ts`), NIRAX router owner,
+and owner of established account, preferences, API, streaming and dialog services.
+No backend source or contract changes are required.
+
+## Build and checkout
+
+The framework is the existing independent checkout at the ignored
+`packages/modules/Mun` workspace. A fresh setup can instead link sibling `../Mun`. Its current package names are
+`@mun-ui/*`: the native renderer previously named `@mun/web` is `@mun-ui/web`.
+Do not install older published `@mun/*` packages alongside it.
+
+For a fresh checkout:
+
+```sh
+node scripts/link-mun.mjs  # MUN_ROOT may select a different framework checkout
+pnpm install
+pnpm build:mun
+pnpm --filter frontend typecheck
+pnpm --filter frontend build
+pnpm --filter frontend test:hybrid
+```
+
+The setup script validates and preserves existing embedded checkouts/links; it
+creates a sibling link only when none exists and never downloads or modifies Mün. This app does not vendor or pin the separate framework repository: use the
+validated revision below to reproduce this checkpoint. `pnpm dev` builds Mün
+before starting its existing frontend server; there is no additional development
+server. Framework sources edited during development need their dist rebuilt.
+
+`packages/frontend/vite.config.ts` runs the actual Mün compiler plugin only on
+`.mun` files and retains `@vitejs/plugin-vue` for SFCs. Vue/TypeScript sources
+never pass through Mün lowering. Host adapters have explicit TypeScript contracts;
+`.mun` exports are declared in `src/types/mun.d.ts`. Add accurate declarations for
+new typed Mün entries. Mün language bodies are compiled by Mün, not typechecked
+by vue-tsc; this app does not currently generate their export declarations.
+
+Workspace dependencies build core/compiler/web in order. Vite dedupes Vue and
+canonical Mün core/web packages. Native runtime imports live in lazy island
+entries, preserving dynamic imports, code splitting and tree shaking.
+
+## DOM ownership and lifetime
+
+`src/components/MunIsland.vue` creates one empty div or span, with no Vue children
+or slots. Vue owns its placement/attributes; Mün owns every descendant, including
+text, events, refs and lifecycle effects. Never put Vue children, `v-html`, or a
+Vue Teleport target inside that subtree. Compose frameworks using separate
+containers. Normal event bubbling, inherited fonts, theme variables and global
+styles remain available, without Shadow DOM or iframes.
+
+The neutral `IslandDefinition.mount(host, context)` contract returns an idempotent
+disposer. `src/hybrid/mun-island.ts` implements it using `@mun-ui/web.mount` and
+native View Graphs directly, with no Vue imports or VNodes. Each mount gets an
+isolated input State and renderer lifetime. Input replacements invalidate a stable
+host View without remounting: compatible updates retain local State, DOM and focus.
+
+Keep loader/services identities stable in Vue setup. Replacing either, or the
+container tag, replaces the island. Route removal, unmount and KeepAlive
+deactivation dispose it and abort the context signal. KeepAlive reactivation
+starts fresh; store durable screen state in its established owner. A generation
+check rejects stale async imports and suppresses disposed islands' outputs.
+
+The boundary emits `ready`, `error`, and `event(name,payload)`. Load/mount/disposal
+errors go to the host, without a compatibility-renderer fallback. Async service
+operations should use `context.signal` and handle their own errors. Later native
+renderer callback exceptions use normal browser error reporting; the current
+native renderer has no Vue-style errorCaptured boundary.
+
+Mün disposal releases View subscriptions/lifecycles, DOM event/ref resources,
+geometry/lazy observers and motion resources. Components must release external
+resources in `.onDisappear` or bind them to the context AbortSignal.
+
+## State, events and application services
+
+`src/hybrid/contracts.ts` contains no renderer/reactivity imports. Inputs are
+plain immutable snapshots replaced explicitly, never deep-watched. Do not pass
+Vue proxies/refs or Mün State across the boundary. Output events use `context.emit`
+or typed callbacks. `createSnapshotChannel` is notification plumbing, not a new
+application store.
+
+`src/hybrid/application.ts` defines neutral session, navigation, typed Misskey API
+and confirm-dialog interfaces. `vue-application.ts` implements them through the
+existing `$i`, NIRAX mainRouter, misskeyApi and os.confirm, without another session,
+router, client, cache or auth flow. Session snapshots expose identity/roles without
+tokens. Subscriptions allocate watchers/listeners only while subscribed and return
+unsubscribe functions. Account switching retains existing reload semantics. API
+payloads are copied because the existing client appends credentials internally.
+
+Pass `vueApplicationServices` to screen islands as needed. Future Mün shells can
+implement these contracts and host Vue in separate containers using the same
+mount/dispose contract. A reverse Vue adapter and shell migration remain future
+work. Shared dialog/overlay services preserve existing focus, shortcuts, stacking
+and navigation ownership; islands should not install competing global handlers.
+
+## Shipped integrations and preserved work
+
+- `MkNumber.vue` lazily hosts `src/components/MkAnimatedNumber.mun`, adapted from
+  the existing native number implementation. Its formatter uses the shell's
+  existing locale formatter. The component and typed animation service are local
+  to this repository; there is no dependency on `Misutgaru-Mun`.
+  Timing and overlapping transitions are preserved; disposal cancels pending RAFs.
+- `MkUserPopup.vue` retains Vue card content, loading/error handling, follow
+  controls and current popup motion. `MkUserPopupBlur.mun` independently renders
+  the native blur extracted from its former Mün card, retaining radial profile,
+  clipping and transition duration.
+- Header, sidebar and post form previously rendered old Mün graphs through
+  `@mun/vue`. Their established Vue templates/CSS were recovered from Git rather
+  than translating graphs into VNodes. Current sidebar button sizing is retained.
+  The old `.mun` sources, including their ongoing uncommitted package renames,
+  remain available for migration. Those legacy adapter views are inactive and
+  require porting to current APIs before reuse.
+- The active frontend has no `@mun/vue` or `@mun-ui/vue` dependency.
+
+Typed lazy entries explicitly accept their `.mun` dependencies for HMR and call
+`replaceRender` on the native definition. Only live native mounts invalidate;
+Mün reconciles changed View types and owns disposal, while Vue state stays mounted.
+Structural edits can reset Mün state; host/runtime edits can still trigger normal
+Vue HMR or a Vite reload. Ordinary input updates preserve state.
+
+## Verification checkpoint
+
+Framework revision: `f27c00cc3985082e90d5efd0ca948a0622553291` in the existing `packages/modules/Mun` checkout.
+No framework changes were required. The previous active adapter Views use APIs
+removed from the current core. Their Vue hosts now use the preserved Vue
+templates, while native islands use the current compiler and DOM renderer.
+
+`pnpm --filter frontend test:hybrid` uses Chromium, the actual Vite compilers and
+native DOM renderer to verify:
+
+- Vue-only loading without Mün runtime requests, native-only rendering and both
+  renderers together; reactive inputs, events, stable DOM identity and focus;
+- disposal, repeated mounts, canceled delayed imports, load-error isolation,
+  Mün HMR retaining Vue state, and navigation between fixture pages;
+- the actual MkNumber integration's animation, input update, locale formatter
+  and pending animation-frame cleanup;
+- production fixture splitting with no Vue adapter in its module graph.
+
+Passed in `~/Code/misutgaru`: native workspace build, frontend vue-tsc, full
+production build with locale bundles, all 40 frontend unit files / 244 tests,
+the Chromium hybrid browser suite, repository integrity, and SPDX checks.
+Existing build/unit warnings remain. Source inventory generation includes `.mun`
+and uses the local pinned upstream checkout for comparison.
+Live authenticated end-to-end posting/search/notification flows are outside this
+checkpoint. Pre-existing backend translation work is preserved byte-for-byte;
+this frontend integration makes no backend source or API changes.

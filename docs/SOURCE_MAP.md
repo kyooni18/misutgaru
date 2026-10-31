@@ -13,6 +13,9 @@ Use this file for architectural navigation and `docs/source-map/INVENTORY.md` fo
 
 ## Frontend
 
+See [FRONTEND_HYBRID.md](FRONTEND_HYBRID.md) for `src/components/MunIsland.vue`,
+neutral contracts/services in `src/hybrid`, and browser checks in `test/hybrid`.
+
 | File | Responsibility |
 | --- | --- |
 | `packages/frontend/src/lib/nirax-core.ts` | renderer-neutral route matching, redirects, navigation state and events |
