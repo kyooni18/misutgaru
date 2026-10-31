@@ -155,3 +155,19 @@ Vue directive and native button refs use the same implementation and cleanup.
 action updates/callbacks and disposal of tooltip refs. Remaining avatar, editor,
 tab and transition compositions stay Vue-owned; their legacy adapter-based
 whole-view sources are still inactive, not silently routed through Vue rendering.
+
+## Docker deployment verification
+
+`./serve.sh` was run end-to-end in `~/Code/misutgaru` after the native renderer
+manifest was included in Docker's dependency-install stage. It exited 0, and
+web, PostgreSQL and Redis reached healthy status. A Chromium visit to the live
+localhost service returned HTTP 200, mounted Vue and two native Mün islands,
+and raised no page exceptions.
+
+A separate infrastructure failure occurred when the macOS host disk filled:
+the AppleDocker VM entered emergency read-only mode. After reclaiming generated
+build outputs and restarting the container engine, a test container could start
+and the complete serve script succeeded. A bare Dockerfile syntax-stage error
+can therefore reflect engine/filesystem failure; check a simple container start
+and engine logs before changing application code. No persistent data volumes
+were removed.
