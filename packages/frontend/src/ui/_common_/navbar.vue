@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, { [$style.iconOnly]: iconOnly }]">
+<div :class="[$style.root, { [$style.iconOnly]: iconOnly, [blurStyles.drawerPanel]: props.asDrawer }]">
 	<MunIsland :class="[blurStyles.edge, { [blurStyles.drawer]: props.asDrawer }]" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
 	<div :class="$style.body">
 		<div :class="$style.top">
@@ -110,7 +110,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import MunIsland from '@/components/MunIsland.vue';
 import blurStyles from './navbar.blur.module.css';
-const blurInputs = computed(() => Object.freeze({ drawer: props.asDrawer ?? false }));
+const blurInputs = computed(() => Object.freeze({ drawer: props.asDrawer ?? false, animated: prefer.s.animation }));
 const topBlurInputs = Object.freeze({ edge: 'top' as const });
 const bottomBlurInputs = Object.freeze({ edge: 'bottom' as const });
 const loadBlur = () => import('@/hybrid/navbar-blur.js').then(module => module.navbarBlur);
@@ -248,7 +248,7 @@ function menuEdit() {
 .root {
 	position: relative;
 	isolation: isolate;
-	--nav-width: 250px;
+	--nav-width: calc(250px + var(--navbar-safe-left, 0px));
 	--nav-icon-only-width: 80px;
 	--nav-bg-transparent: color(from var(--MI_THEME-navBg) srgb r g b / 0.5);
 
@@ -269,6 +269,7 @@ function menuEdit() {
 	overscroll-behavior: contain;
 	background: var(--MI_THEME-navBg);
 	contain: strict;
+	padding-left: var(--navbar-safe-left, 0px);
 
 	/* 画面が縦に長い、設置している項目数が少ないなどの環境においても確実にbottomを最下部に表示するため */
 	display: flex;
@@ -413,7 +414,9 @@ function menuEdit() {
 		top: 0;
 		z-index: 1;
 		display: flex;
-		height: var(--top-height);
+		height: calc(var(--top-height) + var(--navbar-safe-top, 0px));
+		padding-top: var(--navbar-safe-top, 0px);
+		box-sizing: border-box;
 		padding-left: 6px;
 	}
 
@@ -449,6 +452,7 @@ function menuEdit() {
 		position: sticky;
 		bottom: 0;
 		padding-top: 20px;
+		padding-bottom: var(--navbar-safe-bottom, 0px);
 	}
 
 	.post {
@@ -687,6 +691,7 @@ function menuEdit() {
 		position: sticky;
 		bottom: 0;
 		padding-top: 20px;
+		padding-bottom: var(--navbar-safe-bottom, 0px);
 	}
 
 	.widget {

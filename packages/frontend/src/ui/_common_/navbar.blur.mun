@@ -2,15 +2,38 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { namedArguments } from '@mun-ui/core'
 import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
 
 // Fade immediately outside the drawer: at halfway, only 25% radius remains.
 // The desktop keeps its original narrow edge profile.
-export function navbarBlurView(drawer = false) {
-  const profile = drawer
-    ? BlurProfile.linear({ from: 'trailing', to: 'leading' }).easing('easeIn')
-    : BlurProfile.edge('leading', 96).easing('easeOut')
-  return ProgressiveBlur(profile, { radius: 12 })
+export function navbarBlurView(drawer = false, animated = true) {
+  return NavbarEdgeBlur(namedArguments({ drawer, animated }))
+}
+
+struct NavbarEdgeBlur: View {
+  let drawer = false
+  let animated = true
+  @State var amount = 0
+  @State var frame = 0
+  var body: some View {
+    ProgressiveBlur(drawer
+      ? BlurProfile.linear({ from: 'trailing', to: 'leading' }).easing('easeIn')
+      : BlurProfile.edge('leading', 96).easing('easeOut'), {
+      radius: 12, amount: drawer && animated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? amount : 1, fadeMs: animated && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 320 : 0,
+    })
+    .onAppear {
+      if (!drawer || !animated || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        amount = 1
+      } else {
+        // Paint the zero-strength frame before changing the native blur amount.
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => { amount = 1; frame = 0 })
+        })
+      }
+    }
+    .onDisappear { cancelAnimationFrame(frame); frame = 0 }
+  }
 }
 
 // Sticky controls need one continuous fade over their own bounds. Unlike the

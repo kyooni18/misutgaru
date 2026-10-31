@@ -181,3 +181,12 @@ and a normalized Mün `BlurProfile.linear` fade. A fixed 96px host/profile is
 reserved for desktop sidebars; using it on the mobile drawer left an abrupt
 clear region in the exposed page. Chromium and WebKit regression checks cover
 393px, 430px and 768px viewports using the production CSS module and native view.
+
+Mobile navigation keeps the full-height blur behind the status bar while the
+sticky header/footer and landscape inset protect interactive controls. Safe-area
+padding belongs to navbar content, not the outer drawer. Native `NavbarEdgeBlur`
+uses Mün state and `onAppear` to fade its ProgressiveBlur amount after the first
+paint, cancelling pending animation frames on disappearance. Application animation
+preferences and system reduced motion skip the fade. Browser regression checks
+use the actual navbar CSS and native view, including nonzero top/bottom/left
+insets, scrolled sticky controls, repeated appearances, and immediate disposal.

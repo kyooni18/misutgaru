@@ -15,3 +15,9 @@
  /* The parent is the drawer panel: cover all exposed page space. */
  width: max(0px, calc(100vw - 100%));
 }
+
+.drawerPanel {
+ --navbar-safe-top: env(safe-area-inset-top, 0px);
+ --navbar-safe-bottom: env(safe-area-inset-bottom, 0px);
+ --navbar-safe-left: env(safe-area-inset-left, 0px);
+}

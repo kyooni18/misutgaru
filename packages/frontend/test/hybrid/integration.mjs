@@ -17,7 +17,7 @@ import { chromium, webkit } from '@playwright/test';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
 const entry = `import {createApp} from 'vue'; import App from '/test/hybrid/App.vue'; createApp(App).mount('#app');`;
-const native = `import {mount} from '@mun-ui/web'; import {namedArguments} from '@mun-ui/core'; import {Counter} from '/test/hybrid/Counter.mun'; import {popupBlur} from '/src/hybrid/popup-blur.ts'; import {headerActions} from '/src/hybrid/header-actions.ts'; import {navbarBlur} from '/src/hybrid/navbar-blur.ts'; import navBlurStyles from '/src/ui/_common_/navbar.blur.module.css'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
+const native = `import {mount} from '@mun-ui/web'; import {namedArguments} from '@mun-ui/core'; import {Counter} from '/test/hybrid/Counter.mun'; import {popupBlur} from '/src/hybrid/popup-blur.ts'; import {headerActions} from '/src/hybrid/header-actions.ts'; import {navbarBlur} from '/src/hybrid/navbar-blur.ts'; import navBlurStyles from '/src/ui/_common_/navbar.blur.module.css'; import navLayout from '/src/ui/_common_/navbar.vue?vue&type=style&index=0&module=true&lang.module.scss'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
 const disposeCounter=mount(Counter(namedArguments({value:7,notify:()=>{}})),document.querySelector('#app'));
 const host=document.createElement('div'); host.style.cssText='position:relative;width:300px;height:200px'; document.body.append(host);
 const inputs=createSnapshotChannel(Object.freeze({amount:1})); const abort=new AbortController(); const disposeBlur=popupBlur.mount(host,{inputs,signal:abort.signal,services:undefined,emit:()=>{}});
@@ -28,7 +28,19 @@ const disposeActions=headerActions.mount(actionsHost,{inputs:actions,signal:abor
 const navPanel=document.createElement('div'); navPanel.style.cssText='position:fixed;left:0;top:0;width:250px;height:100vh;pointer-events:none'; document.body.append(navPanel);
 const navHost=document.createElement('div');navPanel.append(navHost);
 const navInputs=createSnapshotChannel(Object.freeze({})); window.changeNav=edge=>navInputs.publish(Object.freeze({edge})); window.drawerNav=()=>{navHost.className=navBlurStyles.edge+' '+navBlurStyles.drawer;navInputs.publish(Object.freeze({drawer:true}))};
-const disposeNav=navbarBlur.mount(navHost,{inputs:navInputs,signal:abort.signal,emit:()=>{},services:undefined});
+const navContext={inputs:navInputs,signal:abort.signal,emit:()=>{},services:undefined};
+let disposeNav=navbarBlur.mount(navHost,navContext);
+window.mountDrawer=(animated=true)=>{disposeNav();navInputs.publish(Object.freeze({drawer:true,animated}));disposeNav=navbarBlur.mount(navHost,navContext);return navHost.querySelector('[data-pb-amount]').dataset.pbAmount};
+window.detachDrawer=()=>disposeNav();
+window.safeDrawer=()=>{
+ navPanel.className=navLayout.root+' '+navBlurStyles.drawerPanel;navPanel.style.width='';
+ navPanel.style.setProperty('--navbar-safe-top','47px');navPanel.style.setProperty('--navbar-safe-bottom','34px');navPanel.style.setProperty('--navbar-safe-left','20px');
+ const body=document.createElement('div');body.className=navLayout.body;
+ const top=document.createElement('div');top.className=navLayout.top;
+ const middle=document.createElement('div');middle.className=navLayout.middle;middle.style.minHeight='1200px';
+ const bottom=document.createElement('div');bottom.className=navLayout.bottom;bottom.textContent='Account';
+ body.append(top,middle,bottom);navPanel.append(body);return {top:navLayout.top,bottom:navLayout.bottom,body:navLayout.body};
+};
 window.changeActions=()=>actions.publish(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Changed',icon:'ti-test',highlighted:true,handler:()=>clicks+=2})]}));
 window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navPanel.remove()};`;
 const numberEntry = `import {createApp,h,ref} from 'vue'; import MkNumber from '/src/components/MkNumber.vue'; const value=ref(100),visible=ref(true); window.numberFixture={change:n=>value.value=n,hide:()=>visible.value=false}; createApp({render:()=>h('main',visible.value?[h(MkNumber,{value:value.value})]:[])}).mount('#app');`;
@@ -149,6 +161,34 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
       assert.equal(bounds.x + bounds.width, width, 'drawer fade must reach the exposed viewport edge');
       assert.equal(bounds.height, 852);
     }
+    for (let cycle = 0; cycle < 3; cycle++) {
+      assert.equal(await page.evaluate(() => window.mountDrawer()), '0', 'native onAppear starts without blur');
+      await page.waitForFunction(() => {
+        const root = document.querySelectorAll('[data-pb-amount]');
+        const blur = root[root.length - 1];
+        const opacity = Number(getComputedStyle(blur.children[0]).opacity);
+        return blur.dataset.pbAmount === '1' && opacity > 0 && opacity < 1;
+      });
+      await page.waitForFunction(() => Number(getComputedStyle([...document.querySelectorAll('[data-pb-amount]')].at(-1).children[0]).opacity) === 1);
+    }
+    assert.equal(await page.evaluate(() => window.mountDrawer(false)), '1', 'application animation preference disables entrance fade');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await page.evaluate(() => window.mountDrawer()), '1', 'reduced motion skips native entrance fade');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const safeClasses = await page.evaluate(() => window.safeDrawer());
+    const safeTop = await page.locator('.' + safeClasses.top).evaluate(el => ({ padding: getComputedStyle(el).paddingTop, height: el.getBoundingClientRect().height }));
+    assert.deepEqual(safeTop, { padding: '47px', height: 127 });
+    assert.equal(await page.locator('.' + safeClasses.bottom).evaluate(el => getComputedStyle(el).paddingBottom), '34px');
+    const safeBody = page.locator('.' + safeClasses.body);
+    assert.equal(await safeBody.evaluate(el => getComputedStyle(el).paddingLeft), '20px');
+    await safeBody.evaluate(el => { el.scrollTop = 400; });
+    assert.equal((await page.locator('.' + safeClasses.top).boundingBox()).y, 0, 'safe header remains pinned while scrolling');
+    const safeBlur = await page.locator('[data-pb-amount]').last().boundingBox();
+    assert.equal(safeBlur.y, 0, 'blur also covers the status bar');
+    assert.equal(safeBlur.height, 852);
+    assert.equal(safeBlur.x + safeBlur.width, 768);
+    await page.evaluate(() => { window.mountDrawer(); window.detachDrawer(); });
+    await page.waitForTimeout(50);
     await page.evaluate(() => window.dispose());
     assert.equal(await page.evaluate(() => window.actionStats().attached), 0);
     assert.equal(await page.locator('#mun-counter').count(), 0);

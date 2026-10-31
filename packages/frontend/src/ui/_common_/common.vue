@@ -258,7 +258,6 @@ if ($i) {
 	left: 0;
 	z-index: 1001;
 	height: 100dvh;
-	padding-top: env(safe-area-inset-top, 0px);
 	box-sizing: border-box;
 	background: var(--MI_THEME-navBg);
 }
