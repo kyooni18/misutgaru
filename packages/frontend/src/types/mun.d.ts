@@ -4,6 +4,11 @@
  */
 
 declare module '*.mun' {
+	import type { ViewGraphValue } from '@mun-ui/core';
+	const view: ViewGraphValue;
+	export default view;
+	export function popupBlurView(amount: number): ViewGraphValue;
+	export function AnimatedNumber(props: import('@mun-ui/core').NamedArguments<{ value: number; format?: (value: number) => string }>): ViewGraphValue;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	export function userPopupCard(ctx: Record<string, any>): any;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -12,16 +12,58 @@ SPDX-License-Identifier: AGPL-3.0-only
 	appear @beforeEnter="onBeforeEnter" @enter="onEnter" @leave="onLeave" @afterLeave="emit('closed')"
 >
 	<div v-show="showing" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
-		<MunView :render="renderCard"/>
+		<MunIsland :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
+		<div class="pbe-content mkup-card _popup _shadow">
+			<MkError v-if="error" @retry="fetchUser()"/>
+			<div v-else-if="user != null">
+				<div class="mkup-banner" :style="user.bannerUrl ? { backgroundImage: `url(${prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(user.bannerUrl) : user.bannerUrl})` } : ''">
+					<span v-if="$i && $i.id != user.id && user.isFollowed" class="mkup-followed">{{ i18n.ts.followsYou }}</span>
+				</div>
+				<svg viewBox="0 0 128 128" class="mkup-avatarBack">
+					<g transform="matrix(1.6,0,0,1.6,-38.4,-51.2)">
+						<path d="M64,32C81.661,32 96,46.339 96,64C95.891,72.184 104,72 104,72C104,72 74.096,80 64,80C52.755,80 24,72 24,72C24,72 31.854,72.018 32,64C32,46.339 46.339,32 64,32Z" style="fill: var(--MI_THEME-popup);"/>
+					</g>
+				</svg>
+				<MkA :to="userPage(user)">
+					<MkAvatar class="mkup-avatar" :user="user" indicator/>
+				</MkA>
+				<div class="mkup-title">
+					<MkA class="mkup-name" :to="userPage(user)"><MkUserName :user="user" :nowrap="false"/></MkA>
+					<div class="mkup-username"><MkAcct :user="user"/></div>
+				</div>
+				<div class="mkup-description">
+					<Mfm v-if="user.description" class="mkup-mfm" :text="user.description" :author="user"/>
+					<div v-else style="opacity: 0.7;">{{ i18n.ts.noAccountDescription }}</div>
+				</div>
+				<div class="mkup-status">
+					<MkA class="mkup-statusItem" :to="userPage(user, 'notes')">
+						<div class="mkup-statusItemLabel">{{ i18n.ts.notes }}</div>
+						<div>{{ number(user.notesCount) }}</div>
+					</MkA>
+					<MkA v-if="isFollowingVisibleForMe(user)" class="mkup-statusItem" :to="userPage(user, 'following')">
+						<div class="mkup-statusItemLabel">{{ i18n.ts.following }}</div>
+						<div>{{ number(user.followingCount) }}</div>
+					</MkA>
+					<MkA v-if="isFollowersVisibleForMe(user)" class="mkup-statusItem" :to="userPage(user, 'followers')">
+						<div class="mkup-statusItemLabel">{{ i18n.ts.followers }}</div>
+						<div>{{ number(user.followersCount) }}</div>
+					</MkA>
+				</div>
+				<button class="_button mkup-menu" @click="showMenu"><i class="ti ti-dots"></i></button>
+				<MkFollowButton v-if="$i && user.id != $i.id" v-model:user="user" class="mkup-follow" mini/>
+			</div>
+			<div v-else>
+				<MkLoading/>
+			</div>
+		</div>
 	</div>
 </Transition>
 </template>
 
 <script lang="ts" setup>
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { MunView } from '@mun/vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import MunIsland from '@/components/MunIsland.vue';
 import * as Misskey from 'misskey-js';
-import { userPopupCard } from './MkUserPopupCard.mun';
 import MkFollowButton from '@/components/MkFollowButton.vue';
 import MkError from '@/components/global/MkError.vue';
 import MkLoading from '@/components/global/MkLoading.vue';
@@ -53,36 +95,6 @@ const emit = defineEmits<{
 	(ev: 'mouseleave'): void;
 }>();
 
-const components = { MkError, MkLoading, MkA, MkAvatar, MkUserName, MkAcct, Mfm, MkFollowButton };
-
-function renderCard() {
-	const u = user.value;
-	return userPopupCard({
-		user: u,
-		error: error.value,
-		showing: props.showing,
-		blur: prefer.s.animation && blurReady.value,
-		components,
-		text: {
-			followsYou: i18n.ts.followsYou,
-			noAccountDescription: i18n.ts.noAccountDescription,
-			notes: i18n.ts.notes,
-			following: i18n.ts.following,
-			followers: i18n.ts.followers,
-		},
-		userPage,
-		number,
-		bannerUrl: u?.bannerUrl ? (prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(u.bannerUrl) : u.bannerUrl) : null,
-		showFollowsYou: !!(u && $i && $i.id !== u.id && u.isFollowed),
-		showFollowing: !!u && isFollowingVisibleForMe(u),
-		showFollowers: !!u && isFollowersVisibleForMe(u),
-		showFollowButton: !!(u && $i && u.id !== $i.id),
-		onRetry: () => fetchUser(),
-		onMenu: showMenu,
-		onUpdateUser: (v: Misskey.entities.UserDetailed) => { user.value = v; },
-	});
-}
-
 const zIndex = os.claimZIndex('middle');
 const user = ref<Misskey.entities.UserDetailed | null>(null);
 const top = ref(0);
@@ -91,6 +103,10 @@ const error = ref(false);
 // The card mounts already showing; keep the blur at 0 for the first paint so it ramps in.
 const blurReady = ref(false);
 let blurFrame = 0;
+const blurInputs = computed(() => Object.freeze({ amount: props.showing && prefer.s.animation && blurReady.value ? 1 : 0 }));
+const loadBlur = () => import('@/hybrid/popup-blur.js').then(module => module.popupBlur);
+const reportBlurError = (error: unknown) => { console.error('Popup blur island failed', error); };
+
 
 function onBeforeEnter() {
 	cancelAnimationFrame(blurFrame);
@@ -109,7 +125,7 @@ async function onLeave(element: Element, done: () => void) {
 	// v-show lets the card receive showing=false before Vue hides it. Wait for
 	// the real CSS transitions (including the longer blur spring) to finish.
 	await nextTick();
-	const targets = [element, ...element.querySelectorAll('.pbe-blur, .pbe-content')];
+	const targets = [element, ...element.querySelectorAll('[data-pb-amount], .pbe-content')];
 	await Promise.allSettled(targets.flatMap(target => target.getAnimations().map(animation => animation.finished)));
 	done();
 }
@@ -186,7 +202,15 @@ onUnmounted(() => cancelAnimationFrame(blurFrame));
 	}
 }
 
+.blur {
+	position: absolute;
+	inset: -28px;
+	z-index: -1;
+	pointer-events: none;
+}
+
 .root {
+	isolation: isolate;
 	position: absolute;
 	width: 300px;
 	transform-origin: center top;

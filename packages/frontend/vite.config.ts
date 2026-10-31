@@ -1,6 +1,6 @@
 import path from 'path';
 import pluginVue from '@vitejs/plugin-vue';
-import { munPlugin } from '@mun/vite';
+import { munPlugin } from '@mun-ui/vite';
 import pluginGlsl from 'vite-plugin-glsl';
 import { replacePlugin } from 'rolldown/plugins';
 import { visualizer } from 'rollup-plugin-visualizer';
@@ -168,7 +168,7 @@ export function getConfig(): UserConfig {
 		resolve: {
 			extensions,
 			// Mün is linked from a local checkout; keep a single Vue runtime.
-			dedupe: ['vue'],
+			dedupe: ['vue', '@mun-ui/core', '@mun-ui/web'],
 			alias: {
 				'@/': import.meta.dirname + '/src/',
 				'@@/': import.meta.dirname + '/../frontend-shared/',

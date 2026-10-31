@@ -184,6 +184,11 @@ try {
 	});
 
 	await Promise.all([
+		runChildProcess('pnpm', ['build:mun'], {
+			cwd: projectRoot,
+			stdout: process.stdout,
+			stderr: process.stderr,
+		}),
 		runChildProcess('pnpm', ['build-pre'], {
 			cwd: projectRoot,
 			stdout: process.stdout,

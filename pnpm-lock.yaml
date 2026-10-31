@@ -800,18 +800,15 @@ importers:
       '@misutgaru/core':
         specifier: workspace:*
         version: link:../misutgaru-core
-      '@mun/core':
+      '@mun-ui/core':
         specifier: workspace:*
         version: link:../modules/Mun/packages/core
-      '@mun/progressive-blur':
+      '@mun-ui/progressive-blur':
         specifier: workspace:*
         version: link:../modules/Mun/packages/progressive-blur
-      '@mun/vite':
+      '@mun-ui/web':
         specifier: workspace:*
-        version: link:../modules/Mun/packages/vite
-      '@mun/vue':
-        specifier: workspace:*
-        version: link:../modules/Mun/packages/vue
+        version: link:../modules/Mun/packages/web
       '@sentry/vue':
         specifier: 11.8.0
         version: 11.8.0(vue@3.5.44(typescript@6.0.3))
@@ -957,6 +954,9 @@ importers:
       '@misskey-dev/summaly':
         specifier: 5.5.2
         version: 5.5.2
+      '@mun-ui/vite':
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/vite
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
@@ -1576,19 +1576,19 @@ importers:
 
   packages/modules/Mun/packages/animation:
     dependencies:
-      '@mun/execution':
+      '@mun-ui/execution':
         specifier: workspace:*
         version: link:../execution
 
   packages/modules/Mun/packages/compiler:
     dependencies:
-      '@mun/animation':
+      '@mun-ui/animation':
         specifier: workspace:*
         version: link:../animation
-      '@mun/core':
+      '@mun-ui/core':
         specifier: workspace:*
         version: link:../core
-      '@mun/execution':
+      '@mun-ui/execution':
         specifier: workspace:*
         version: link:../execution
       typescript:
@@ -1597,7 +1597,7 @@ importers:
 
   packages/modules/Mun/packages/core:
     dependencies:
-      '@mun/execution':
+      '@mun-ui/execution':
         specifier: workspace:*
         version: link:../execution
 
@@ -1605,25 +1605,27 @@ importers:
 
   packages/modules/Mun/packages/progressive-blur:
     dependencies:
-      '@mun/core':
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../animation
+      '@mun-ui/core':
         specifier: workspace:*
         version: link:../core
 
   packages/modules/Mun/packages/vite:
     dependencies:
-      '@mun/compiler':
+      '@mun-ui/compiler':
         specifier: workspace:*
         version: link:../compiler
 
-  packages/modules/Mun/packages/vue:
+  packages/modules/Mun/packages/web:
     dependencies:
-      '@mun/core':
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../animation
+      '@mun-ui/core':
         specifier: workspace:*
         version: link:../core
-    devDependencies:
-      vue:
-        specifier: ^3.5.44
-        version: 3.5.44(typescript@6.0.2)
 
   packages/sw:
     dependencies:
@@ -18088,16 +18090,6 @@ snapshots:
       '@vue/shared': 3.5.44
     optionalDependencies:
       typescript: '@typescript/typescript6@6.0.2'
-
-  vue@3.5.44(typescript@6.0.2):
-    dependencies:
-      '@vue/compiler-dom': 3.5.44
-      '@vue/compiler-sfc': 3.5.44
-      '@vue/runtime-dom': 3.5.44
-      '@vue/server-renderer': 3.5.44
-      '@vue/shared': 3.5.44
-    optionalDependencies:
-      typescript: 6.0.2
 
   vue@3.5.44(typescript@6.0.3):
     dependencies:

@@ -1,0 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { Element } from '@mun-ui/core'
+
+export struct Counter: View {
+  let value
+  let notify
+  @State var clicks = 0
+  var body: some View {
+    Element('button', { id: 'mun-counter', onClick: () => { clicks += 1; notify('click', clicks) } }) {
+      Text(`${value}:${clicks}:original`)
+    }
+    .onAppear { notify('appear') }
+    .onDisappear { globalThis.fixtureDisposals = (globalThis.fixtureDisposals ?? 0) + 1; notify('disappear') }
+  }
+}

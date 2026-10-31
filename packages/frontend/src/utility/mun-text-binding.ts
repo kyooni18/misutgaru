@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Binding } from '@mun/core/compat';
+import { Binding } from '@mun-ui/core';
 import type { Ref, ShallowRef } from 'vue';
 
 // Mün text controls write their binding on every input event and re-apply

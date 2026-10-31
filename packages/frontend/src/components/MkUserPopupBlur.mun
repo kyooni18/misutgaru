@@ -1,0 +1,16 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// The native blur section from MkUserPopupCard, independent of its Vue content.
+import { RoundedRectangle } from '@mun-ui/core'
+import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+
+export function popupBlurView(amount) {
+  return ProgressiveBlur(BlurProfile.radial({ around: 'center', inner: 120, outer: 190 }).easing('easeOut'), {
+    radius: 6,
+    amount,
+    fadeMs: 280,
+    in: RoundedRectangle(40),
+  })
+}
