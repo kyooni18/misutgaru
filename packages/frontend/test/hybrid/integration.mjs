@@ -139,6 +139,9 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
       const blur=roots[roots.length-1];
       return blur.children[0].style.maskImage.includes('to left') && !blur.children[0].style.maskImage.includes('calc(');
     });
+    const drawerMask = await page.locator('[data-pb-amount]').last().evaluate(root => root.children[0].style.maskImage);
+    const midpointAlpha = Number(drawerMask.match(/rgba\(0, 0, 0, ([\d.]+)\) 50%/)?.[1]);
+    assert.ok(Math.abs(midpointAlpha - 0.375) < 0.002, 'drawer blur must fall to quarter radius halfway across the exposed page');
     for (const width of [393, 430, 768]) {
       await page.setViewportSize({ width, height: 852 });
       const bounds=await page.locator('[data-pb-amount]').last().boundingBox();
