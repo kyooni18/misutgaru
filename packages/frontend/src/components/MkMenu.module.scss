@@ -360,8 +360,21 @@
 }
 // Fade the backdrop-filter layers themselves, never their ancestor (which
 // would isolate the backdrop and make Safari blur the menu instead of the page).
-.blur > [data-pb-amount] > div { opacity: var(--menu-progress, 1) !important; }
-@media (prefers-reduced-transparency: reduce) { .blur { display: none; } }
+.viewportBlur {
+ position: fixed;
+ inset: 0;
+ z-index: -1;
+ pointer-events: none;
+}
+.blur > [data-pb-amount] > div,
+.viewportBlur > [data-pb-amount] > div { opacity: var(--menu-progress, 1) !important; }
+.blur > [data-pb-amount] > div {
+ mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
+ -webkit-mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
+ mask-composite: intersect;
+ -webkit-mask-composite: source-in;
+}
+@media (prefers-reduced-transparency: reduce) { .blur, .viewportBlur { display: none; } }
 
 @keyframes ellipsis { 0%, 80%, 100% { opacity: 1; } 40% { opacity: 0; } }
 .dot { animation: ellipsis 1.4s infinite ease-in-out both; &:nth-child(2) { animation-delay: .16s; } &:nth-child(3) { animation-delay: .32s; } }

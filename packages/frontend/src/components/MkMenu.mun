@@ -9,7 +9,10 @@ import c from './MkMenu.module.scss'
 const cls = (...values) => values.filter(Boolean).join(' ')
 const div = (className, ...children) => Element('div', { className }, ...children)
 const icon = className => Element('i', { className })
-const leaf = ref => ref ? Element('span', { className: c.leaf, ref }) : null
+// A stable native boundary keeps parent updates from reconciling the DOM
+// explicitly owned by a legacy leaf renderer (avatars, names and custom rows).
+const leafView = ({ ref }) => Element('span', { className: c.leaf, ref })
+const leaf = ref => ref ? viewHost('MenuLeaf', leafView, { ref }, leafView) : null
 const indicate = () => Element('span', { className: `${c.indicator} _blink` }, icon('_indicatorCircle'))
 const content = (item, trailing = null, switchText = false) => div(c.item_content,
   div(cls(c.item_content_text, switchText && c.switchText),
@@ -78,7 +81,7 @@ export function menuView(menu) {
     style: {
       width: input.width && !input.asDrawer ? `${input.width}px` : '',
       maxHeight: input.maxHeight ? `min(${input.maxHeight}px, var(--MI-popup-max-height, calc(100dvh - 32px)))` : 'var(--MI-popup-max-height, calc(100dvh - 32px))',
-      transformOrigin: input.asDrawer ? 'center bottom' : 'left top',
+      transformOrigin: input.asDrawer ? 'center bottom' : 'var(--menu-origin, var(--transformOrigin, left top))',
     },
     onKeydown: menu.keydown,
     onContextmenu: event => { if (event.target === event.currentTarget) event.preventDefault() },
@@ -91,18 +94,18 @@ export function menuView(menu) {
       onMousemove: event => event.stopPropagation(),
     }))
 
-  // A rectangular mask keeps the former edge fade independent of menu aspect
-  // ratio. Mün owns the actual progressive, quality-aware blur layers.
-  const blur = Element('div', { className: c.blur, 'aria-hidden': 'true', style: {
-    maskImage: 'linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent)',
-    WebkitMaskImage: 'linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent)',
-    maskComposite: 'intersect', WebkitMaskComposite: 'source-in',
-  } }, ProgressiveBlur(BlurProfile.radial({ around: 'center', inner: 80, outer: 400 }).easing('easeOut'), { radius: 12, fadeMs: 0 }))
+  // Keep the original rectangular edge fade independent of aspect ratio. The
+  // mask belongs on Mün's filter layer, not an ancestor/backdrop root.
+  const blur = Element('div', { className: c.blur, 'aria-hidden': 'true' },
+    ProgressiveBlur(BlurProfile.uniform(), { radius: 12, fadeMs: 0 }))
+  const viewportBlur = input.viewportBlur && !input.nested
+    ? Element('div', { className: c.viewportBlur, 'aria-hidden': 'true' }, ProgressiveBlur(BlurProfile.uniform(), { radius: 3.8, fadeMs: 0 }))
+    : null
   const root = Element('div', {
     role: 'menu', ref: menu.setRoot,
     className: cls(c.root, input.align === 'center' && c.center, input.big && c.big, input.asDrawer && c.asDrawer, input.width != null && c.widthSpecified),
     onFocusin: event => event.stopPropagation(),
-  }, blur, panel, child ? viewHost('NativeMenuChild', menuView, { child }, () =>
+  }, viewportBlur, blur, panel, child ? viewHost('NativeMenuChild', menuView, { child }, () =>
     Element('div', { className: c.child, ref: child.setChildHost },
       Element('div', { className: c.boundary, ref: child.setBoundary, 'aria-hidden': 'true' }),
       menuView(child))) .keyed(child.id) : null)

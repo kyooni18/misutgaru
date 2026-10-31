@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div ref="rootEl" :class="$style.root" :style="{ zIndex }" @contextmenu.prevent.stop="() => {}">
- <MkMenu ref="menu" :items="items" :align="'left'" @ready="setPosition" @close="emit('closed')"/>
+	<MkMenu ref="menu" :items="items" :align="'left'" @ready="setPosition" @close="emit('closed')"/>
 </div>
 </template>
 
@@ -60,18 +60,17 @@ function setPosition() {
 		rootEl.value.style.top = `${top}px`;
 		rootEl.value.style.left = `${left}px`;
 	}
-
 }
 
 const observer = new ResizeObserver(setPosition);
 onMounted(() => {
- setPosition();
- if (rootEl.value) observer.observe(rootEl.value);
- window.document.body.addEventListener('mousedown', onMousedown);
+	setPosition();
+	if (rootEl.value) observer.observe(rootEl.value);
+	window.document.body.addEventListener('mousedown', onMousedown);
 });
 
 onBeforeUnmount(() => {
- observer.disconnect();
+	observer.disconnect();
 	window.document.body.removeEventListener('mousedown', onMousedown);
 });
 

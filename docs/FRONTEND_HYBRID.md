@@ -190,3 +190,49 @@ paint, cancelling pending animation frames on disappearance. Application animati
 preferences and system reduced motion skip the fade. Browser regression checks
 use the actual navbar CSS and native view, including nonzero top/bottom/left
 insets, scrolled sticky controls, repeated appearances, and immediate disposal.
+
+## Native menus (2026-10-31)
+
+`MkMenu.vue` is now an application boundary for `MkMenu.mun` and the independent
+`hybrid/menu.ts` controller. The native island owns every menu row, switch, radio
+option, recursive submenu, hover prediction cone, keyboard/focus handler and
+spring. `hybrid/menu-vue.ts` converts existing `MenuItem` refs, computed labels,
+promises and callbacks into immutable snapshots. Only rich avatars/user names
+and arbitrary `type: 'component'` extensions retain explicit, empty Vue leaf
+containers; neither renderer patches the other's descendants. Each leaf has a
+stable native View boundary so parent/menu updates cannot reconcile away the
+Vue-owned content. The feed owns and disposes those leaf renderers.
+
+Popup, drawer and floating presentations retain their Vue modal placement,
+stacking and focus-return services. Their foreground scale/opacity and edge blur
+are native. Floating menus also use Mün for the optional light viewport blur.
+The modal's `nativeContentMotion` option prevents a competing CSS animation or
+an opacity ancestor from isolating the backdrop. Transform origins follow the
+anchor/flip direction (bottom-center for drawers). Reduced motion disables the
+spring, and reduced transparency hides the native blur. Closures wait for the
+spring's actual completion, emit closing/closed once, and release handlers,
+observers, motion subscriptions, pending frames and child feeds on disposal.
+Late async children cannot resurrect a dismissed menu.
+
+Menu-specific verification:
+
+```sh
+node scripts/test-mun-menu.mjs
+MENU_BUILD=1 node scripts/test-mun-menu.mjs
+```
+
+The fixture compiles the Vue baseline from `643be76172` and the current native
+implementation with the real compilers. It compares settled foreground pixels
+in Chromium and WebKit (all row kinds, explicit width/height, centered alignment,
+touch sizing, and popup/drawer/floating/context wrappers). Blur and motion are
+intentionally excluded from baseline pixel comparisons and exercised separately.
+Behavior checks cover reactive switches/radio options/labels, promises, nested
+children and viewport flips, drawers, link modifiers, focus trapping/return,
+outside dismissal, spring completion, reduced motion, visible native blur and
+unmount/async cleanup. The fixture probes actual backdrop compositing first:
+macOS headless WebKit can report support but render even a bare filtered div
+without blur. In that environment WebKit still checks blur styles and the absence
+of isolating opacity/mask ancestors; Chromium checks actual blur pixels for every
+presentation. Keep edge masks on the filter layer itself, never on a blur ancestor.
+This is local browser validation, not a production deploy
+or an authenticated end-to-end check of `pub.k-y.moe`.

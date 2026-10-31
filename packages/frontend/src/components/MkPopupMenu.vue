@@ -25,6 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		:width="width"
 		:max-height="maxHeight"
 		:asDrawer="type === 'drawer'"
+		:presentation="type"
 		:returnFocusTo="returnFocusTo"
 		:debugDisablePredictionCone="debugDisablePredictionCone"
 		:debugShowPredictionCone="debugShowPredictionCone"
