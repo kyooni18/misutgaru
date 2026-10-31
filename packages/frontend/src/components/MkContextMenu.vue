@@ -4,17 +4,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<Transition
-	appear
-	:enterActiveClass="prefer.s.animation ? $style.transition_fade_enterActive : ''"
-	:leaveActiveClass="prefer.s.animation ? $style.transition_fade_leaveActive : ''"
-	:enterFromClass="prefer.s.animation ? $style.transition_fade_enterFrom : ''"
-	:leaveToClass="prefer.s.animation ? $style.transition_fade_leaveTo : ''"
->
-	<div ref="rootEl" :class="$style.root" :style="{ zIndex }" @contextmenu.prevent.stop="() => {}">
-		<MkMenu :items="items" :align="'left'" @close="emit('closed')"/>
-	</div>
-</Transition>
+<div ref="rootEl" :class="$style.root" :style="{ zIndex }" @contextmenu.prevent.stop="() => {}">
+ <MkMenu ref="menu" :items="items" :align="'left'" @ready="setPosition" @close="emit('closed')"/>
+</div>
 </template>
 
 <script lang="ts" setup>
@@ -22,7 +14,6 @@ import { onMounted, onBeforeUnmount, useTemplateRef, ref } from 'vue';
 import MkMenu from './MkMenu.vue';
 import type { MenuItem } from '@/types/menu.js';
 import { elementContains } from '@/utility/element-contains.js';
-import { prefer } from '@/preferences.js';
 import * as os from '@/os.js';
 
 const props = defineProps<{
@@ -35,12 +26,14 @@ const emit = defineEmits<{
 }>();
 
 const rootEl = useTemplateRef('rootEl');
+const menu = useTemplateRef('menu');
 
 const zIndex = ref<number>(os.claimZIndex('high'));
 
 const SCROLLBAR_THICKNESS = 16;
 
-onMounted(() => {
+function setPosition() {
+	if (!rootEl.value) return;
 	let left = props.ev.pageX + 1; // 間違って右ダブルクリックした場合に意図せずアイテムがクリックされるのを防ぐため + 1
 	let top = props.ev.pageY + 1; // 間違って右ダブルクリックした場合に意図せずアイテムがクリックされるのを防ぐため + 1
 
@@ -68,30 +61,26 @@ onMounted(() => {
 		rootEl.value.style.left = `${left}px`;
 	}
 
-	window.document.body.addEventListener('mousedown', onMousedown);
+}
+
+const observer = new ResizeObserver(setPosition);
+onMounted(() => {
+ setPosition();
+ if (rootEl.value) observer.observe(rootEl.value);
+ window.document.body.addEventListener('mousedown', onMousedown);
 });
 
 onBeforeUnmount(() => {
+ observer.disconnect();
 	window.document.body.removeEventListener('mousedown', onMousedown);
 });
 
 function onMousedown(evt: MouseEvent) {
-	if (!elementContains(rootEl.value, evt.target as Element) && (rootEl.value !== evt.target)) emit('closed');
+	if (!elementContains(rootEl.value, evt.target as Element) && (rootEl.value !== evt.target)) void menu.value?.close();
 }
 </script>
 
 <style lang="scss" module>
-.transition_fade_enterActive,
-.transition_fade_leaveActive {
-	transition: opacity var(--MI-durFast) var(--MI-easeOut), transform var(--MI-dur) var(--MI-easeOut);
-	transform-origin: left top;
-}
-.transition_fade_enterFrom,
-.transition_fade_leaveTo {
-	opacity: 0;
-	transform: scale(0.98);
-}
-
 .root {
 	position: absolute;
 }

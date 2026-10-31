@@ -83,6 +83,8 @@ const props = withDefaults(defineProps<{
 	backdropOrigin?: string;
 	/** Skip the backdrop ProgressiveBlur, e.g. when the content owns its own edge blur. */
 	noBgBlur?: boolean;
+	/** A native island animates its foreground and blur; do not animate an ancestor. */
+	nativeContentMotion?: boolean;
 	hasInteractionWithOtherFocusTrappedEls?: boolean;
 	returnFocusTo?: HTMLElement | null;
 }>(), {
@@ -141,7 +143,7 @@ const isEnableBgTransparent = computed(() => props.transparentBg || type.value =
 const useBackdropBlur = computed(() => prefer.s.useProgressiveBlurForModal && !isEnableBgTransparent.value && !props.noBgBlur);
 const backdropOrigin = computed(() => props.backdropOrigin ?? (type.value === 'drawer' ? '50% 100%' : '50% 50%'));
 const transitionName = computed((() =>
-	prefer.s.animation
+	prefer.s.animation && !props.nativeContentMotion
 		? useSendAnime.value
 			? 'send'
 			: type.value === 'drawer'
@@ -161,7 +163,7 @@ onUnmounted(() => reducedMotionQuery.removeEventListener('change', syncReducedMo
 
 // Vue must release focus and remove the backdrop when the CSS exit actually ends.
 const transitionDuration = computed(() => {
-	if (!prefer.s.animation || reducedMotion.value) return 0;
+	if (props.nativeContentMotion || !prefer.s.animation || reducedMotion.value) return 0;
 	if (transitionName.value === 'send') return { enter: 160, leave: 160 };
 	if (transitionName.value === 'modal-drawer') return { enter: 280, leave: 180 };
 	if (transitionName.value === 'modal-popup') return { enter: 160, leave: 120 };

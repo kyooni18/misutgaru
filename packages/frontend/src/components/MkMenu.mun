@@ -1,0 +1,110 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { Element, viewHost } from '@mun-ui/core'
+import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+import c from './MkMenu.module.scss'
+
+const cls = (...values) => values.filter(Boolean).join(' ')
+const div = (className, ...children) => Element('div', { className }, ...children)
+const icon = className => Element('i', { className })
+const leaf = ref => ref ? Element('span', { className: c.leaf, ref }) : null
+const indicate = () => Element('span', { className: `${c.indicator} _blink` }, icon('_indicatorCircle'))
+const content = (item, trailing = null, switchText = false) => div(c.item_content,
+  div(cls(c.item_content_text, switchText && c.switchText),
+    div(c.item_content_text_title, item.text ?? ''),
+    item.caption ? div(c.item_content_text_caption, item.caption) : null),
+  trailing ?? (item.indicate ? indicate() : null))
+
+function switchButton(item, menu, caret = false) {
+  return Element('span', {
+    className: cls(c.button, c.switchButton, caret && c.caret, item.checked && c.buttonChecked, item.disabled && c.buttonDisabled),
+    'data-testid': 'switch-toggle',
+    ref: menu.services.tooltip(item.checked ? menu.services.onText : menu.services.offText),
+    onClick: event => { event.preventDefault(); event.stopPropagation(); if (!item.disabled) item.toggle() },
+  }, div(cls(c.knob, item.checked && c.knobChecked)))
+}
+
+function row(item, menu) {
+  if (item.type === 'divider') return Element('div', { role: 'separator', tabIndex: -1, className: c.divider })
+  if (item.type === 'label') return Element('div', { role: 'menuitem', tabIndex: -1, className: c.label }, Element('span', {}, item.text))
+  if (item.type === 'pending') return Element('span', { role: 'menuitem', tabIndex: 0, className: `${c.pending} ${c.item}` },
+    Element('span', {}, Element('span', {}, ...[0, 1, 2].map(() => Element('span', { className: c.dot }, '.')))))
+  if (item.type === 'component') return Element('div', { role: 'menuitem', tabIndex: -1 }, leaf(item.component))
+  const parent = item.type === 'parent' || item.type === 'radio'
+  const isLink = item.type === 'link' || item.type === 'a'
+  const attrs = {
+    role: item.type === 'switch' ? 'menuitemcheckbox' : item.type === 'radioOption' ? 'menuitemradio' : 'menuitem',
+    tabIndex: 0,
+    className: cls('_button', c.item, item.danger && c.danger, item.type === 'radioOption' && c.radio, parent && c.parent, (parent ? menu.showingKey === item.key : item.active) && c.active),
+    disabled: item.type === 'switch' || item.type === 'radio' ? item.disabled : undefined,
+    'aria-checked': item.type === 'switch' ? String(item.checked) : item.type === 'radioOption' ? String(!!item.active) : undefined,
+    href: isLink ? item.href : undefined,
+    target: item.target,
+    rel: item.target === '_blank' ? 'noopener noreferrer' : undefined,
+    download: item.download,
+    onClick: event => {
+      if (parent) { event.preventDefault(); if (menu.preferClick) void menu.open(item, event) }
+      else if (isLink) { item.navigate?.(event); void menu.close(true) }
+      else menu.activate(item, event)
+    },
+    onContextmenu: item.contextmenu,
+    onMouseenter: event => {
+      if (parent) { event.preventDefault(); if (!menu.preferClick) void menu.open(item, event) }
+      else menu.itemEnter()
+    },
+    onMouseleave: parent ? undefined : menu.itemLeave,
+    onMousemove: parent ? menu.parentMove : undefined,
+    onKeydown: parent ? event => { if (event.key === 'Enter') { event.preventDefault(); if (!menu.preferClick) void menu.open(item, event) } } : undefined,
+  }
+  const leading = item.icon ? icon(`${c.icon} ti-fw ${item.icon}`) : null
+  let children
+  if (item.type === 'user') children = [leaf(item.avatar), leaf(item.userName), item.indicate ? div(c.item_content, indicate()) : null]
+  else if (item.type === 'switch') children = [leading ?? switchButton(item, menu), content(item, item.icon ? switchButton(item, menu, true) : null, !item.icon)]
+  else if (item.type === 'radioOption') children = [div(c.icon, Element('span', { className: cls(c.radioIcon, item.active && c.radioChecked) })), content(item)]
+  else children = [leading, leaf(item.avatar), content(item, parent ? Element('span', { className: c.caret, style: { pointerEvents: 'none' } }, icon('ti ti-chevron-right ti-fw')) : null)]
+  return Element(isLink ? 'a' : 'button', attrs, ...children)
+}
+
+export function menuView(menu) {
+  const input = menu.inputs.value
+  const child = menu.child.value
+  const guard = menu.guard.value
+  const panel = Element('div', {
+    ref: menu.setItems,
+    tabIndex: 0,
+    className: `_popup _shadow ${c.menu}`,
+    style: {
+      width: input.width && !input.asDrawer ? `${input.width}px` : '',
+      maxHeight: input.maxHeight ? `min(${input.maxHeight}px, var(--MI-popup-max-height, calc(100dvh - 32px)))` : 'var(--MI-popup-max-height, calc(100dvh - 32px))',
+      transformOrigin: input.asDrawer ? 'center bottom' : 'left top',
+    },
+    onKeydown: menu.keydown,
+    onContextmenu: event => { if (event.target === event.currentTarget) event.preventDefault() },
+    onMousemove: menu.resetGuard,
+    onMouseleave: menu.resetGuard,
+  }, ...input.items.map(item => row(item, menu).keyed(item.key)),
+    Element('div', {
+      className: cls(c.guard, input.debugShowPredictionCone && c.showGuard),
+      style: { top: `${guard.top}px`, clipPath: guard.enabled ? guard.polygon : 'polygon(0 0, 0 0, 0 0)' },
+      onMousemove: event => event.stopPropagation(),
+    }))
+
+  // A rectangular mask keeps the former edge fade independent of menu aspect
+  // ratio. Mün owns the actual progressive, quality-aware blur layers.
+  const blur = Element('div', { className: c.blur, 'aria-hidden': 'true', style: {
+    maskImage: 'linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent)',
+    WebkitMaskImage: 'linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent)',
+    maskComposite: 'intersect', WebkitMaskComposite: 'source-in',
+  } }, ProgressiveBlur(BlurProfile.radial({ around: 'center', inner: 80, outer: 400 }).easing('easeOut'), { radius: 12, fadeMs: 0 }))
+  const root = Element('div', {
+    role: 'menu', ref: menu.setRoot,
+    className: cls(c.root, input.align === 'center' && c.center, input.big && c.big, input.asDrawer && c.asDrawer, input.width != null && c.widthSpecified),
+    onFocusin: event => event.stopPropagation(),
+  }, blur, panel, child ? viewHost('NativeMenuChild', menuView, { child }, () =>
+    Element('div', { className: c.child, ref: child.setChildHost },
+      Element('div', { className: c.boundary, ref: child.setBoundary, 'aria-hidden': 'true' }),
+      menuView(child))) .keyed(child.id) : null)
+  return root.onAppear(menu.appear).onDisappear(menu.dispose)
+}

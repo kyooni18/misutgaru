@@ -1,0 +1,367 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.button {
+	--height: 21px;
+
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+	margin: 0;
+	box-sizing: border-box;
+	width: calc(var(--height) * 1.6);
+	height: calc(var(--height) + 2px); // 枠線
+	outline: none;
+	background: var(--MI_THEME-switchOffBg);
+	background-clip: content-box;
+	border: solid 1px var(--MI_THEME-switchOffBg);
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background-color var(--MI-durFast) var(--MI-easeOut), border-color var(--MI-durFast) var(--MI-easeOut);
+	user-select: none;
+}
+
+.buttonChecked {
+	background-color: var(--MI_THEME-switchOnBg) !important;
+	border-color: var(--MI_THEME-switchOnBg) !important;
+}
+
+.buttonDisabled {
+	cursor: not-allowed;
+}
+
+.knob {
+	position: absolute;
+	box-sizing: border-box;
+	top: 3px;
+	width: calc(var(--height) - 6px);
+	height: calc(var(--height) - 6px);
+	border-radius: 999px;
+	transition: left var(--MI-dur) var(--MI-easeOut), background-color var(--MI-durFast) var(--MI-easeOut);
+
+	&:not(.knobChecked) {
+		left: 3px;
+		background: var(--MI_THEME-switchOffFg);
+	}
+}
+
+.knobChecked {
+	left: calc(calc(100% - var(--height)) + 3px);
+	background: var(--MI_THEME-switchOnFg);
+}
+
+
+.root {
+	position: relative;
+	isolation: isolate;
+	&.center {
+		> .menu {
+			> .item {
+				text-align: center;
+			}
+		}
+	}
+
+	&:not(.asDrawer):not(.widthSpecified) {
+		> .menu {
+			max-width: min(400px, var(--MI-popup-max-width, 100vw));
+		}
+	}
+
+	&.big:not(.asDrawer) {
+		> .menu {
+			min-width: min(230px, var(--MI-popup-max-width, 100vw));
+
+			> .item {
+				padding: 6px 20px;
+				font-size: 0.95em;
+				line-height: 24px;
+			}
+		}
+	}
+
+	&.asDrawer {
+		max-width: 600px;
+		margin: auto;
+
+		> .menu {
+			padding: 12px 0 max(env(safe-area-inset-bottom, 0px), 12px) 0;
+			width: 100%;
+			border-radius: 24px;
+			border-bottom-right-radius: 0;
+			border-bottom-left-radius: 0;
+
+			> .item {
+				font-size: 1em;
+				padding: 12px 24px;
+
+				&::before {
+					width: calc(100% - 24px);
+					border-radius: 12px;
+				}
+
+				> .icon {
+					margin-right: 14px;
+					width: 24px;
+				}
+			}
+
+			> .divider {
+				margin: 12px 0;
+			}
+		}
+	}
+}
+
+.menu {
+	padding: 6px 0;
+	box-sizing: border-box;
+	max-width: var(--MI-popup-max-width, 100vw);
+	min-width: min(200px, var(--MI-popup-max-width, 100vw));
+	overflow: auto;
+	overscroll-behavior: contain;
+
+	&:focus-visible {
+		outline: none;
+	}
+}
+
+.item {
+	display: flex;
+	align-items: center;
+	position: relative;
+	padding: 5px 16px;
+	width: 100%;
+	box-sizing: border-box;
+	white-space: nowrap;
+	font-size: 0.9em;
+	line-height: 20px;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-decoration: none !important;
+	color: var(--menuFg, var(--MI_THEME-fg));
+
+	&::before {
+		content: "";
+		display: block;
+		position: absolute;
+		z-index: -1;
+		top: 0;
+		left: 0;
+		right: 0;
+		margin: auto;
+		width: calc(100% - 16px);
+		height: 100%;
+		border-radius: 6px;
+		transition: background-color 0.12s var(--MI-easeOut);
+	}
+
+	&:focus-visible {
+		outline: none;
+
+		&:not(:hover):not(:active)::before {
+			outline: var(--MI_THEME-focus) solid 2px;
+			outline-offset: -2px;
+		}
+	}
+
+	&:not(:disabled) {
+		&:hover,
+		&:focus-visible:active,
+		&:focus-visible.active {
+			color: var(--menuHoverFg, var(--MI_THEME-fgHighlighted));
+			position: relative;
+			z-index: 10; // guardより上にする
+
+			&::before {
+				background-color: var(--menuHoverBg, color-mix(in srgb, var(--MI_THEME-fg) 7%, transparent));
+			}
+		}
+
+		&:not(:focus-visible):active,
+		&:not(:focus-visible).active {
+			color: var(--menuActiveFg, var(--MI_THEME-fgOnAccent));
+
+			&::before {
+				background-color: var(--menuActiveBg, var(--MI_THEME-accent));
+			}
+		}
+	}
+
+	&:disabled {
+		cursor: not-allowed;
+	}
+
+	&.danger {
+		--menuFg: var(--MI_THEME-error);
+		--menuHoverFg: #fff;
+		--menuHoverBg: var(--MI_THEME-error);
+		--menuActiveFg: #fff;
+		--menuActiveBg: hsl(from var(--MI_THEME-error) h s calc(l - 10));
+	}
+
+	&.radio {
+		--menuActiveFg: var(--MI_THEME-accent);
+		--menuActiveBg: var(--MI_THEME-accentedBg);
+	}
+
+	&.parent {
+		--menuActiveFg: var(--MI_THEME-accent);
+		--menuActiveBg: var(--MI_THEME-accentedBg);
+	}
+
+	&.pending {
+		pointer-events: none;
+		opacity: 0.7;
+	}
+
+	&.none {
+		pointer-events: none;
+		opacity: 0.7;
+	}
+}
+
+.item_content {
+	width: 100%;
+	max-width: var(--MI-popup-max-width, 100vw);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	text-overflow: ellipsis;
+}
+
+.item_content_text {
+	max-width: calc(100vw - 4rem);
+}
+
+.item_content_text_title {
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+
+.item_content_text_caption {
+	text-wrap: auto;
+	font-size: 85%;
+	opacity: 0.7;
+}
+
+.switchButton {
+	margin-left: -2px;
+	--height: 1.35em;
+}
+
+.switchText {
+	margin-left: 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.icon {
+	margin-right: 8px;
+	line-height: 1;
+}
+
+.caret {
+	margin-left: auto;
+}
+
+.avatar {
+	margin-right: 5px;
+	width: 20px;
+	height: 20px;
+}
+
+.indicator {
+	display: flex;
+	align-items: center;
+	color: var(--MI_THEME-indicator);
+	font-size: 12px;
+}
+
+.label {
+	position: relative;
+	padding: 6px 16px;
+	box-sizing: border-box;
+	white-space: nowrap;
+	font-size: 0.7em;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.divider {
+	margin: 6px 12px;
+	border-top: solid 1px var(--MI-hairline);
+}
+
+.radioIcon {
+	display: inline-block;
+	position: relative;
+	width: 1em;
+	height: 1em;
+	vertical-align: -0.125em;
+	border-radius: 50%;
+	border: solid 2px var(--MI_THEME-divider);
+	background-color: var(--MI_THEME-panel);
+
+	&.radioChecked {
+		border-color: var(--MI_THEME-accent);
+
+		&::after {
+			content: "";
+			display: block;
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%);
+			width: 50%;
+			height: 50%;
+			border-radius: 50%;
+			background-color: var(--MI_THEME-accent);
+		}
+	}
+}
+
+.guard {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	cursor: pointer;
+
+	&.showGuard {
+		background: #0f04;
+
+		&:hover {
+			background: #f004;
+		}
+	}
+}
+
+.leaf { display: contents; }
+.child { position: absolute; }
+.boundary {
+ position: fixed;
+ visibility: hidden;
+ pointer-events: none;
+ padding: max(var(--MI-margin), env(safe-area-inset-top)) max(var(--MI-margin), env(safe-area-inset-right)) max(var(--MI-margin), env(safe-area-inset-bottom)) max(var(--MI-margin), env(safe-area-inset-left));
+}
+.blur {
+ position: absolute;
+ inset: -48px;
+ z-index: -1;
+ pointer-events: none;
+}
+// Fade the backdrop-filter layers themselves, never their ancestor (which
+// would isolate the backdrop and make Safari blur the menu instead of the page).
+.blur > [data-pb-amount] > div { opacity: var(--menu-progress, 1) !important; }
+@media (prefers-reduced-transparency: reduce) { .blur { display: none; } }
+
+@keyframes ellipsis { 0%, 80%, 100% { opacity: 1; } 40% { opacity: 0; } }
+.dot { animation: ellipsis 1.4s infinite ease-in-out both; &:nth-child(2) { animation-delay: .16s; } &:nth-child(3) { animation-delay: .32s; } }

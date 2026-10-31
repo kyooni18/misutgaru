@@ -800,6 +800,9 @@ importers:
       '@misutgaru/core':
         specifier: workspace:*
         version: link:../misutgaru-core
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/animation
       '@mun-ui/core':
         specifier: workspace:*
         version: link:../modules/Mun/packages/core

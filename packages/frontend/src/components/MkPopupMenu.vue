@@ -12,12 +12,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:anchorElement="anchorElement"
 	:transparentBg="true"
 	noBgBlur
+	nativeContentMotion
 	:returnFocusTo="returnFocusTo"
 	@click="click"
 	@close="onModalClose"
 	@closed="onModalClosed"
 >
 	<MkMenu
+		ref="menu"
 		:items="items"
 		:align="align"
 		:width="width"
@@ -28,6 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		:debugShowPredictionCone="debugShowPredictionCone"
 		:class="{ [$style.drawer]: type === 'drawer' }"
 		@close="onMenuClose"
+		@closing="onModalClose"
 		@hide="hide"
 	/>
 </MkModal>
@@ -55,14 +58,18 @@ const emit = defineEmits<{
 }>();
 
 const modal = useTemplateRef('modal');
+const menu = useTemplateRef('menu');
+let closing = false;
 const manualShowing = ref(true);
 const hiding = ref(false);
 
 function click() {
-	close();
+	if (menu.value) void menu.value.close(); else close();
 }
 
 function onModalClose() {
+	if (closing) return;
+	closing = true;
 	emit('closing');
 }
 
