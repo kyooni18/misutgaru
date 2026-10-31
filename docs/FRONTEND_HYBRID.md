@@ -177,10 +177,10 @@ with continuous top/bottom linear profiles. Legacy CSS backdrop-filter pseudo
 elements were removed; the native trailing-edge profile remains in place.
 
 Mobile drawers use a viewport-wide exposed-page host (`100vw - panel width`)
-and a normalized Mün `BlurProfile.linear` fade. A fixed 96px host/profile is
-reserved for desktop sidebars; using it on the mobile drawer left an abrupt
-clear region in the exposed page. Chromium and WebKit regression checks cover
-393px, 430px and 768px viewports using the production CSS module and native view.
+and a normalized Mün `BlurProfile.linear` fade. Desktop sidebars do not mount
+an outside-edge blur: their neighboring main content remains sharp. The mobile host spans the exposed viewport; a fixed
+96px host previously left an abrupt clear region in that page. Chromium and
+WebKit regression checks cover 393px, 430px and 768px viewports using the production CSS module and native view.
 
 Mobile navigation keeps the full-height blur behind the status bar while the
 sticky header/footer and landscape inset protect interactive controls. Safe-area

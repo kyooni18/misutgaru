@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="[$style.root, { [$style.iconOnly]: iconOnly, [blurStyles.drawerPanel]: props.asDrawer }]">
-	<MunIsland :class="[blurStyles.edge, { [blurStyles.drawer]: props.asDrawer }]" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
+	<MunIsland v-if="props.asDrawer" :class="[blurStyles.edge, blurStyles.drawer]" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
 	<div :class="$style.body">
 		<div :class="$style.top">
 			<MunIsland :class="$style.scrollBlur" :load="loadBlur" :inputs="topBlurInputs" @error="reportBlurError"/>
