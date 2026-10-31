@@ -4,7 +4,7 @@
  */
 import { navbarBlurView, navbarScrollBlurView } from '../ui/_common_/navbar.blur.mun';
 import { defineMunIsland } from './mun-island.js';
-export const navbarBlur = defineMunIsland<{ edge?: 'top' | 'bottom' }>(({ edge }) => edge ? navbarScrollBlurView(edge) : navbarBlurView());
+export const navbarBlur = defineMunIsland<{ edge?: 'top' | 'bottom'; drawer?: boolean }>(({ edge, drawer }) => edge ? navbarScrollBlurView(edge) : navbarBlurView(drawer));
 if (import.meta.hot) import.meta.hot.accept('../ui/_common_/navbar.blur.mun', module => {
- if (module) navbarBlur.replaceRender(({ edge }) => edge ? module.navbarScrollBlurView(edge) : module.navbarBlurView());
+ if (module) navbarBlur.replaceRender(({ edge, drawer }) => edge ? module.navbarScrollBlurView(edge) : module.navbarBlurView(drawer));
 });

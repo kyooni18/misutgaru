@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 import { createServer, build } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { munPlugin } from '@mun-ui/vite';
-import { chromium } from '@playwright/test';
+import { chromium, webkit } from '@playwright/test';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
 const entry = `import {createApp} from 'vue'; import App from '/test/hybrid/App.vue'; createApp(App).mount('#app');`;
-const native = `import {mount} from '@mun-ui/web'; import {namedArguments} from '@mun-ui/core'; import {Counter} from '/test/hybrid/Counter.mun'; import {popupBlur} from '/src/hybrid/popup-blur.ts'; import {headerActions} from '/src/hybrid/header-actions.ts'; import {navbarBlur} from '/src/hybrid/navbar-blur.ts'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
+const native = `import {mount} from '@mun-ui/web'; import {namedArguments} from '@mun-ui/core'; import {Counter} from '/test/hybrid/Counter.mun'; import {popupBlur} from '/src/hybrid/popup-blur.ts'; import {headerActions} from '/src/hybrid/header-actions.ts'; import {navbarBlur} from '/src/hybrid/navbar-blur.ts'; import navBlurStyles from '/src/ui/_common_/navbar.blur.module.css'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
 const disposeCounter=mount(Counter(namedArguments({value:7,notify:()=>{}})),document.querySelector('#app'));
 const host=document.createElement('div'); host.style.cssText='position:relative;width:300px;height:200px'; document.body.append(host);
 const inputs=createSnapshotChannel(Object.freeze({amount:1})); const abort=new AbortController(); const disposeBlur=popupBlur.mount(host,{inputs,signal:abort.signal,services:undefined,emit:()=>{}});
@@ -25,11 +25,12 @@ const actionsHost=document.createElement('div');document.body.append(actionsHost
 let clicks=0, attached=0; window.actionStats=()=>({clicks,attached});
 const actions=createSnapshotChannel(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Action',icon:'ti-test',handler:()=>clicks++})]}));
 const disposeActions=headerActions.mount(actionsHost,{inputs:actions,signal:abort.signal,services:{tooltip:()=>{let live=false; return el=>{if(live) attached--; live=!!el;if(live)attached++}}},emit:()=>{}});
-const navHost=document.createElement('div');document.body.append(navHost);
-const navInputs=createSnapshotChannel(Object.freeze({})); window.changeNav=edge=>navInputs.publish(Object.freeze({edge}));
+const navPanel=document.createElement('div'); navPanel.style.cssText='position:fixed;left:0;top:0;width:250px;height:100vh;pointer-events:none'; document.body.append(navPanel);
+const navHost=document.createElement('div');navPanel.append(navHost);
+const navInputs=createSnapshotChannel(Object.freeze({})); window.changeNav=edge=>navInputs.publish(Object.freeze({edge})); window.drawerNav=()=>{navHost.className=navBlurStyles.edge+' '+navBlurStyles.drawer;navInputs.publish(Object.freeze({drawer:true}))};
 const disposeNav=navbarBlur.mount(navHost,{inputs:navInputs,signal:abort.signal,emit:()=>{},services:undefined});
 window.changeActions=()=>actions.publish(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Changed',icon:'ti-test',highlighted:true,handler:()=>clicks+=2})]}));
-window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navHost.remove()};`;
+window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navPanel.remove()};`;
 const numberEntry = `import {createApp,h,ref} from 'vue'; import MkNumber from '/src/components/MkNumber.vue'; const value=ref(100),visible=ref(true); window.numberFixture={change:n=>value.value=n,hide:()=>visible.value=false}; createApp({render:()=>h('main',visible.value?[h(MkNumber,{value:value.value})]:[])}).mount('#app');`;
 function config() {
   return {
@@ -54,7 +55,7 @@ function awaitMunRoot() { return realpathSync(path.resolve(root, '../modules/Mun
 test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR and build', { timeout: 120000 }, async () => {
   const server = await createServer(config());
   await server.listen();
-  const browser = await chromium.launch();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
   const original = await readFile(fixture, 'utf8');
   const outDir = await mkdtemp(path.join(tmpdir(), 'misutgaru-hybrid-'));
   try {
@@ -130,6 +131,20 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
         const mask = root?.children[0]?.style.maskImage ?? '';
         return root?.children.length === 8 && mask.startsWith('linear-gradient(') && (value === 'top' ? mask.includes('to top') : !mask.includes('to top'));
       }, edge);
+    }
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.evaluate(() => window.drawerNav());
+    await page.waitForFunction(() => {
+      const roots=document.querySelectorAll('[data-pb-amount]');
+      const blur=roots[roots.length-1];
+      return blur.children[0].style.maskImage.includes('to left') && !blur.children[0].style.maskImage.includes('calc(');
+    });
+    for (const width of [393, 430, 768]) {
+      await page.setViewportSize({ width, height: 852 });
+      const bounds=await page.locator('[data-pb-amount]').last().boundingBox();
+      assert.equal(bounds.x, 250);
+      assert.equal(bounds.x + bounds.width, width, 'drawer fade must reach the exposed viewport edge');
+      assert.equal(bounds.height, 852);
     }
     await page.evaluate(() => window.dispose());
     assert.equal(await page.evaluate(() => window.actionStats().attached), 0);

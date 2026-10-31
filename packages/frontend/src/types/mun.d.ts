@@ -5,7 +5,7 @@
 
 declare module '*.mun' {
  export function navbarScrollBlurView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
- export function navbarBlurView(): import('@mun-ui/core').ViewGraphValue;
+ export function navbarBlurView(drawer?: boolean): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;

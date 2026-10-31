@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="[$style.root, { [$style.iconOnly]: iconOnly }]">
-	<MunIsland :class="$style.nativeBlur" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
+	<MunIsland :class="[blurStyles.edge, { [blurStyles.drawer]: props.asDrawer }]" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
 	<div :class="$style.body">
 		<div :class="$style.top">
 			<MunIsland :class="$style.scrollBlur" :load="loadBlur" :inputs="topBlurInputs" @error="reportBlurError"/>
@@ -109,7 +109,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import MunIsland from '@/components/MunIsland.vue';
-const blurInputs = Object.freeze({});
+import blurStyles from './navbar.blur.module.css';
+const blurInputs = computed(() => Object.freeze({ drawer: props.asDrawer ?? false }));
 const topBlurInputs = Object.freeze({ edge: 'top' as const });
 const bottomBlurInputs = Object.freeze({ edge: 'bottom' as const });
 const loadBlur = () => import('@/hybrid/navbar-blur.js').then(module => module.navbarBlur);
@@ -244,7 +245,6 @@ function menuEdit() {
 <style lang="scss" module>
 .scrollBlur { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .bottomBlur { top: -30px; }
-.nativeBlur { position: absolute; top: 0; bottom: 0; left: 100%; width: 96px; z-index: -1; pointer-events: none; }
 .root {
 	position: relative;
 	isolation: isolate;

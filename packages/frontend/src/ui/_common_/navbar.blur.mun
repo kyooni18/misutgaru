@@ -5,8 +5,11 @@
 import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
 
 // The original navbar.mun's trailing-edge profile, using the native renderer.
-export function navbarBlurView() {
-  return ProgressiveBlur(BlurProfile.edge('leading', 96).easing('easeOut'), { radius: 12 })
+export function navbarBlurView(drawer = false) {
+  const profile = drawer
+    ? BlurProfile.linear({ from: 'trailing', to: 'leading' }).easing('easeOut')
+    : BlurProfile.edge('leading', 96).easing('easeOut')
+  return ProgressiveBlur(profile, { radius: 12 })
 }
 
 // Sticky controls need one continuous fade over their own bounds. Unlike the

@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+.edge {
+ position: absolute;
+ top: 0;
+ bottom: 0;
+ left: 100%;
+ width: 96px;
+ z-index: -1;
+ pointer-events: none;
+}
+.drawer {
+ /* The parent is the drawer panel: cover all exposed page space. */
+ width: max(0px, calc(100vw - 100%));
+}
