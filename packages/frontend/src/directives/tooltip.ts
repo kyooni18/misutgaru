@@ -30,8 +30,8 @@ const states = new WeakMap<HTMLElement, TooltipDirectiveState>();
 type TooltipDirectiveModifiers = 'left' | 'right' | 'top' | 'bottom' | 'mfm' | 'noDelay';
 type TooltipDirectiveArg = 'dialog';
 
-export const tooltipDirective = {
-	mounted(el, binding) {
+export function attachTooltip(el: HTMLElement, text: string | null | undefined, modifiers: Partial<Record<TooltipDirectiveModifiers, boolean>> = {}, arg?: TooltipDirectiveArg) {
+ const binding = { value: text, modifiers, arg };
 		const delay = binding.modifiers.noDelay ? 0 : 100;
 
 		const state = {
@@ -114,24 +114,26 @@ export const tooltipDirective = {
 		}, { passive: true, signal: state.abortController.signal });
 
 		states.set(el, state);
-	},
+ return () => disposeTooltip(el);
+}
 
+function disposeTooltip(el: HTMLElement) {
+ const state = states.get(el);
+ if (!state) return;
+ if (state.showTimer) window.clearTimeout(state.showTimer);
+ if (state.hideTimer) window.clearTimeout(state.hideTimer);
+ state.close();
+ state.abortController.abort();
+ states.delete(el);
+}
+
+export const tooltipDirective = {
+ mounted(el, binding) { attachTooltip(el, binding.value, binding.modifiers, binding.arg); },
 	updated(el, binding) {
 		const state = states.get(el);
 		if (!state) return;
 		state.text = binding.value;
 	},
 
-	beforeUnmount(el) {
-		const state = states.get(el);
-		if (!state) return;
-
-		if (state.showTimer) window.clearTimeout(state.showTimer);
-		if (state.hideTimer) window.clearTimeout(state.hideTimer);
-
-		state.close();
-		state.abortController.abort();
-
-		states.delete(el);
-	},
+	beforeUnmount: disposeTooltip,
 } as Directive<HTMLElement, string | null | undefined, TooltipDirectiveModifiers, TooltipDirectiveArg>;

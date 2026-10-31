@@ -1,0 +1,10 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+
+// The original navbar.mun's trailing-edge profile, using the native renderer.
+export function navbarBlurView() {
+  return ProgressiveBlur(BlurProfile.edge('leading', 96).easing('easeOut'), { radius: 12 })
+}

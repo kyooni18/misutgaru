@@ -30,11 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<div v-else :key="mobileSection" :class="$style.sectionHeading">{{ mobileSection === 'notifications' ? i18n.ts.notifications : i18n.ts.widgets }}</div>
 				</Transition>
 			</div>
-			<div :class="$style.toolbarActions">
-				<template v-if="mobileSection === 'timeline'">
-					<button v-for="action in actions" :key="action.icon" v-tooltip.noDelay="action.text" class="_button" :class="[$style.button, { [$style.highlighted]: action.highlighted }]" :aria-label="action.text" @click.stop="action.handler" @touchstart="preventDrag"><i :class="action.icon" aria-hidden="true"></i></button>
-				</template>
-			</div>
+			<MunIsland :class="$style.toolbarActions" :load="loadActions" :inputs="compactActionInputs" :services="actionServices" @error="reportActionError"/>
 			<div :class="$style.sectionButtons" :aria-label="i18n.ts.menu" role="group">
 				<button v-tooltip.noDelay="i18n.ts.notifications" class="_button" :class="[$style.button, { [$style.sectionActive]: mobileSection === 'notifications' }]" :aria-label="i18n.ts.notifications" :aria-pressed="mobileSection === 'notifications'" @click="mobileSection = 'notifications'">
 					<i class="ti ti-bell" aria-hidden="true"></i>
@@ -63,11 +59,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 			<XTabs v-if="!narrow || hideTitle" :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
 		</template>
-		<div v-if="!compactTimelineBar && ((!thin_ && narrow && !hideTitle) || (actions && actions.length > 0))" :class="$style.buttons">
-			<template v-for="action in actions">
-				<button v-tooltip.noDelay="action.text" class="_button" :class="[$style.button, { [$style.highlighted]: action.highlighted }]" :aria-label="action.text" @click.stop="action.handler" @touchstart="preventDrag"><i :class="action.icon"></i></button>
-			</template>
-		</div>
+		<MunIsland v-if="!compactTimelineBar && ((!thin_ && narrow && !hideTitle) || (actions && actions.length > 0))" :class="$style.buttons" :load="loadActions" :inputs="actionInputs" :services="actionServices" @error="reportActionError"/>
 	</div>
 	<div v-if="!compactTimelineBar && (narrow && !hideTitle) && hasTabs" :class="[$style.lower, { [$style.slim]: narrow, [$style.thin]: thin_ }]">
 		<XTabs :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
@@ -93,7 +85,9 @@ export type PageHeaderProps = {
 </script>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref, inject, useTemplateRef, computed, watch, nextTick } from 'vue';
+import { onMounted, onUnmounted, ref, inject, useTemplateRef, computed, watch, nextTick, useCssModule } from 'vue';
+import MunIsland from '@/components/MunIsland.vue';
+import { attachTooltip } from '@/directives/tooltip.js';
 import { mobileSection } from '@/utility/mobile-section.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
@@ -109,6 +103,19 @@ import * as os from '@/os.js';
 const props = withDefaults(defineProps<PageHeaderProps>(), {
 	tabs: () => ([] as Tab[]),
 });
+
+const classes = useCssModule();
+const actionInputs = computed(() => Object.freeze({
+ buttonClass: classes.button,
+ actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({ key, text: action.text ?? '', icon: action.icon, highlighted: action.highlighted, handler: (event: PointerEvent) => action.handler(event) }))),
+}));
+const compactActionInputs = computed(() => mobileSection.value === 'timeline' ? actionInputs.value : Object.freeze({ buttonClass: classes.button, actions: [] }));
+const actionServices = Object.freeze({ tooltip: (text: string) => {
+ let dispose: (() => void) | undefined;
+ return (element: HTMLElement | null) => { dispose?.(); dispose = element ? attachTooltip(element, text, { noDelay: true }) : undefined; };
+} });
+const loadActions = () => import('@/hybrid/header-actions.js').then(module => module.headerActions);
+const reportActionError = (error: unknown) => console.error('Header actions failed', error);
 
 const emit = defineEmits<{
 	(ev: 'update:tab', key: string): void;

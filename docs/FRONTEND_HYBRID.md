@@ -143,3 +143,15 @@ and uses the local pinned upstream checkout for comparison.
 Live authenticated end-to-end posting/search/notification flows are outside this
 checkpoint. Pre-existing backend translation work is preserved byte-for-byte;
 this frontend integration makes no backend source or API changes.
+
+## Additional native sections
+
+Header action buttons now use `MkPageHeader.actions.mun` through a lazy native
+island, including reactive labels/highlights and existing action callbacks. The
+shared tooltip implementation exposes `attachTooltip` as a DOM service; both the
+Vue directive and native button refs use the same implementation and cleanup.
+`navbar.blur.mun` restores the original trailing-edge Mün blur profile using
+`@mun-ui/web`, beside the Vue-owned navigation content. Browser validation checks
+action updates/callbacks and disposal of tooltip refs. Remaining avatar, editor,
+tab and transition compositions stay Vue-owned; their legacy adapter-based
+whole-view sources are still inactive, not silently routed through Vue rendering.

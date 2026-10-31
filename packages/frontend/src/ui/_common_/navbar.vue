@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="[$style.root, { [$style.iconOnly]: iconOnly }]">
-	<MkProgressiveBlur/>
+	<MunIsland :class="$style.nativeBlur" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
 	<div :class="$style.body">
 		<div :class="$style.top">
 			<button v-tooltip.noDelay.right="instance.name ?? i18n.ts.instance" class="_button" :class="$style.instance" @click="openInstanceMenu">
@@ -106,7 +106,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
+import MunIsland from '@/components/MunIsland.vue';
+const blurInputs = Object.freeze({});
+const loadBlur = () => import('@/hybrid/navbar-blur.js').then(module => module.navbarBlur);
+const reportBlurError = (error: unknown) => console.error('Navbar blur failed', error);
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, useCssModule, useTemplateRef, watch } from 'vue';
 import { openInstanceMenu } from './common.js';
 import * as os from '@/os.js';
@@ -235,6 +238,7 @@ function menuEdit() {
 </script>
 
 <style lang="scss" module>
+.nativeBlur { position: absolute; top: 0; bottom: 0; left: 100%; width: 96px; z-index: -1; pointer-events: none; }
 .root {
 	position: relative;
 	isolation: isolate;
