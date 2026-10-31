@@ -171,3 +171,7 @@ and the complete serve script succeeded. A bare Dockerfile syntax-stage error
 can therefore reflect engine/filesystem failure; check a simple container start
 and engine logs before changing application code. No persistent data volumes
 were removed.
+
+Sidebar sticky-header and footer fades also use native Mün `ProgressiveBlur`
+with continuous top/bottom linear profiles. Legacy CSS backdrop-filter pseudo
+elements were removed; the native trailing-edge profile remains in place.

@@ -8,3 +8,12 @@ import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
 export function navbarBlurView() {
   return ProgressiveBlur(BlurProfile.edge('leading', 96).easing('easeOut'), { radius: 12 })
 }
+
+// Sticky controls need one continuous fade over their own bounds. Unlike the
+// former pseudo-elements, no stronger layer ends abruptly at 25% of the host.
+export function navbarScrollBlurView(edge) {
+  const profile = BlurProfile.linear(edge === 'top'
+    ? { from: 'bottom', to: 'top' }
+    : { from: 'top', to: 'bottom' }).easing('smooth')
+  return ProgressiveBlur(profile, { radius: 16 })
+}

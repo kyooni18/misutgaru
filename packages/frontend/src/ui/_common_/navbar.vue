@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MunIsland :class="$style.nativeBlur" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
 	<div :class="$style.body">
 		<div :class="$style.top">
+			<MunIsland :class="$style.scrollBlur" :load="loadBlur" :inputs="topBlurInputs" @error="reportBlurError"/>
 			<button v-tooltip.noDelay.right="instance.name ?? i18n.ts.instance" class="_button" :class="$style.instance" @click="openInstanceMenu">
 				<img :src="instance.iconUrl || '/favicon.ico'" alt="" :class="$style.instanceIcon" style="view-transition-name: navbar-serverIcon;"/>
 			</button>
@@ -56,6 +57,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</MkA>
 		</div>
 		<div :class="$style.bottom">
+			<MunIsland :class="[$style.scrollBlur, $style.bottomBlur]" :load="loadBlur" :inputs="bottomBlurInputs" @error="reportBlurError"/>
 			<button v-if="iconOnly && showWidgetButton" v-tooltip.noDelay.right="i18n.ts.widgets" class="_button" :class="[$style.widget]" @click="() => emit('widgetButtonClick')">
 				<i class="ti ti-apps ti-fw"></i>
 			</button>
@@ -108,6 +110,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import MunIsland from '@/components/MunIsland.vue';
 const blurInputs = Object.freeze({});
+const topBlurInputs = Object.freeze({ edge: 'top' as const });
+const bottomBlurInputs = Object.freeze({ edge: 'bottom' as const });
 const loadBlur = () => import('@/hybrid/navbar-blur.js').then(module => module.navbarBlur);
 const reportBlurError = (error: unknown) => console.error('Navbar blur failed', error);
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, useCssModule, useTemplateRef, watch } from 'vue';
@@ -238,6 +242,8 @@ function menuEdit() {
 </script>
 
 <style lang="scss" module>
+.scrollBlur { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.bottomBlur { top: -30px; }
 .nativeBlur { position: absolute; top: 0; bottom: 0; left: 100%; width: 96px; z-index: -1; pointer-events: none; }
 .root {
 	position: relative;
@@ -275,45 +281,6 @@ function menuEdit() {
 	flex-shrink: 0;
 	direction: ltr;
 
-	/* 疑似progressive blur */
-	&::before {
-		position: absolute;
-		z-index: -1;
-		inset: 0;
-		content: "";
-		backdrop-filter: blur(8px);
-		mask-image: linear-gradient(
-			to top,
-			rgb(0 0 0 / 0%) 0%,
-			rgb(0 0 0 / 4.9%) 7.75%,
-			rgb(0 0 0 / 10.4%) 11.25%,
-			rgb(0 0 0 / 45%) 23.55%,
-			rgb(0 0 0 / 55%) 26.45%,
-			rgb(0 0 0 / 89.6%) 38.75%,
-			rgb(0 0 0 / 95.1%) 42.25%,
-			rgb(0 0 0 / 100%) 50%
-		);
-	}
-
-	&::after {
-		position: absolute;
-		z-index: -1;
-		inset: 0;
-		bottom: 25%;
-		content: "";
-		backdrop-filter: blur(16px);
-		mask-image: linear-gradient(
-			to top,
-			rgb(0 0 0 / 0%) 0%,
-			rgb(0 0 0 / 4.9%) 15.5%,
-			rgb(0 0 0 / 10.4%) 22.5%,
-			rgb(0 0 0 / 45%) 47.1%,
-			rgb(0 0 0 / 55%) 52.9%,
-			rgb(0 0 0 / 89.6%) 77.5%,
-			rgb(0 0 0 / 95.1%) 91.9%,
-			rgb(0 0 0 / 100%) 100%
-		);
-	}
 }
 
 .middle {
@@ -356,46 +323,6 @@ function menuEdit() {
 	flex-shrink: 0;
 	direction: ltr;
 
-	/* 疑似progressive blur */
-	&::before {
-		position: absolute;
-		z-index: -1;
-		inset: -30px 0 0 0;
-		content: "";
-		backdrop-filter: blur(8px);
-		mask-image: linear-gradient(
-			to bottom,
-			rgb(0 0 0 / 0%) 0%,
-			rgb(0 0 0 / 4.9%) 7.75%,
-			rgb(0 0 0 / 10.4%) 11.25%,
-			rgb(0 0 0 / 45%) 23.55%,
-			rgb(0 0 0 / 55%) 26.45%,
-			rgb(0 0 0 / 89.6%) 38.75%,
-			rgb(0 0 0 / 95.1%) 42.25%,
-			rgb(0 0 0 / 100%) 50%
-		);
-		pointer-events: none;
-	}
-
-	&::after {
-		position: absolute;
-		z-index: -1;
-		inset: 0;
-		top: 25%;
-		content: "";
-		backdrop-filter: blur(16px);
-		mask-image: linear-gradient(
-			to bottom,
-			rgb(0 0 0 / 0%) 0%,
-			rgb(0 0 0 / 4.9%) 15.5%,
-			rgb(0 0 0 / 10.4%) 22.5%,
-			rgb(0 0 0 / 45%) 47.1%,
-			rgb(0 0 0 / 55%) 52.9%,
-			rgb(0 0 0 / 89.6%) 77.5%,
-			rgb(0 0 0 / 95.1%) 91.9%,
-			rgb(0 0 0 / 100%) 100%
-		);
-	}
 }
 
 .subButtons {

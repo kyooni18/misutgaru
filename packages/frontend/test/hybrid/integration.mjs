@@ -26,7 +26,8 @@ let clicks=0, attached=0; window.actionStats=()=>({clicks,attached});
 const actions=createSnapshotChannel(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Action',icon:'ti-test',handler:()=>clicks++})]}));
 const disposeActions=headerActions.mount(actionsHost,{inputs:actions,signal:abort.signal,services:{tooltip:()=>{let live=false; return el=>{if(live) attached--; live=!!el;if(live)attached++}}},emit:()=>{}});
 const navHost=document.createElement('div');document.body.append(navHost);
-const disposeNav=navbarBlur.mount(navHost,{inputs:createSnapshotChannel(Object.freeze({})),signal:abort.signal,emit:()=>{},services:undefined});
+const navInputs=createSnapshotChannel(Object.freeze({})); window.changeNav=edge=>navInputs.publish(Object.freeze({edge}));
+const disposeNav=navbarBlur.mount(navHost,{inputs:navInputs,signal:abort.signal,emit:()=>{},services:undefined});
 window.changeActions=()=>actions.publish(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Changed',icon:'ti-test',highlighted:true,handler:()=>clicks+=2})]}));
 window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navHost.remove()};`;
 const numberEntry = `import {createApp,h,ref} from 'vue'; import MkNumber from '/src/components/MkNumber.vue'; const value=ref(100),visible=ref(true); window.numberFixture={change:n=>value.value=n,hide:()=>visible.value=false}; createApp({render:()=>h('main',visible.value?[h(MkNumber,{value:value.value})]:[])}).mount('#app');`;
@@ -121,6 +122,15 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     assert.deepEqual(await page.evaluate(() => window.actionStats()), {clicks:3,attached:1});
     await page.evaluate(() => window.changeBlur(0));
     await page.waitForFunction(() => document.querySelector('[data-pb-amount]')?.getAttribute('data-pb-amount') === '0');
+    for (const edge of ['top', 'bottom']) {
+      await page.evaluate(value => window.changeNav(value), edge);
+      await page.waitForFunction(value => {
+        const roots = document.querySelectorAll('[data-pb-amount]');
+        const root = roots[roots.length - 1];
+        const mask = root?.children[0]?.style.maskImage ?? '';
+        return root?.children.length === 8 && mask.startsWith('linear-gradient(') && (value === 'top' ? mask.includes('to top') : !mask.includes('to top'));
+      }, edge);
+    }
     await page.evaluate(() => window.dispose());
     assert.equal(await page.evaluate(() => window.actionStats().attached), 0);
     assert.equal(await page.locator('#mun-counter').count(), 0);
