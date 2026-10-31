@@ -111,6 +111,11 @@ if (rootPackage && misutgaruCorePackage) {
 
 try {
 	const dockerfile = await readFile(path.join(root, 'Dockerfile'), 'utf8');
+	for (const workspace of rootPackage?.workspaces ?? []) {
+		if (!workspace.startsWith('packages/modules/Mun/packages/')) continue;
+		const manifest = `${workspace}/package.json`;
+		if (!dockerfile.split('pnpm i --frozen-lockfile')[0].includes(`"${manifest}"`)) failures.push(`Dockerfile must copy ${manifest} before dependency installation`);
+	}
 	if (!dockerfile.includes('pnpm build')) failures.push('Dockerfile must invoke the root build so local framework preparation cannot be skipped');
 	if (!dockerfile.includes('packages/misutgaru-core/package.json')) failures.push('Dockerfile must expose the @misutgaru/core workspace manifest during dependency installation');
 	if (!dockerfile.includes('packages/misutgaru-core/built')) failures.push('Dockerfile runner must copy the built @misutgaru/core runtime package');

@@ -40,7 +40,7 @@ COPY --link ["packages/modules/Mun/packages/core/package.json", "./packages/modu
 COPY --link ["packages/modules/Mun/packages/execution/package.json", "./packages/modules/Mun/packages/execution/"]
 COPY --link ["packages/modules/Mun/packages/progressive-blur/package.json", "./packages/modules/Mun/packages/progressive-blur/"]
 COPY --link ["packages/modules/Mun/packages/vite/package.json", "./packages/modules/Mun/packages/vite/"]
-COPY --link ["packages/modules/Mun/packages/vue/package.json", "./packages/modules/Mun/packages/vue/"]
+COPY --link ["packages/modules/Mun/packages/web/package.json", "./packages/modules/Mun/packages/web/"]
 
 ARG NODE_ENV=production
 
