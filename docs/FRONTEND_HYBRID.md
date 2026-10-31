@@ -212,7 +212,10 @@ anchor/flip direction (bottom-center for drawers). Reduced motion disables the
 spring, and reduced transparency hides the native blur. Closures wait for the
 spring's actual completion, emit closing/closed once, and release handlers,
 observers, motion subscriptions, pending frames and child feeds on disposal.
-Late async children cannot resurrect a dismissed menu.
+Late async children cannot resurrect a dismissed menu. Non-drawer panels keep
+their intrinsic width during lazy mounting; modal resize placement is coalesced
+outside ResizeObserver delivery to prevent WebKit feedback loops or gradual
+width growth at viewport edges.
 
 Menu-specific verification:
 
@@ -236,3 +239,7 @@ of isolating opacity/mask ancestors; Chromium checks actual blur pixels for ever
 presentation. Keep edge masks on the filter layer itself, never on a blur ancestor.
 This is local browser validation, not a production deploy
 or an authenticated end-to-end check of `pub.k-y.moe`.
+
+Validated in this workspace: both menu fixture modes above in Chromium/WebKit,
+frontend typecheck/build, hybrid integration, SPDX and repository integrity.
+Targeted ESLint completed with warnings and no errors.

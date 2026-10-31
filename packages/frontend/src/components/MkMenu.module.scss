@@ -56,6 +56,10 @@
 .root {
 	position: relative;
 	isolation: isolate;
+	// The lazy host can initially be placed at the viewport edge while empty.
+	// Keep intrinsic menu width independent of that temporary available space;
+	// otherwise WebKit grows an absolute popup a few pixels per resize frame.
+	width: max-content;
 	&.center {
 		> .menu {
 			> .item {
@@ -83,6 +87,7 @@
 	}
 
 	&.asDrawer {
+		width: auto;
 		max-width: 600px;
 		margin: auto;
 

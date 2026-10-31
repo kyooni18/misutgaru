@@ -119,7 +119,7 @@ try {
    assert.ok(backdropPixels||name==='webkit',name+' must composite backdrop-filter');
    if(!backdropPixels)console.log(name+': bare backdrop-filter is not composited in this headless engine; checking menu blur styles/ancestors, not blur pixels');
    const errors=[];
-   const open=async(query='',options={})=>{const page=await browser.newPage({viewport:{width:960,height:900},...options});page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+pagePath+'?'+query);await page.waitForFunction(()=>window.ready&&document.querySelector('[role=menu]'));await page.waitForTimeout(150);return page};
+   const open=async(query='',options={})=>{const page=await browser.newPage({viewport:{width:960,height:900},...options});page.on('pageerror',e=>errors.push(query+': '+e.message));await page.goto(origin+pagePath+'?'+query);await page.waitForFunction(()=>window.ready&&document.querySelector('[role=menu]'));await page.waitForTimeout(150);await page.evaluate(()=>new Promise(resolve=>{let previous='',stable=0;const settle=()=>{const bounds=JSON.stringify([...document.querySelectorAll('[role=menu]')].map(el=>el.getBoundingClientRect().toJSON()));stable=bounds===previous?stable+1:0;previous=bounds;if(stable>=3)resolve();else requestAnimationFrame(settle)};requestAnimationFrame(settle)}));return page};
    for(const query of ['', 'align=center','width','height','touch','drawer','drawer&touch', 'popup&style=popup', 'popup&style=drawer', 'popup&style=floating', 'context']){
     const a=await open(query+'&base'),b=await open(query);
     await a.mouse.move(900,850);await b.mouse.move(900,850);

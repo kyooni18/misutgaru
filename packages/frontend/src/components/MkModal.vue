@@ -362,8 +362,11 @@ const onClosed = () => {
 	emit('closed');
 };
 
-const alignObserver = new ResizeObserver((entries, observer) => {
-	align();
+const alignObserver = new ResizeObserver(() => {
+	// Native islands mount asynchronously. Placement can change their max-height
+	// and publish a fresh snapshot; defer that write out of ResizeObserver's
+	// delivery phase to avoid a WebKit resize/placement feedback loop.
+	scheduleAlign();
 });
 
 // Window, rotation and on-screen keyboard changes all move the pressed element;
