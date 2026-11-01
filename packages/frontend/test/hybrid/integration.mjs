@@ -16,6 +16,7 @@ import { chromium, webkit } from '@playwright/test';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
+const popupFixture = path.join(root, 'src/components/MkUserPopupCard.mun');
 const entry = `import {createApp} from 'vue'; import App from '/test/hybrid/App.vue'; createApp(App).mount('#app');`;
 const native = `import {mount} from '@mun-ui/web'; import {namedArguments} from '@mun-ui/core'; import {Counter} from '/test/hybrid/Counter.mun'; import {popupBlur} from '/src/hybrid/popup-blur.ts'; import {headerActions} from '/src/hybrid/header-actions.ts'; import {navbarBlur} from '/src/hybrid/navbar-blur.ts'; import navBlurStyles from '/src/ui/_common_/navbar.blur.module.css'; import navLayout from '/src/ui/_common_/navbar.vue?vue&type=style&index=0&module=true&lang.module.scss'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
 const disposeCounter=mount(Counter(namedArguments({value:7,notify:()=>{}})),document.querySelector('#app'));
@@ -69,6 +70,7 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
   await server.listen();
   const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
   const original = await readFile(fixture, 'utf8');
+  const originalPopup = await readFile(popupFixture, 'utf8');
   const outDir = await mkdtemp(path.join(tmpdir(), 'misutgaru-hybrid-'));
   try {
     const base = `http://127.0.0.1:${server.httpServer.address().port}`;
@@ -122,6 +124,45 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     await page.locator('#mun-counter').click();
     assert.match(await page.locator('#mun-counter').textContent(), /:1:updated/);
     assert.equal(await page.locator('#vue-counter').textContent(), 'Vue 4', 'Mün HMR leaves Vue state intact');
+    await page.evaluate(() => window.fixture.hide());
+    await page.evaluate(() => window.fixture.showCard());
+    await page.locator('.mkup-menu').waitFor();
+    assert.equal(await page.locator('.mkup-followed').textContent(), 'Follows you');
+    assert.equal(await page.locator('.mkup-banner').evaluate(el => getComputedStyle(el).height), '78px');
+    assert.equal(await page.locator('.mkup-menu').getAttribute('aria-label'), 'More');
+    await page.locator('.mkup-menu').click();
+    assert.equal(await page.locator('#card-events').textContent(), '1:');
+    await page.locator('.mkup-name').click();
+    assert.equal(await page.locator('#card-events').textContent(), '1:profile');
+    await page.locator('.mkup-statusItem').click();
+    assert.equal(await page.locator('#card-events').textContent(), '1:notes');
+    await page.locator('.mkup-follow').click();
+    assert.equal(await page.locator('.mkup-follow').textContent(), 'Following');
+    await page.evaluate(() => { window.cardMenu = document.querySelector('.mkup-menu'); window.fixture.updateCard(); });
+    await page.waitForFunction(() => !document.querySelector('.mkup-followed'));
+    assert.equal(await page.locator('.mkup-name').textContent(), 'Updated');
+    assert.equal(await page.locator('.mkup-statusItem').textContent(), 'Notes42');
+    assert.equal(await page.locator('.mkup-follow').textContent(), 'Following');
+    assert.equal(await page.evaluate(() => window.cardMenu === document.querySelector('.mkup-menu')), true, 'snapshot updates retain the native menu');
+    for (const width of [1280, 393]) {
+      await page.setViewportSize({ width, height: 852 });
+      const layout = await page.locator('.mkup-card').evaluate(card => {
+        const box = selector => card.querySelector(selector).getBoundingClientRect();
+        const banner = box('.mkup-banner'), title = box('.mkup-title'), description = box('.mkup-description'), status = box('.mkup-status');
+        return { width: card.getBoundingClientRect().width, banner: banner.height, ordered: banner.bottom <= title.top && title.bottom <= description.top && description.bottom <= status.top };
+      });
+      assert.deepEqual(layout, { width: 300, banner: 78, ordered: true });
+    }
+    await writeFile(popupFixture, originalPopup.replace('ti ti-dots', 'ti ti-dots hmr-card'));
+    await page.locator('.hmr-card').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('.mkup-follow').textContent(), 'Following', 'card HMR retains Vue control state');
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => window.fixture.hideCard());
+      await page.waitForFunction(() => !document.querySelector('.mkup-menu'));
+      await page.evaluate(() => window.fixture.showCard());
+      await page.locator('.mkup-menu').waitFor();
+    }
+    await page.evaluate(() => window.fixture.hideCard());
     await page.goto(base + '/native');
     await page.locator('#mun-counter').waitFor();
     await page.locator('#mun-counter').click();
@@ -231,6 +272,7 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     assert.equal(chunks.some(chunk => Object.keys(chunk.modules).some(id => /(?:@mun[^/]*\/vue|packages\/vue\/)/.test(id))), false);
   } finally {
     await writeFile(fixture, original);
+    await writeFile(popupFixture, originalPopup);
     await browser.close();
     await server.close();
     await rm(outDir, { recursive: true, force: true });

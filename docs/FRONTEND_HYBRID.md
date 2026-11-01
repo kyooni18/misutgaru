@@ -99,10 +99,15 @@ and navigation ownership; islands should not install competing global handlers.
   existing locale formatter. The component and typed animation service are local
   to this repository; there is no dependency on `Misutgaru-Mun`.
   Timing and overlapping transitions are preserved; disposal cancels pending RAFs.
-- `MkUserPopup.vue` retains Vue card content, loading/error handling, follow
-  controls and current popup motion. `MkUserPopupBlur.mun` independently renders
-  the native blur extracted from its former Mün card, retaining radial profile,
-  clipping and transition duration.
+- `MkUserPopup.vue` keeps the established Vue profile widgets, loading/error
+  handling, follow controls and popup motion. `MkUserPopupCard.mun` renders the
+  banner, avatar backing and menu button in a native island; its immutable
+  snapshot contains only presentation values and its menu event returns to the
+  Vue shell. The island and the Vue widgets are siblings in the card's CSS grid:
+  no Vue nodes or Teleport targets occur inside the Mün-owned host. The widgets
+  remain Vue-owned because the native renderer cannot host `@mun-ui/vue`
+  components. `MkUserPopupBlur.mun` independently renders the native blur,
+  retaining radial profile, clipping and transition duration.
 - Header, sidebar and post form previously rendered old Mün graphs through
   `@mun/vue`. Their established Vue templates/CSS were recovered from Git rather
   than translating graphs into VNodes. Current sidebar button sizing is retained.

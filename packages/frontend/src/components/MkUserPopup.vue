@@ -12,19 +12,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 	appear @beforeEnter="onBeforeEnter" @enter="onEnter" @leave="onLeave" @afterLeave="emit('closed')"
 >
 	<div v-show="showing" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
-		<MunIsland :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @error="reportBlurError"/>
+		<MunIsland v-if="showing || blurIslandReady" :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @ready="blurIslandReady = true" @error="reportBlurError"/>
 		<div class="pbe-content mkup-card _popup _shadow">
-			<MkError v-if="error" @retry="fetchUser()"/>
-			<div v-else-if="user != null">
-				<div class="mkup-banner" :style="user.bannerUrl ? { backgroundImage: `url(${prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(user.bannerUrl) : user.bannerUrl})` } : ''">
-					<span v-if="$i && $i.id != user.id && user.isFollowed" class="mkup-followed">{{ i18n.ts.followsYou }}</span>
-				</div>
-				<svg viewBox="0 0 128 128" class="mkup-avatarBack">
-					<g transform="matrix(1.6,0,0,1.6,-38.4,-51.2)">
-						<path d="M64,32C81.661,32 96,46.339 96,64C95.891,72.184 104,72 104,72C104,72 74.096,80 64,80C52.755,80 24,72 24,72C24,72 31.854,72.018 32,64C32,46.339 46.339,32 64,32Z" style="fill: var(--MI_THEME-popup);"/>
-					</g>
-				</svg>
-				<MkA :to="userPage(user)">
+			<MunIsland v-if="!cardFailed && (showing || cardReady)" class="mkup-native" :load="loadCard" :inputs="cardInputs" @ready="cardReady = true" @error="onCardError" @event="onCardEvent"/>
+			<MkError v-if="cardFailed" @retry="retryCard"/>
+			<MkError v-else-if="error" @retry="fetchUser()"/>
+			<template v-else-if="user != null && cardReady">
+				<MkA class="mkup-avatarLink" :to="userPage(user)">
 					<MkAvatar class="mkup-avatar" :user="user" indicator/>
 				</MkA>
 				<div class="mkup-title">
@@ -49,9 +43,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<div>{{ number(user.followersCount) }}</div>
 					</MkA>
 				</div>
-				<button class="_button mkup-menu" @click="showMenu"><i class="ti ti-dots"></i></button>
 				<MkFollowButton v-if="$i && user.id != $i.id" v-model:user="user" class="mkup-follow" mini/>
-			</div>
+			</template>
 			<div v-else>
 				<MkLoading/>
 			</div>
@@ -106,6 +99,28 @@ let blurFrame = 0;
 const blurInputs = computed(() => Object.freeze({ amount: props.showing && prefer.s.animation && blurReady.value ? 1 : 0 }));
 const loadBlur = () => import('@/hybrid/popup-blur.js').then(module => module.popupBlur);
 const reportBlurError = (error: unknown) => { console.error('Popup blur island failed', error); };
+// Keep an already-mounted island through the leave animation, but cancel a
+// still-loading one as soon as the popup closes.
+const blurIslandReady = ref(false);
+const cardReady = ref(false);
+const cardFailed = ref(false);
+const loadCard = () => import('@/hybrid/user-popup-card.js').then(module => module.popupCard);
+const cardInputs = computed(() => Object.freeze({
+	loaded: user.value != null && !error.value,
+	bannerUrl: user.value?.bannerUrl ? (prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(user.value.bannerUrl) : user.value.bannerUrl) : null,
+	followsYou: !!($i && user.value && $i.id !== user.value.id && user.value.isFollowed),
+	followsYouText: i18n.ts.followsYou,
+	menuText: i18n.ts.more,
+}));
+function onCardError(cause: unknown) {
+	console.error('Popup card island failed', cause);
+	cardReady.value = false;
+	cardFailed.value = true;
+}
+function retryCard() { cardFailed.value = false; }
+function onCardEvent(name: string, payload: unknown) {
+	if (name === 'menu') showMenu(payload as PointerEvent);
+}
 
 
 function onBeforeEnter() {
@@ -233,12 +248,19 @@ onUnmounted(() => {
 
 <style lang="scss">
 .mkup-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	position: relative;
 	overflow: clip;
 	box-shadow: 0 2px 6px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
+.mkup-native {
+	display: contents;
+}
+
 .mkup-banner {
+	grid-row: 1;
 	height: 78px;
 	background-color: rgba(0, 0, 0, 0.1);
 	background-size: cover;
@@ -265,8 +287,7 @@ onUnmounted(() => {
 	margin: 0 auto;
 }
 
-.mkup-avatar {
-	display: block;
+.mkup-avatarLink {
 	position: absolute;
 	top: 38px;
 	left: 0;
@@ -277,7 +298,14 @@ onUnmounted(() => {
 	height: 58px;
 }
 
+.mkup-avatar {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 .mkup-title {
+	grid-row: 2;
 	position: relative;
 	z-index: 3;
 	display: block;
@@ -299,6 +327,7 @@ onUnmounted(() => {
 }
 
 .mkup-description {
+	grid-row: 3;
 	padding: 16px 26px;
 	font-size: 0.8em;
 	text-align: center;
@@ -314,6 +343,7 @@ onUnmounted(() => {
 }
 
 .mkup-status {
+	grid-row: 4;
 	padding: 16px 26px 16px 26px;
 }
 
