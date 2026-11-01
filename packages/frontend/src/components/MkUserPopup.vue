@@ -13,10 +13,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 >
 	<div v-show="showing" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
 		<MunIsland v-if="showing || blurIslandReady" :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @ready="blurIslandReady = true" @error="reportBlurError"/>
-		<div class="pbe-content mkup-card _popup _shadow">
+		<div class="pbe-content mkup-shell _popup _shadow">
 			<MunIsland v-if="!cardFailed && (showing || cardReady)" class="mkup-native" :load="loadCard" :inputs="cardInputs" @ready="cardReady = true" @error="onCardError" @event="onCardEvent"/>
-			<MkError v-if="cardFailed" @retry="retryCard"/>
-			<MkError v-else-if="error" @retry="fetchUser()"/>
+			<MkError v-if="cardFailed" class="mkup-feedback" @retry="retryCard"/>
+			<MkError v-else-if="error" class="mkup-feedback" @retry="fetchUser()"/>
 			<template v-else-if="user != null && cardReady">
 				<MkA class="mkup-avatarLink" :to="userPage(user)">
 					<MkAvatar class="mkup-avatar" :user="user" indicator/>
@@ -25,9 +25,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<MkA class="mkup-name" :to="userPage(user)"><MkUserName :user="user" :nowrap="false"/></MkA>
 					<div class="mkup-username"><MkAcct :user="user"/></div>
 				</div>
-				<div class="mkup-description">
-					<Mfm v-if="user.description" class="mkup-mfm" :text="user.description" :author="user"/>
-					<div v-else style="opacity: 0.7;">{{ i18n.ts.noAccountDescription }}</div>
+				<div v-if="user.description" class="mkup-descriptionContent">
+					<Mfm class="mkup-mfm" :text="user.description" :author="user"/>
 				</div>
 				<div class="mkup-status">
 					<MkA class="mkup-statusItem" :to="userPage(user, 'notes')">
@@ -43,9 +42,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<div>{{ number(user.followersCount) }}</div>
 					</MkA>
 				</div>
-				<MkFollowButton v-if="$i && user.id != $i.id" v-model:user="user" class="mkup-follow" mini/>
+				<MkFollowButton v-if="$i && user.id != $i.id" v-model:user="user" class="mkup-follow" mini @followChange="onFollowChange"/>
 			</template>
-			<div v-else>
+			<div v-else class="mkup-feedback">
 				<MkLoading/>
 			</div>
 		</div>
@@ -110,6 +109,8 @@ const cardInputs = computed(() => Object.freeze({
 	bannerUrl: user.value?.bannerUrl ? (prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(user.value.bannerUrl) : user.value.bannerUrl) : null,
 	followsYou: !!($i && user.value && $i.id !== user.value.id && user.value.isFollowed),
 	followsYouText: i18n.ts.followsYou,
+	hasDescription: !!user.value?.description,
+	noDescriptionText: i18n.ts.noAccountDescription,
 	menuText: i18n.ts.more,
 }));
 function onCardError(cause: unknown) {
@@ -143,6 +144,10 @@ async function onLeave(element: Element, done: () => void) {
 	const targets = [element, ...element.querySelectorAll('[data-pb-amount], .pbe-content')];
 	await Promise.allSettled(targets.flatMap(target => target.getAnimations().map(animation => animation.finished)));
 	done();
+}
+
+function onFollowChange(next: Misskey.entities.UserDetailed) {
+	if (user.value?.id === next.id) user.value = { ...user.value, ...next };
 }
 
 function showMenu(ev: PointerEvent) {
@@ -247,12 +252,29 @@ onUnmounted(() => {
 </style>
 
 <style lang="scss">
-.mkup-card {
+.mkup-shell {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto auto auto auto;
 	position: relative;
 	overflow: clip;
 	box-shadow: 0 2px 6px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
+}
+
+// The card owns its DOM; subgrid aligns independently-owned Vue widgets
+// without putting any Vue children or teleport targets in the island.
+.mkup-card {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-column: 1;
+	grid-row: 1 / 5;
+	position: relative;
+	pointer-events: none;
+}
+
+.mkup-feedback {
+	grid-column: 1;
+	grid-row: 1 / 5;
 }
 
 .mkup-native {
@@ -261,6 +283,7 @@ onUnmounted(() => {
 
 .mkup-banner {
 	grid-row: 1;
+	pointer-events: auto;
 	height: 78px;
 	background-color: rgba(0, 0, 0, 0.1);
 	background-size: cover;
@@ -305,6 +328,7 @@ onUnmounted(() => {
 }
 
 .mkup-title {
+	grid-column: 1;
 	grid-row: 2;
 	position: relative;
 	z-index: 3;
@@ -326,13 +350,26 @@ onUnmounted(() => {
 	opacity: 0.7;
 }
 
-.mkup-description {
+.mkup-description,
+.mkup-descriptionContent {
+	grid-column: 1;
 	grid-row: 3;
 	padding: 16px 26px;
 	font-size: 0.8em;
 	text-align: center;
-	border-top: solid 1px var(--MI_THEME-divider);
-	border-bottom: solid 1px var(--MI_THEME-divider);
+	border-top: solid 1px transparent;
+	border-bottom: solid 1px transparent;
+}
+
+.mkup-description {
+	border-color: var(--MI_THEME-divider);
+	pointer-events: auto;
+}
+
+// Mün owns the section and its separators; the MFM widget is a Vue-owned
+// sibling in the same grid cell, not a child of the native renderer host.
+.mkup-description-backdrop {
+	pointer-events: none;
 }
 
 .mkup-mfm {
@@ -343,6 +380,7 @@ onUnmounted(() => {
 }
 
 .mkup-status {
+	grid-column: 1;
 	grid-row: 4;
 	padding: 16px 26px 16px 26px;
 }
@@ -359,6 +397,7 @@ onUnmounted(() => {
 }
 
 .mkup-menu {
+	pointer-events: auto;
 	position: absolute;
 	top: 8px;
 	right: 44px;

@@ -5,12 +5,10 @@
 
 import { Element } from '@mun-ui/core'
 
-// These are grid siblings of the Vue-owned profile widgets. Neither renderer
-// inserts children into the other's host. The blur remains its own island.
+// The card is a native subgrid. Vue widgets are separate siblings positioned
+// on the same tracks, never children of the native renderer host.
 export function userPopupCard(inputs, emit) {
-  if (!inputs.loaded) return null
-
-  return [
+  const contents = inputs.loaded ? [
     Element('div', {
       className: 'mkup-banner',
       style: inputs.bannerUrl ? { backgroundImage: `url(${JSON.stringify(inputs.bannerUrl)})` } : undefined,
@@ -21,11 +19,16 @@ export function userPopupCard(inputs, emit) {
           d: 'M64,32C81.661,32 96,46.339 96,64C95.891,72.184 104,72 104,72C104,72 74.096,80 64,80C52.755,80 24,72 24,72C24,72 31.854,72.018 32,64C32,46.339 46.339,32 64,32Z',
           style: { fill: 'var(--MI_THEME-popup)' },
         }))),
+    Element('div', {
+      className: inputs.hasDescription ? 'mkup-description mkup-description-backdrop' : 'mkup-description',
+      'aria-hidden': inputs.hasDescription ? 'true' : undefined,
+    }, inputs.hasDescription ? null : Element('div', { style: { opacity: 0.7 } }, inputs.noDescriptionText)),
     Element('button', {
       className: '_button mkup-menu',
       type: 'button',
       'aria-label': inputs.menuText,
       onClick: event => emit('menu', event),
     }, Element('i', { className: 'ti ti-dots', 'aria-hidden': 'true' })),
-  ]
+  ] : []
+  return Element('div', { className: 'mkup-card' }, ...contents)
 }

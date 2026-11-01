@@ -101,9 +101,12 @@ and navigation ownership; islands should not install competing global handlers.
   Timing and overlapping transitions are preserved; disposal cancels pending RAFs.
 - `MkUserPopup.vue` keeps the established Vue profile widgets, loading/error
   handling, follow controls and popup motion. `MkUserPopupCard.mun` renders the
-  banner, avatar backing and menu button in a native island; its immutable
-  snapshot contains only presentation values and its menu event returns to the
-  Vue shell. The island and the Vue widgets are siblings in the card's CSS grid:
+  banner, avatar backing, biography section and menu button in a native island;
+  its immutable snapshot contains only presentation values and its menu event
+  returns to the Vue shell. The Vue MFM widget shares the section's grid cell
+  without becoming a native DOM descendant. Follow stream updates are forwarded
+  by the existing follow button to refresh the popup's user snapshot. A native
+  card subgrid and the Vue widgets share tracks in the Vue-owned popup shell:
   no Vue nodes or Teleport targets occur inside the Mün-owned host. The widgets
   remain Vue-owned because the native renderer cannot host `@mun-ui/vue`
   components. `MkUserPopupBlur.mun` independently renders the native blur,

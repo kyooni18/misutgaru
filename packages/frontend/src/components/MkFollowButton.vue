@@ -35,7 +35,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import * as Misskey from 'misskey-js';
 import { host } from '@@/js/config.js';
 import * as os from '@/os.js';
@@ -58,12 +58,19 @@ const props = withDefaults(defineProps<{
 });
 
 const emit = defineEmits<{
-	(_: 'update:user', value: Misskey.entities.UserDetailed): void
+	(_: 'update:user', value: Misskey.entities.UserDetailed): void;
+	(_: 'followChange', value: Misskey.entities.UserDetailed): void;
 }>();
 
 const isFollowing = ref(props.user.isFollowing);
 const hasPendingFollowRequestFromYou = ref(props.user.hasPendingFollowRequestFromYou);
 const wait = ref(false);
+// A parent may refresh or replace the user while this button stays mounted.
+// Stream events and optimistic local state still update the same refs below.
+watch([() => props.user.id, () => props.user.isFollowing, () => props.user.hasPendingFollowRequestFromYou], ([, following, pending]) => {
+	isFollowing.value = following;
+	hasPendingFollowRequestFromYou.value = pending;
+});
 const connection = useStream().useChannel('main');
 
 if (props.user.isFollowing == null && $i) {
@@ -77,6 +84,7 @@ function onFollowChange(user: Misskey.entities.UserDetailed) {
 	if (user.id === props.user.id) {
 		isFollowing.value = user.isFollowing;
 		hasPendingFollowRequestFromYou.value = user.hasPendingFollowRequestFromYou;
+		emit('followChange', user);
 	}
 }
 

@@ -10,6 +10,8 @@ export interface UserPopupCardInputs extends Record<string, unknown> {
 	readonly bannerUrl: string | null;
 	readonly followsYou: boolean;
 	readonly followsYouText: string;
+	readonly hasDescription: boolean;
+	readonly noDescriptionText: string;
 	readonly menuText: string;
 }
 

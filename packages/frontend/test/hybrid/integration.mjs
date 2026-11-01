@@ -13,6 +13,7 @@ import { createServer, build } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { munPlugin } from '@mun-ui/vite';
 import { chromium, webkit } from '@playwright/test';
+import { popupEntry, popupMocks } from './popup-fixture.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
@@ -146,7 +147,7 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     assert.equal(await page.evaluate(() => window.cardMenu === document.querySelector('.mkup-menu')), true, 'snapshot updates retain the native menu');
     for (const width of [1280, 393]) {
       await page.setViewportSize({ width, height: 852 });
-      const layout = await page.locator('.mkup-card').evaluate(card => {
+      const layout = await page.locator('.mkup-shell').evaluate(card => {
         const box = selector => card.querySelector(selector).getBoundingClientRect();
         const banner = box('.mkup-banner'), title = box('.mkup-title'), description = box('.mkup-description'), status = box('.mkup-status');
         return { width: card.getBoundingClientRect().width, banner: banner.height, ordered: banner.bottom <= title.top && title.bottom <= description.top && description.bottom <= status.top };
@@ -270,11 +271,211 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     assert.ok(runtime, 'production uses the independent DOM renderer');
     assert.notEqual(runtime.fileName, main.fileName, 'Mün is split from Vue entry');
     assert.equal(chunks.some(chunk => Object.keys(chunk.modules).some(id => /(?:@mun[^/]*\/vue|packages\/vue\/)/.test(id))), false);
+    const moduleIds = new Set(chunks.flatMap(chunk => Object.keys(chunk.modules)));
+    const copies = pattern => [...moduleIds].filter(id => pattern.test(id));
+    assert.equal(copies(/@vue\/runtime-core\/dist\/runtime-core\.esm-bundler\.js$/).length, 1, 'one Vue runtime');
+    assert.equal(copies(/\/packages\/core\/dist\/state\.js$/).length, 1, 'one Mün state runtime');
+    assert.equal(copies(/\/packages\/web\/dist\/dom\.js$/).length, 1, 'one Mün DOM renderer');
   } finally {
     await writeFile(fixture, original);
     await writeFile(popupFixture, originalPopup);
     await browser.close();
     await server.close();
     await rm(outDir, { recursive: true, force: true });
+  }
+});
+
+
+test('live Vue popup preserves widgets, navigation, follow state and cancellation across the native card boundary', { timeout: 120000 }, async () => {
+  const options = config();
+  options.plugins.unshift(popupMocks(root), {
+    name: 'popup-fixture-entry',
+    resolveId(id) { if (id === '/popup-fixture.js') return '\0popup-fixture-entry'; },
+    load(id) { if (id === '\0popup-fixture-entry') return popupEntry; },
+    configureServer(server) { server.middlewares.use((req, res, next) => {
+      if (req.url !== '/popup-test') return next();
+      res.setHeader('content-type', 'text/html');
+      res.end('<div id="app"></div><script type="module" src="/@vite/client"></script><script type="module" src="/popup-fixture.js"></script>');
+    }); },
+  });
+  const server = await createServer(options);
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  const originalPopup = await readFile(popupFixture, 'utf8');
+  try {
+    const base = `http://127.0.0.1:${server.httpServer.address().port}`;
+    const page = await browser.newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
+    await page.goto(base + '/popup-test');
+    await page.waitForFunction(() => window.popupFixture);
+    await page.evaluate(() => window.popupFixture.open());
+    await page.locator('.mkup-menu').waitFor();
+    await page.locator('[data-pb-amount]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('[data-pb-amount]').count(), 1, 'popup has exactly one progressive blur layer');
+    assert.equal(await page.locator('.mkup-name').textContent(), 'Alice');
+    assert.equal(await page.locator('.mkup-username').textContent(), '@alice');
+    assert.equal(await page.locator('.mkup-descriptionContent').textContent(), 'Biography');
+    const descriptionBounds = await page.locator('.mkup-shell').evaluate(card => {
+      const native = card.querySelector('.mkup-description').getBoundingClientRect();
+      const vue = card.querySelector('.mkup-descriptionContent').getBoundingClientRect();
+      return [native.x === vue.x, native.y === vue.y, native.width === vue.width, native.height === vue.height];
+    });
+    assert.deepEqual(descriptionBounds, [true, true, true, true], 'Vue MFM and Mün separators share one grid cell');
+    await page.evaluate(() => window.popupFixture.update({ description: null }));
+    await page.waitForFunction(() => document.querySelector('.mkup-description')?.textContent === 'No biography');
+    assert.equal(await page.locator('.mkup-descriptionContent').count(), 0);
+    await page.evaluate(() => window.popupFixture.update({ description: 'Biography' }));
+    await page.locator('.mkup-descriptionContent').waitFor();
+    assert.equal(await page.locator('.mkup-followed').textContent(), 'Follows you');
+    assert.equal(await page.locator('.mkup-statusItem').count(), 2, 'followers-only following count is hidden before following');
+    await page.evaluate(() => { window.refreshedFollow = document.querySelector('.mkup-follow'); window.popupFixture.update({ isFollowing:true }); });
+    await page.waitForFunction(() => document.querySelector('.mkup-follow .ti-minus') && document.querySelectorAll('.mkup-statusItem').length === 3);
+    assert.equal(await page.evaluate(() => window.refreshedFollow === document.querySelector('.mkup-follow')), true, 'a user refresh preserves follow control identity');
+    await page.evaluate(() => window.popupFixture.update({ isFollowing:false }));
+    await page.waitForFunction(() => document.querySelector('.mkup-follow .ti-plus') && document.querySelectorAll('.mkup-statusItem').length === 2);
+    assert.equal(await page.locator('.mkup-avatar img').count(), 1, 'the established Vue avatar is rendered');
+    for (const width of [1280, 393]) {
+      await page.setViewportSize({ width, height: 852 });
+      const layout = await page.locator('.mkup-shell').evaluate(shell => {
+        const card = shell.querySelector('.mkup-card').getBoundingClientRect();
+        const outer = shell.getBoundingClientRect();
+        const menu = shell.querySelector('.mkup-menu').getBoundingClientRect();
+        const follow = shell.querySelector('.mkup-follow').getBoundingClientRect();
+        return { width: outer.width, sameCard: card.width === outer.width && card.height === outer.height, separated: menu.right <= follow.left };
+      });
+      assert.deepEqual(layout, { width: 300, sameCard: true, separated: true });
+    }
+    const legacyLayout = await page.locator('.mkup-shell').evaluate(shell => {
+      const legacy = document.createElement('div');
+      legacy.style.cssText = 'position:fixed;left:-2000px;top:0;width:300px;overflow:clip';
+      const body = document.createElement('div');
+      for (const selector of ['.mkup-banner', '.mkup-avatarBack', '.mkup-avatarLink', '.mkup-title', '.mkup-descriptionContent', '.mkup-status', '.mkup-menu', '.mkup-follow']) body.append(shell.querySelector(selector).cloneNode(true));
+      legacy.append(body);
+      document.body.append(legacy);
+      const relative = (parent, selector) => {
+        const outer = parent.getBoundingClientRect(), rect = parent.querySelector(selector).getBoundingClientRect();
+        return [rect.x - outer.x, rect.y - outer.y, rect.width, rect.height];
+      };
+      const selectors = ['.mkup-banner', '.mkup-avatarBack', '.mkup-avatarLink', '.mkup-title', '.mkup-descriptionContent', '.mkup-status', '.mkup-menu', '.mkup-follow'];
+      const differences = selectors.flatMap(selector => relative(shell, selector).map((value, i) => Math.abs(value - relative(legacy, selector)[i])));
+      differences.push(Math.abs(shell.getBoundingClientRect().height - legacy.getBoundingClientRect().height));
+      legacy.remove();
+      return Math.max(...differences);
+    });
+    assert.ok(legacyLayout < 1, `subgrid card should preserve the original block layout (max difference: ${legacyLayout}px)`);
+    await page.locator('.mkup-descriptionContent a').click();
+    await page.locator('.mkup-name').click();
+    await page.locator('.mkup-statusItem').last().click();
+    assert.deepEqual((await page.evaluate(() => window.popupFixture.stats())).paths, ['/bio', '/@alice', '/@alice/followers']);
+    await page.locator('.mkup-menu').click();
+    await page.waitForFunction(() => window.popupFixture.stats().cleaned === 1);
+    let stats = await page.evaluate(() => window.popupFixture.stats());
+    assert.equal(stats.menus[0].anchor, '_button mkup-menu');
+    assert.equal(stats.menus[0].menu[0].text, 'Alice');
+    assert.equal(stats.connections, 1);
+    await page.evaluate(() => { window.originalMenu = document.querySelector('.mkup-menu'); window.originalFollow = document.querySelector('.mkup-follow'); });
+    await page.locator('.mkup-follow').click();
+    await page.waitForFunction(() => window.popupFixture.stats().calls.includes('following/create'));
+    await page.waitForFunction(() => !document.querySelector('.mkup-follow .ti-plus') && !document.querySelector('.mkup-follow .ti-minus'));
+    await page.evaluate(() => window.popupFixture.notify('follow', { isFollowing:true, hasPendingFollowRequestFromYou:false, followingCount:11, followersCount:10, isFollowed:false }));
+    await page.waitForFunction(() => document.querySelectorAll('.mkup-statusItem').length === 3 && !document.querySelector('.mkup-followed'));
+    assert.match(await page.locator('.mkup-status').textContent(), /11/);
+    assert.match(await page.locator('.mkup-status').textContent(), /10/);
+    assert.equal(await page.locator('.mkup-follow .ti-minus').count(), 1, 'real follow button tracks stream event');
+    assert.equal(await page.evaluate(() => window.originalMenu === document.querySelector('.mkup-menu') && window.originalFollow === document.querySelector('.mkup-follow')), true);
+    await writeFile(popupFixture, originalPopup.replace('ti ti-dots', 'ti ti-dots hmr-live-card'));
+    await page.locator('.hmr-live-card').waitFor({ state: 'attached' });
+    assert.equal(await page.evaluate(() => window.originalFollow === document.querySelector('.mkup-follow')), true, 'native HMR does not remount the real Vue follow button');
+    assert.equal(await page.locator('.mkup-follow .ti-minus').count(), 1);
+    await page.locator('.mkup-follow').click();
+    await page.waitForFunction(() => window.popupFixture.stats().calls.includes('following/delete'));
+    await page.evaluate(() => window.popupFixture.notify('unfollow', { isFollowing:false, hasPendingFollowRequestFromYou:false }));
+    await page.waitForFunction(() => document.querySelectorAll('.mkup-statusItem').length === 2);
+    await page.evaluate(() => window.popupFixture.hide());
+    await page.waitForFunction(() => !document.querySelector('.mkup-shell'));
+    assert.equal((await page.evaluate(() => window.popupFixture.stats())).connections, 0);
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => window.popupFixture.open());
+      await page.locator('.mkup-menu').waitFor();
+      assert.equal((await page.evaluate(() => window.popupFixture.stats())).connections, 1);
+      await page.evaluate(() => window.popupFixture.remove());
+      await page.waitForFunction(() => !document.querySelector('.mkup-shell'));
+      assert.equal((await page.evaluate(() => window.popupFixture.stats())).connections, 0);
+    }
+    await page.evaluate(() => window.popupFixture.query());
+    await page.waitForFunction(() => window.popupFixture.stats().pending === 1);
+    await page.evaluate(() => window.popupFixture.reject());
+    await page.locator('.test-retry').waitFor();
+    await page.locator('.test-retry').click();
+    await page.waitForFunction(() => window.popupFixture.stats().pending === 1);
+    await page.evaluate(() => window.popupFixture.resolve());
+    await page.locator('.mkup-menu').waitFor();
+    assert.equal(await page.locator('.mkup-name').textContent(), 'Alice', 'fetch retry restores the card');
+    await page.evaluate(() => window.popupFixture.remove());
+    await page.waitForFunction(() => !document.querySelector('.mkup-shell'));
+    await page.evaluate(() => window.popupFixture.query());
+    await page.waitForFunction(() => window.popupFixture.stats().pending === 1);
+    await page.evaluate(() => window.popupFixture.hide());
+    await page.waitForFunction(() => !document.querySelector('.mkup-shell'));
+    await page.evaluate(() => window.popupFixture.reject());
+    await page.waitForTimeout(50);
+    assert.equal(await page.locator('.test-retry').count(), 0, 'stale fetch rejection cannot revive a closed popup');
+    assert.deepEqual(errors, []);
+    const retryPage = await browser.newPage();
+    let failedOnce = false;
+    await retryPage.route('**/src/hybrid/user-popup-card.ts*', route => {
+      if (!failedOnce) { failedOnce = true; return route.abort('failed'); }
+      return route.continue();
+    });
+    await retryPage.goto(base + '/popup-test');
+    await retryPage.waitForFunction(() => window.popupFixture);
+    await retryPage.evaluate(() => window.popupFixture.open());
+    await retryPage.locator('.test-retry').waitFor();
+    await retryPage.locator('.test-retry').click();
+    await retryPage.locator('.mkup-menu').waitFor();
+    assert.equal(failedOnce, true, 'popup can retry a failed native module load');
+    await retryPage.close();
+    const animationPage = await browser.newPage();
+    await animationPage.goto(base + '/popup-test');
+    await animationPage.waitForFunction(() => window.popupFixture);
+    await animationPage.evaluate(() => {
+      const style = document.documentElement.style;
+      style.setProperty('--MI-motion-duration-surface-enter', '1s');
+      style.setProperty('--MI-motion-duration-feedback', '100ms');
+      style.setProperty('--MI-motion-ease-emphasized', 'ease');
+      style.setProperty('--MI-motion-ease-exit', 'ease');
+      style.setProperty('--MI-durFast', '100ms');
+      style.setProperty('--MI-easeOut', 'ease');
+      window.popupPreferences.s.animation = true;
+      window.popupFixture.open();
+    });
+    await animationPage.waitForFunction(() => document.querySelector('.mkup-shell')?.parentElement?.className.includes('transition_popup_enterActive'));
+    assert.equal(await animationPage.locator('.mkup-shell').evaluate(el => getComputedStyle(el.parentElement).transitionDuration), '1s');
+    await animationPage.evaluate(() => window.popupFixture.hide());
+    await animationPage.waitForFunction(() => !document.querySelector('.mkup-shell'));
+    await animationPage.close();
+    const delayedPage = await browser.newPage();
+    let release;
+    let started;
+    const requested = new Promise(resolve => { started = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    await delayedPage.route('**/src/hybrid/user-popup-card.ts*', async route => { started(); await gate; await route.continue().catch(() => {}); });
+    await delayedPage.goto(base + '/popup-test');
+    await delayedPage.waitForFunction(() => window.popupFixture);
+    await delayedPage.evaluate(() => window.popupFixture.open());
+    await requested;
+    await delayedPage.evaluate(() => window.popupFixture.hide());
+    await delayedPage.waitForFunction(() => !document.querySelector('.mkup-shell'));
+    release();
+    await delayedPage.waitForTimeout(100);
+    assert.equal(await delayedPage.locator('.mkup-menu').count(), 0, 'a late native import cannot mount a closed popup');
+    await delayedPage.close();
+  } finally {
+    await writeFile(popupFixture, originalPopup);
+    await browser.close();
+    await server.close();
   }
 });

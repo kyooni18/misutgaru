@@ -7,11 +7,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<button id="vue-counter" @click="value++">Vue {{ value }}</button>
 	<MunIsland v-if="visible" :load="load" :inputs="inputs" @event="onEvent" @error="onError"/>
 	<output id="events">{{ events.join(',') }}</output>
-	<div v-if="cardVisible" class="mkup-card" style="width: 300px; --MI_THEME-popup: white; --MI_THEME-divider: gray;">
+	<div v-if="cardVisible" class="mkup-shell" style="width: 300px; --MI_THEME-popup: white; --MI_THEME-divider: gray;">
 		<MunIsland class="mkup-native" :load="loadCard" :inputs="cardInputs" @event="onCardEvent"/>
 		<a class="mkup-avatarLink" href="/profile" @click.prevent="navigation = 'profile'"><span class="mkup-avatar">avatar</span></a>
 		<div class="mkup-title"><a class="mkup-name" href="/profile" @click.prevent="navigation = 'profile'">{{ cardName }}</a><div class="mkup-username">@alice</div></div>
-		<div class="mkup-description">Biography</div>
+		<div class="mkup-descriptionContent">Biography</div>
 		<div class="mkup-status"><a class="mkup-statusItem" href="/profile/notes" @click.prevent="navigation = 'notes'"><div class="mkup-statusItemLabel">Notes</div><div>{{ count }}</div></a></div>
 		<button class="mkup-follow" style="width: 28px; overflow: hidden;" @click="following = !following">{{ following ? 'Following' : 'Follow' }}</button>
 	</div>
@@ -39,7 +39,7 @@ const followsYou = ref(true);
 const menuEvents = ref(0);
 const navigation = ref('');
 const loadCard = () => import('../../src/hybrid/user-popup-card.js').then(module => module.popupCard);
-const cardInputs = computed(() => Object.freeze({ loaded: true, bannerUrl: null, followsYou: followsYou.value, followsYouText: 'Follows you', menuText: 'More' }));
+const cardInputs = computed(() => Object.freeze({ loaded: true, bannerUrl: null, followsYou: followsYou.value, followsYouText: 'Follows you', hasDescription: true, noDescriptionText: 'No biography', menuText: 'More' }));
 const onCardEvent = (name: string, payload: unknown) => {
 	if (name === 'menu' && (payload as Event).currentTarget instanceof HTMLButtonElement) menuEvents.value++;
 };
