@@ -31,6 +31,7 @@ export class NativeMenu implements MenuHandle {
 	private stopped = false;
 	private closing?: Promise<void>;
 	private childRequest = 0;
+	private pendingKey?: number;
 	private timer?: number;
 	private frame = 0;
 	private positionFrame = 0;
@@ -77,6 +78,7 @@ export class NativeMenu implements MenuHandle {
 			this.items.style.transform = value === 1 ? '' : `scale(${startScale + value * (1 - startScale)})`;
 			this.root.style.setProperty('--menu-progress', String(Math.max(0, Math.min(1, value))));
 		});
+		if (this.items && this.animated) this.items.style.willChange = 'transform, opacity';
 		this.progress.set(this.animated ? 0 : 1);
 		this.position();
 		this.ro = new ResizeObserver(() => this.schedulePosition());
@@ -93,9 +95,14 @@ export class NativeMenu implements MenuHandle {
 			if (this.stopped) return;
 			this.position();
 			if (!this.inputs.value.nested) this.items?.focus({ preventScroll: true });
-			if (this.animated) this.motion = animate(this.progress, 1, spring(this.inputs.value.presentation === 'floating'
+			if (this.animated) {
+				this.motion = animate(this.progress, 1, spring(this.inputs.value.presentation === 'floating'
 				? { response: 0.38, dampingRatio: 0.82 }
 				: { response: 0.3, dampingRatio: 0.88 }));
+				void this.motion.finished.then(() => {
+					if (!this.stopped && !this.closing && this.items) this.items.style.willChange = '';
+				});
+			}
 		});
 	};
 	private get animated() { return this.inputs.value.animated && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -158,34 +165,47 @@ export class NativeMenu implements MenuHandle {
 		if (this.stopped || this.closing || item.disabled) return;
 		event.stopPropagation();
 		const anchor = event.currentTarget as HTMLElement;
-		const request = ++this.childRequest;
 		this.itemLeave();
-		if (this.inputs.value.asDrawer) {
-			await item.drawerChildren?.(anchor, () => {
-				if (this.stopped || request !== this.childRequest) return false;
-				this.services.hide();
-				return true;
-			});
-			if (!this.stopped && request === this.childRequest) await this.close();
+		// Touch/keyboard activation must work regardless of the sizing preference.
+		// A synthesized click after hover must not restart the child spring/feed.
+		if (this.showingKey === item.key) {
+			this.childRequest++;
+			this.pendingKey = undefined;
 			return;
 		}
-		const feed = await item.children?.();
-		if (!feed) return;
-		if (this.stopped || this.closing || request !== this.childRequest || !anchor.isConnected) { feed.dispose(); return; }
-		this.closeChild(false);
-		this.showingKey = item.key;
-		this.showingAnchor = anchor;
-		const child = new NativeMenu({ ...this.inputs.value, items: feed.getSnapshot(), asDrawer: false, nested: true, align: 'left', maxHeight: undefined }, {
-			...this.services,
-			closing: undefined,
-			close: actioned => { if (actioned) void this.close(true); else this.closeChild(); },
-		}, this);
-		child.anchor = anchor;
-		child.cleanups.push(feed.subscribe(items => child.update({ ...child.inputs.value, items })), feed.dispose);
-		this.child.value = child;
-	};
+		if (this.pendingKey === item.key) return;
+		const request = ++this.childRequest;
+		this.pendingKey = item.key;
+		try {
+			if (this.inputs.value.asDrawer) {
+				await item.drawerChildren?.(anchor, () => {
+					if (this.stopped || request !== this.childRequest) return false;
+					this.services.hide();
+					return true;
+				});
+				if (!this.stopped && request === this.childRequest) await this.close();
+				return;
+			}
+			const feed = await item.children?.();
+			if (!feed) return;
+			if (this.stopped || this.closing || request !== this.childRequest || !anchor.isConnected) { feed.dispose(); return; }
+			this.closeChild(false);
+			this.showingKey = item.key;
+			this.showingAnchor = anchor;
+			const child = new NativeMenu({ ...this.inputs.value, items: feed.getSnapshot(), asDrawer: false, nested: true, align: 'left', maxHeight: undefined }, {
+				...this.services,
+				closing: undefined,
+				close: actioned => { if (actioned) void this.close(true); else this.closeChild(); },
+			}, this);
+			child.anchor = anchor;
+			child.cleanups.push(feed.subscribe(items => child.update({ ...child.inputs.value, items })), feed.dispose);
+			this.child.value = child;
+		} finally {
+			if (request === this.childRequest) this.pendingKey = undefined;
+		}
+	}
 	private closeChild(invalidate = true) {
-		if (invalidate) this.childRequest++;
+		if (invalidate) { this.childRequest++; this.pendingKey = undefined; }
 		this.itemLeave();
 		this.child.value?.dispose();
 		this.child.value = null;
@@ -209,7 +229,10 @@ export class NativeMenu implements MenuHandle {
 		this.closeChild();
 		cancelAnimationFrame(this.frame);
 		this.frame = 0;
-		if (this.items) this.items.style.pointerEvents = 'none';
+		if (this.items) {
+			this.items.style.pointerEvents = 'none';
+			if (this.animated) this.items.style.willChange = 'transform, opacity';
+		}
 		this.closing = (async () => {
 			if (this.animated) {
 				this.motion = animate(this.progress, 0, spring({ response: 0.22, dampingRatio: 1 }));

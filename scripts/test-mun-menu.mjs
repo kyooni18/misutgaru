@@ -71,7 +71,7 @@ app.directive('tooltip',{});app.mount('#app');
 window.fixture={toggle,disabled,radio,label,items,resolvePending,slow:()=>resolveChild?.([{text:'Late child',action:()=>{}}]),calls:()=>calls,unmount:()=>{shown.value=false},replace:()=>{items.value=[{text:'Replacement',action:()=>events.push('replacement')}]}};
 window.ready=true;
 `;
-const html = `<style>
+const html = `<meta name="viewport" content="width=device-width, initial-scale=1"><style>
 :root{--MI-popup: #fff;--MI_THEME-fg:#222;--MI_THEME-fgHighlighted:#000;--MI_THEME-fgOnAccent:#fff;--MI_THEME-indicator:#e33;--MI_THEME-divider:#bbb;--MI-hairline:#ccc;--MI_THEME-panel:#fff;--MI_THEME-focus:#36f;--MI_THEME-error:#d22;--MI_THEME-accent:#36c;--MI_THEME-accentedBg:#e0eaff;--MI_THEME-switchOffBg:#ccc;--MI_THEME-switchOffFg:#fff;--MI_THEME-switchOnBg:#36c;--MI_THEME-switchOnFg:#fff;--MI-margin:16px;--MI-dur:0s;--MI-durFast:0s;--MI-easeOut:linear;}
 body{margin:0;background:#eee;font:14px/1.5 sans-serif}#app{position:absolute;top:30px;left:30px;width:max-content}body.overlay #app{position:static;width:auto}body.drawer #app{left:0;right:0;top:auto;bottom:0;width:auto}
 ._button{appearance:none;padding:0;margin:0;background:none;border:0;border-radius:0;color:inherit;font:inherit;cursor:pointer;display:inline-block;text-align:initial;text-decoration:none;box-sizing:border-box}
@@ -146,6 +146,15 @@ try {
    await page.getByRole('menuitem',{name:'Grandchildren',exact:true}).hover();await page.getByRole('menuitem',{name:'Grandchild',exact:true}).waitFor();
    await page.getByRole('menuitem',{name:'Grandchild',exact:true}).click();assert.deepEqual(await page.evaluate(()=>events),['grandchild',['close',true]]);
    await page.close();
+   const clickPage=await open('animated');
+   const parentRow=clickPage.getByRole('menuitem',{name:'Children',exact:true});
+   await parentRow.dispatchEvent('click');
+   await clickPage.getByRole('menuitem',{name:'Child action',exact:true}).waitFor();
+   await clickPage.evaluate(()=>window.firstChild=document.querySelectorAll('[role=menu]')[1]);
+   await parentRow.dispatchEvent('click');
+   await clickPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   assert.equal(await clickPage.evaluate(()=>window.firstChild===document.querySelectorAll('[role=menu]')[1]),true,'repeated activation preserves the child and its spring');
+   await clickPage.close();
    const radioPage=await open();await radioPage.getByRole('menuitem',{name:'Radio',exact:true}).hover();await radioPage.getByRole('menuitemradio',{name:'B',exact:true}).click();assert.equal(await radioPage.evaluate(()=>fixture.radio.value),'b');assert.deepEqual(await radioPage.evaluate(()=>events),[]);await radioPage.close();
    const stale=await open();await stale.getByRole('menuitem',{name:'Slow children',exact:true}).hover();await stale.evaluate(()=>fixture.replace());await stale.evaluate(()=>fixture.slow());await stale.waitForTimeout(150);assert.equal(await stale.getByRole('menu').count(),1);await stale.close();
    const drawer=await open('drawer&touch');await drawer.getByRole('menuitem',{name:'Children',exact:true}).click();await drawer.waitForFunction(()=>window.drawers.length===1);await drawer.evaluate(()=>drawerDone());await drawer.waitForFunction(()=>events.some(e=>Array.isArray(e)&&e[0]==='close'));assert.deepEqual(await drawer.evaluate(()=>events),['hide',['close',false]]);await drawer.close();
@@ -162,7 +171,10 @@ try {
     const origin=await overlay.locator('._popup').evaluate(el=>getComputedStyle(el).transformOrigin);
     if(style==='drawer')assert.ok(Math.abs(parseFloat(origin.split(' ')[1])-box.height)<0.01);
     if(style!=='drawer') {
-     await overlay.getByRole('menuitem',{name:'Children',exact:true}).hover();
+     // The child may cover this row immediately; move once instead of retrying
+     // locator.hover against the newly opened overlapping child.
+     const parentBox=await overlay.getByRole('menuitem',{name:'Children',exact:true}).boundingBox();
+     await overlay.mouse.move(parentBox.x+parentBox.width/2,parentBox.y+parentBox.height/2);
      await overlay.getByRole('menuitem',{name:'Child action',exact:true}).waitFor();
      const childBox=await overlay.getByRole('menu').nth(1).boundingBox();
      assert.ok(childBox.x>=0&&childBox.x+childBox.width<=390.1,style+' child flips inside mobile viewport');
@@ -171,6 +183,16 @@ try {
     await overlay.waitForFunction(()=>events.some(e=>Array.isArray(e)&&e[0]==='closed'));
     assert.equal(await overlay.evaluate(()=>document.activeElement.id),'outside',style+' restores focus');
     await overlay.close();
+   }
+   for(const touch of ['', '&touch']) {
+    const mobile=await open('popup&animated&style=floating'+touch,{viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    await mobile.getByRole('menuitem',{name:'Children',exact:true}).tap();
+    await mobile.getByRole('menuitem',{name:'Child action',exact:true}).waitFor();
+    await mobile.getByRole('menuitem',{name:'Grandchildren',exact:true}).tap();
+    await mobile.getByRole('menuitem',{name:'Grandchild',exact:true}).tap({timeout:3000});
+    await mobile.waitForFunction(()=>events.some(e=>Array.isArray(e)&&e[0]==='closed'));
+    assert.deepEqual(await mobile.evaluate(()=>events),['grandchild','closing',['closed']]);
+    await mobile.close();
    }
    const cleanupPage=await open('animated');await cleanupPage.getByRole('menuitem',{name:'Slow children',exact:true}).hover();await cleanupPage.evaluate(()=>fixture.unmount());await cleanupPage.evaluate(()=>fixture.slow());await cleanupPage.waitForTimeout(100);assert.equal(await cleanupPage.getByRole('menu').count(),0);assert.equal(await cleanupPage.evaluate(()=>menuListenerCount()),0,'unmount releases document menu handlers and rejects late children');await cleanupPage.close();
    const reduced=await open('animated',{reducedMotion:'reduce'});assert.equal(await reduced.locator('._popup').evaluate(el=>getComputedStyle(el).opacity),'1');assert.equal(await reduced.locator('._popup').evaluate(el=>getComputedStyle(el).transform),'none');await reduced.keyboard.press('Escape');assert.deepEqual(await reduced.evaluate(()=>events),[['close',false]]);await reduced.close();
