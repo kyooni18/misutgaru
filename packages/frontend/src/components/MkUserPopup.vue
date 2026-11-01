@@ -61,7 +61,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import MunIsland from '@/components/MunIsland.vue';
 import * as Misskey from 'misskey-js';
 import MkFollowButton from '@/components/MkFollowButton.vue';
@@ -136,7 +136,9 @@ function showMenu(ev: PointerEvent) {
 	os.popupMenu(menu, ev.currentTarget ?? ev.target).finally(cleanup);
 }
 
+let fetchGeneration = 0;
 async function fetchUser() {
+	const generation = ++fetchGeneration;
 	if (typeof props.q === 'object') {
 		user.value = props.q;
 		error.value = false;
@@ -147,14 +149,22 @@ async function fetchUser() {
 
 		// @ts-expect-error payloadの引数側の型が正常に解決されない
 		misskeyApi('users/show', query).then(res => {
-			if (!props.showing) return;
+			if (generation !== fetchGeneration || !props.showing) return;
 			user.value = res;
 			error.value = false;
 		}, () => {
+			if (generation !== fetchGeneration || !props.showing) return;
 			error.value = true;
 		});
 	}
 }
+
+// A response from a previous opening must not update a later one, even when
+// the popup was hidden and shown again before that response arrived.
+watch(() => props.showing, showing => {
+	if (!showing) fetchGeneration++;
+	else if (user.value == null) void fetchUser();
+}, { flush: 'sync' });
 
 onMounted(() => {
 	fetchUser();
@@ -167,7 +177,10 @@ onMounted(() => {
 	left.value = x;
 });
 
-onUnmounted(() => cancelAnimationFrame(blurFrame));
+onUnmounted(() => {
+	fetchGeneration++;
+	cancelAnimationFrame(blurFrame);
+});
 </script>
 
 <style lang="scss" module>
