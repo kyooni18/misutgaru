@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { Element, viewHost } from '@mun-ui/core'
-import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+import { BlurProfile, ProgressiveBlur, focus } from '@mun-ui/progressive-blur'
 import c from './MkMenu.module.scss'
 
 const cls = (...values) => values.filter(Boolean).join(' ')
@@ -78,6 +78,7 @@ export function menuView(menu) {
   const guard = menu.guard.value
   const panel = Element('div', {
     ref: menu.setItems,
+    'data-pb-focus': `menu-${menu.id}`,
     tabIndex: 0,
     className: `_popup _shadow ${c.menu}`,
     style: {
@@ -101,7 +102,7 @@ export function menuView(menu) {
   const blur = Element('div', { className: c.blur, 'aria-hidden': 'true' },
     ProgressiveBlur(BlurProfile.uniform(), { radius: 12, fadeMs: 0 }))
   const viewportBlur = input.viewportBlur && !input.nested
-    ? Element('div', { className: c.viewportBlur, 'aria-hidden': 'true' }, ProgressiveBlur(BlurProfile.uniform(), { radius: 3.8, fadeMs: 0 }))
+    ? Element('div', { className: c.viewportBlur, 'aria-hidden': 'true' }, ProgressiveBlur(BlurProfile.radial({ around: focus(`menu-${menu.id}`), inner: 120, outer: 320 }).easing('easeOut'), { radius: 3.8, fadeMs: 0 }))
     : null
   const root = Element('div', {
     role: 'menu', ref: menu.setRoot,

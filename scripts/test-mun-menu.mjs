@@ -198,6 +198,13 @@ try {
    const reduced=await open('animated',{reducedMotion:'reduce'});assert.equal(await reduced.locator('._popup').evaluate(el=>getComputedStyle(el).opacity),'1');assert.equal(await reduced.locator('._popup').evaluate(el=>getComputedStyle(el).transform),'none');await reduced.keyboard.press('Escape');assert.deepEqual(await reduced.evaluate(()=>events),[['close',false]]);await reduced.close();
    for(const presentation of ['', 'popup&style=popup', 'popup&style=drawer', 'popup&style=floating']) {
     const blurPage=await open('blur&animated&'+presentation);await blurPage.waitForTimeout(600);
+    if(presentation.includes('style=floating')) {
+     const backdrop=blurPage.locator('[data-pb-amount]').first();
+     assert.match(await backdrop.locator('div').first().evaluate(el=>getComputedStyle(el).maskImage),/radial-gradient/,'floating backdrop fades radially');
+     const center=await backdrop.evaluate(el=>({x:parseFloat(el.style.getPropertyValue('--pb-cx')),y:parseFloat(el.style.getPropertyValue('--pb-cy'))}));
+     const panel=await blurPage.locator('._popup').boundingBox();
+     assert.ok(Math.abs(center.x-(panel.x+panel.width/2))<3 && Math.abs(center.y-(panel.y+panel.height/2))<3,'floating blur follows the menu center');
+    }
     const layer=blurPage.locator('[data-pb-amount] > div').first();
     assert.match(await layer.evaluate(el=>getComputedStyle(el).backdropFilter),/blur/);
     assert.equal(await layer.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement){const style=getComputedStyle(p);if(style.opacity!=='1'||style.maskImage!=='none')return false}return true}),true,'no blur-isolating ancestor');
