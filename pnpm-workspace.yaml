@@ -64,6 +64,9 @@ minimumReleaseAgeExclude:
   - '@typescript/native-preview*'
   - undici@6.28.1 || 7.29.1 # そのうち消す
   # Exact-version exceptions for this reviewed security lockfile; retain the global delay.
+  - 'undici@6.29.1'
+  - 'undici@7.30.1'
+  - 'brace-expansion@1.1.21'
   - '@aws-sdk/checksums@3.1001.5'
   - '@aws-sdk/core@3.978.5'
   - '@aws-sdk/credential-provider-env@3.972.76'
@@ -135,8 +138,9 @@ overrides:
   '@aiscript-dev/aiscript-languageserver': '-'
   chokidar: 5.0.0
   lodash: 4.18.1
-  undici@^7: 7.29.1
-  undici@^6: 6.28.1
+  undici@^7: 7.30.1
+  undici@^6: 6.29.1
+  brace-expansion@^1: 1.1.21
   '@tabler/icons-webfont>sharp': '-'
   # Upstreams pin older releases; constrain only these vulnerable dependency edges.
   'ip-cidr>ip-address': 10.7.4
