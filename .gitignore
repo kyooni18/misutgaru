@@ -51,6 +51,7 @@ src-js
 /data
 /.cache-loader
 /db
+/.apple-container-data*
 /meili_data
 npm-debug.log
 *.pem

@@ -4,6 +4,13 @@ set -Eeuo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+if [[ ${1:-} == --apple-container ]]; then
+	shift
+	if (($#)); then echo 'Usage: ./serve.sh [--apple-container]' >&2; exit 2; fi
+	exec bash docker/serve-apple-container.sh
+fi
+if (($#)); then echo 'Usage: ./serve.sh [--apple-container]' >&2; exit 2; fi
+
 # Mün lives in packages/modules/Mun as its own git checkout (not tracked here).
 if [[ ! -d packages/modules/Mun/packages/core ]]; then
 	echo "serve.sh: Mün checkout missing at packages/modules/Mun (clone https://github.com/kyooni18/Mun.git there)" >&2

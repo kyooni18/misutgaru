@@ -11,6 +11,8 @@ The source is an active fork rather than a drop-in vanilla tree. New contributor
 
 The active frontend builds directly from Vue SFCs. Vune is no longer part of the application dependency graph, build pipeline, or repository submodule layout; older Vune documents are retained only as migration history.
 
+For an optional single-container Apple container deployment, see [Apple container deployment](docs/APPLE_CONTAINER.md). The existing Docker Compose deployment remains available.
+
 Misutgaru remains licensed under the repository licenses and retains upstream Misskey attribution. General upstream contribution rules still apply unless this fork documents a stricter local rule.
 
 ## Thanks

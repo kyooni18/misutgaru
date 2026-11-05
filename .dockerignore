@@ -11,6 +11,7 @@ built/
 **/built-test/
 src-js/
 db/
+.apple-container-data*/
 .devcontainer/compose.yml
 node_modules/
 packages/*/node_modules

@@ -130,3 +130,22 @@ ENV NODE_ENV=production
 HEALTHCHECK --interval=5s --timeout=5s --retries=20 CMD ["/bin/bash", "/misskey/healthcheck.sh"]
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["pnpm", "run", "migrateandstart"]
+
+# Optional all-in-one image for Apple container; Compose keeps using runner.
+FROM runner AS apple-single
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+	&& curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/postgresql.asc \
+	&& echo 'deb [signed-by=/usr/share/keyrings/postgresql.asc] https://apt.postgresql.org/pub/repos/apt trixie-pgdg main' > /etc/apt/sources.list.d/pgdg.list \
+	&& apt-get update \
+	&& apt-get install -y --no-install-recommends postgresql-18 redis-server gosu locales \
+	&& sed -i 's/^# *\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen && locale-gen \
+	&& rm -rf /var/lib/apt/lists/* /misskey/files /misskey/.config \
+	&& ln -s /data/files /misskey/files \
+	&& ln -s /data /misskey/.config
+COPY docker/apple-single-entrypoint.sh /usr/local/bin/apple-single-entrypoint
+ENTRYPOINT ["/usr/bin/tini", "--", "/bin/bash", "/usr/local/bin/apple-single-entrypoint"]
+CMD []
+
+# Preserve the existing default image for Compose and ordinary builds.
+FROM runner AS default
