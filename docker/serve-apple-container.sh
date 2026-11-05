@@ -40,6 +40,10 @@ if [[ ! -e "$data_dir" ]]; then
 		command -v docker >/dev/null || { echo 'Docker is required to check that the original Compose instance is stopped' >&2; exit 1; }
 		[[ -z $(docker compose ps --status running -q) ]] || { echo 'Stop the Compose instance before copying its data' >&2; exit 1; }
 		[[ ! -e db/18/docker/postmaster.pid ]] || { echo 'Original PostgreSQL has a postmaster.pid; verify it is stopped before continuing' >&2; exit 1; }
+		if ! docker image inspect misutgaru-postgres:18.6-brotli1.2.1 >/dev/null 2>&1; then
+			echo 'Building the local PostgreSQL image needed to export the existing database...'
+			docker build -f docker/postgres.Dockerfile -t misutgaru-postgres:18.6-brotli1.2.1 .
+		fi
 	fi
 	umask 077
 	stage="${data_dir}.initializing.$$"
@@ -90,9 +94,11 @@ if container list -a --format json | node -e 'let s="";process.stdin.on("data",x
 	container stop misutgaru || true
 	container rm misutgaru
 fi
+pgvolume="${MISUTGARU_APPLE_PG_VOLUME:-misutgaru-pgdata}"
+container volume list | awk 'NR>1{print $1}' | grep -qx "$pgvolume" || container volume create -s "${MISUTGARU_APPLE_PG_SIZE:-8G}" "$pgvolume"
 container run -d --name misutgaru --cpus "${MISUTGARU_APPLE_CPUS:-6}" \
 	--memory "${MISUTGARU_APPLE_MEMORY:-6G}" -p "$port:$port" -e "PGUSER=$pguser" -e "PGDATABASE=$pgdatabase" \
-	"${env_args[@]}" -v "$data_dir:/data" misutgaru-single:local
+	"${env_args[@]}" -v "$data_dir:/data" -v "$pgvolume:/pgdata" misutgaru-single:local
 for ((i=0; i<120; i++)); do
 	if curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$port/"; then
 		echo "Misutgaru is serving on port $port (data: $data_dir)."

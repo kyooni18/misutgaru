@@ -4,9 +4,12 @@
 set -Eeuo pipefail
 
 if [[ $(id -u) == 0 ]]; then
-	mkdir -p /data/postgres /data/redis /data/files
-	chown misskey:misskey /data
-	chown -R misskey:misskey /data/postgres /data/redis /data/files
+	# PostgreSQL lives on a dedicated ext4 volume at /pgdata: host bind mounts
+	# reject the chmod 0700 that initdb requires.
+	mkdir -p /pgdata/data /data/redis /data/files
+	chown misskey:misskey /pgdata /pgdata/data
+	chmod 700 /pgdata/data
+	chown -R misskey:misskey /data/redis /data/files
 	if [[ -f /data/default.yml ]]; then chown misskey:misskey /data/default.yml; fi
 	if [[ -f /data/restore.sql ]]; then chown misskey:misskey /data/restore.sql; fi
 	exec gosu misskey /bin/bash "$0" "$@"
@@ -14,7 +17,7 @@ fi
 
 export PATH="/usr/lib/postgresql/18/bin:$PATH"
 export PGHOST=127.0.0.1 PGPORT=5432 PGUSER="${PGUSER:-misskey}"
-pgdata=/data/postgres
+pgdata=/pgdata/data
 if [[ ! -f /misskey/.config/default.yml ]]; then
 	echo 'Mount a directory containing default.yml at /data' >&2
 	exit 1
