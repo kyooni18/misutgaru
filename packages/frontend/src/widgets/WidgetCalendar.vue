@@ -10,7 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<span :class="$style.year">{{ i18n.tsx.yearX({ year }) }}</span>
 			<span :class="$style.month">{{ i18n.tsx.monthX({ month }) }}</span>
 		</p>
-		<p v-if="month === 1 && day === 1" class="day">🎉{{ i18n.tsx.dayX({ day }) }}<span style="display: inline-block; transform: scaleX(-1);">🎉</span></p>
+		<p v-if="month === 1 && day === 1" :class="$style.day">🎉{{ i18n.tsx.dayX({ day }) }}<span style="display: inline-block; transform: scaleX(-1);">🎉</span></p>
 		<p v-else :class="$style.day">{{ i18n.tsx.dayX({ day }) }}</p>
 		<p :class="$style.weekDay">{{ weekDay }}</p>
 	</div>
@@ -34,16 +34,45 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</div>
 		</div>
 	</div>
+	<div :class="$style.monthCalendar">
+		<div :class="$style.navigation">
+			<button class="_button" :class="$style.monthButton" type="button" :aria-label="previousMonthLabel" :title="previousMonthLabel" data-testid="calendar-previous" @click="moveMonth(-1)">
+				<i class="ti ti-chevron-left" aria-hidden="true"></i>
+			</button>
+			<span :class="$style.monthLabel" aria-live="polite" data-testid="calendar-month">{{ monthLabel }}</span>
+			<button class="_button" :class="$style.monthButton" type="button" :aria-label="nextMonthLabel" :title="nextMonthLabel" data-testid="calendar-next" @click="moveMonth(1)">
+				<i class="ti ti-chevron-right" aria-hidden="true"></i>
+			</button>
+		</div>
+		<table :class="$style.monthTable" :aria-label="monthLabel">
+			<thead>
+				<tr>
+					<th v-for="(weekday, index) in weekdays" :key="index" scope="col" :class="{ [$style.weekend]: index === 0 || index === 6 }">
+						<abbr :title="weekday.long">{{ weekday.short }}</abbr>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr v-for="(week, index) in monthWeeks" :key="index">
+					<td v-for="(date, weekday) in week" :key="weekday" :class="{ [$style.weekend]: weekday === 0 || weekday === 6 }">
+						<time v-if="date !== null" :datetime="dateString(date)" :class="{ [$style.today]: isCurrentMonth && date === day }" :aria-current="isCurrentMonth && date === day ? 'date' : undefined">{{ date }}</time>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<button class="_button" :class="$style.todayButton" type="button" :disabled="browsedMonth === null" @click="browsedMonth = null">{{ i18n.ts.today }}</button>
+	</div>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useLowresTime, TIME_UPDATE_INTERVAL } from '@@/js/use-lowres-time.js';
 import { useWidgetPropsManager } from './widget.js';
 import type { WidgetComponentEmits, WidgetComponentExpose, WidgetComponentProps } from './widget.js';
 import type { FormWithDefault, GetFormResultType } from '@/utility/form.js';
+import { dateTimeFormat } from '@/utility/intl-const.js';
 import { i18n } from '@/i18n.js';
-import { useLowresTime, TIME_UPDATE_INTERVAL } from '@@/js/use-lowres-time.js';
 
 const name = 'calendar';
 
@@ -76,10 +105,46 @@ const monthP = ref(0);
 const dayP = ref(0);
 const isHoliday = ref(false);
 
-const nextDay = new Date();
-nextDay.setHours(24, 0, 0, 0);
-let nextDayMidnightTime = nextDay.getTime();
-let nextDayTimer: number | null = null;
+// A null selection follows the current month; browsing pins an absolute month
+// so that an open historical calendar does not shift when today's month changes.
+const browsedMonth = ref<Date | null>(null);
+const viewedMonth = computed(() => browsedMonth.value ?? new Date(year.value, month.value - 1, 1));
+const isCurrentMonth = computed(() => viewedMonth.value.getFullYear() === year.value && viewedMonth.value.getMonth() === month.value - 1);
+const calendarLocale = dateTimeFormat.resolvedOptions().locale;
+const monthFormatter = new Intl.DateTimeFormat(calendarLocale, { calendar: 'gregory', year: 'numeric', month: 'long' });
+const monthLabel = computed(() => monthFormatter.format(viewedMonth.value));
+const previousMonthLabel = computed(() => monthFormatter.format(adjacentMonth(-1)));
+const nextMonthLabel = computed(() => monthFormatter.format(adjacentMonth(1)));
+const shortWeekdayFormatter = new Intl.DateTimeFormat(calendarLocale, { weekday: 'short' });
+const longWeekdayFormatter = new Intl.DateTimeFormat(calendarLocale, { weekday: 'long' });
+const weekdays = Array.from({ length: 7 }, (_, index) => {
+	// January 7, 2024 was a Sunday. Use local dates rather than UTC strings.
+	const date = new Date(2024, 0, 7 + index);
+	return { short: shortWeekdayFormatter.format(date), long: longWeekdayFormatter.format(date) };
+});
+const monthWeeks = computed(() => {
+	const firstWeekday = viewedMonth.value.getDay();
+	const daysInMonth = new Date(viewedMonth.value.getFullYear(), viewedMonth.value.getMonth() + 1, 0).getDate();
+	return Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) }, (_week, week) =>
+		Array.from({ length: 7 }, (_, weekday) => {
+			const date = week * 7 + weekday - firstWeekday + 1;
+			return date >= 1 && date <= daysInMonth ? date : null;
+		}),
+	);
+});
+
+function adjacentMonth(offset: number): Date {
+	return new Date(viewedMonth.value.getFullYear(), viewedMonth.value.getMonth() + offset, 1);
+}
+
+function moveMonth(offset: number) {
+	const date = adjacentMonth(offset);
+	browsedMonth.value = date.getFullYear() === year.value && date.getMonth() === month.value - 1 ? null : date;
+}
+
+function dateString(date: number): string {
+	return `${viewedMonth.value.getFullYear().toString().padStart(4, '0')}-${(viewedMonth.value.getMonth() + 1).toString().padStart(2, '0')}-${date.toString().padStart(2, '0')}`;
+}
 
 function update(time: number) {
 	const now = new Date(time);
@@ -101,7 +166,7 @@ function update(time: number) {
 	][now.getDay()];
 
 	const dayNumer = now.getTime() - new Date(ny, nm, nd).getTime();
-	const dayDenom = 1000/*ms*/ * 60/*s*/ * 60/*m*/ * 24/*h*/;
+	const dayDenom = new Date(ny, nm, nd + 1).getTime() - new Date(ny, nm, nd).getTime();
 	const monthNumer = now.getTime() - new Date(ny, nm, 1).getTime();
 	const monthDenom = new Date(ny, nm + 1, 1).getTime() - new Date(ny, nm, 1).getTime();
 	const yearNumer = now.getTime() - new Date(ny, 0, 1).getTime();
@@ -114,27 +179,18 @@ function update(time: number) {
 	isHoliday.value = now.getDay() === 0 || now.getDay() === 6;
 }
 
-watch(fNow, (to) => {
+watch(fNow, (to, _from, onCleanup) => {
 	update(to);
 
-	// 次回更新までに日付が変わる場合、日付が変わった直後に強制的に更新するタイマーをセットする
-	if (nextDayMidnightTime - to <= TIME_UPDATE_INTERVAL) {
-		if (nextDayTimer != null) {
-			window.clearTimeout(nextDayTimer);
-			nextDayTimer = null;
-		}
-
-		nextDayTimer = window.setTimeout(() => {
-			update(nextDayMidnightTime);
-			nextDayTimer = null;
-		}, nextDayMidnightTime - to);
+	// Refresh precisely at local midnight, including DST changes and delayed tabs.
+	const nextDay = new Date(to);
+	nextDay.setHours(24, 0, 0, 0);
+	const delay = nextDay.getTime() - to;
+	if (delay <= TIME_UPDATE_INTERVAL) {
+		const timer = window.setTimeout(() => update(Date.now()), delay);
+		onCleanup(() => window.clearTimeout(timer));
 	}
 }, { immediate: true });
-
-watch(day, () => {
-	nextDay.setHours(24, 0, 0, 0);
-	nextDayMidnightTime = nextDay.getTime();
-});
 
 defineExpose<WidgetComponentExpose>({
 	name,
@@ -240,5 +296,93 @@ defineExpose<WidgetComponentExpose>({
 .meterVal {
 	height: 4px;
 	transition: width .3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.monthCalendar {
+	clear: both;
+	padding: 12px 16px 0;
+}
+
+.navigation {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.monthLabel {
+	flex: 1;
+	min-width: 0;
+	text-align: center;
+	font-weight: bold;
+}
+
+.monthButton {
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+
+	&:hover {
+		background: var(--MI_THEME-buttonHoverBg);
+	}
+}
+
+.monthTable {
+	width: 100%;
+	table-layout: fixed;
+	border-spacing: 0 4px;
+	text-align: center;
+	font-size: 0.85em;
+
+	th {
+		padding: 4px 0;
+		font-weight: normal;
+		font-size: 0.85em;
+
+		abbr {
+			text-decoration: none;
+		}
+	}
+
+	td {
+		padding: 0;
+	}
+
+	time {
+		display: inline-grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+	}
+}
+
+.weekend {
+	color: var(--MI_THEME-love);
+}
+
+.today {
+	background: var(--MI_THEME-accent);
+	color: var(--MI_THEME-fgOnAccent);
+	font-weight: bold;
+}
+
+.todayButton {
+	display: block;
+	margin: 4px auto 0;
+	padding: 4px 12px;
+	border-radius: 6px;
+	font-size: 0.85em;
+	color: var(--MI_THEME-accent);
+
+	&:hover:not(:disabled) {
+		background: var(--MI_THEME-buttonHoverBg);
+	}
+
+	&:disabled {
+		opacity: 0.5;
+	}
 }
 </style>
