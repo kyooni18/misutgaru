@@ -56,10 +56,11 @@ import { ref } from 'vue';
 // 別々のコンポーネントインスタンス間でD&Dを融通するためにグローバルに状態を持っておく必要がある
 const dragging = ref(false);
 let dropCallback: ((targetInstanceId: string) => void) | null = null;
+let finishDrag: (() => void) | null = null;
 </script>
 
 <script lang="ts" setup generic="T extends { id: string; }">
-import { nextTick } from 'vue';
+import { nextTick, onBeforeUnmount, watch } from 'vue';
 import { getDragData, setDragData } from '@/drag-and-drop.js';
 import { genId } from '@/utility/id.js';
 import { prefer } from '@/preferences.js';
@@ -91,17 +92,33 @@ const emit = defineEmits<{
 const dropReadyArea = ref<[T['id'] | null, 'forward' | 'backward' | null]>([null, null]);
 const instanceId = genId();
 const group = props.group ?? instanceId;
+let cleanupDrag: (() => void) | null = null;
+
+onBeforeUnmount(() => cleanupDrag?.());
+watch(dragging, value => {
+	if (!value) dropReadyArea.value = [null, null];
+});
 
 function onDragstart(ev: DragEvent, item: T) {
 	if (ev.dataTransfer == null) return;
+	finishDrag?.();
 	ev.dataTransfer.effectAllowed = 'move';
 	setDragData(ev, 'MkDraggable', { item, instanceId, group });
 
 	const target = ev.target as HTMLElement;
-	target.addEventListener('dragend', (ev) => {
+	let startTimer: number | null = null;
+	const cleanup = () => {
+		if (startTimer != null) window.clearTimeout(startTimer);
+		target.removeEventListener('dragend', cleanup);
 		dragging.value = false;
 		dropReadyArea.value = [null, null];
-	}, { once: true });
+		dropCallback = null;
+		finishDrag = null;
+		cleanupDrag = null;
+	};
+	cleanupDrag = cleanup;
+	finishDrag = cleanup;
+	target.addEventListener('dragend', cleanup, { once: true });
 
 	dropCallback = (targetInstanceId) => {
 		if (targetInstanceId === instanceId) return;
@@ -112,7 +129,8 @@ function onDragstart(ev: DragEvent, item: T) {
 	// Chromeのバグで、Dragstartハンドラ内ですぐにDOMを変更する(=リアクティブなプロパティを変更する)とDragが終了してしまう
 	// SEE: https://stackoverflow.com/questions/19639969/html5-dragend-event-firing-immediately
 	// SEE: https://issues.chromium.org/issues/41150279
-	window.setTimeout(() => {
+	startTimer = window.setTimeout(() => {
+		startTimer = null;
 		dragging.value = true;
 	}, 10);
 }
@@ -142,14 +160,16 @@ function onDrop(ev: DragEvent, item: T, backward: boolean) {
 	if (backward) toIndex += 1;
 	newValue.splice(toIndex, 0, dragged.item as T);
 
+	finishDrag?.();
 	emit('update:modelValue', newValue);
 }
 
 function onEmptyDrop(ev: DragEvent) {
 	const dragged = getDragData(ev, 'MkDraggable');
-	if (dragged == null) return;
+	if (dragged == null || dragged.group !== group) return;
 	dropCallback?.(instanceId);
 
+	finishDrag?.();
 	emit('update:modelValue', [dragged.item as T]);
 }
 </script>

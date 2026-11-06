@@ -61,7 +61,6 @@ function updateWidget(widget: { id: Widget['id']; data: Widget['data']; }) {
 	prefer.commit('widgets', prefer.s.widgets.map(w => w.id === widget.id ? {
 		...w,
 		data: widget.data,
-		place: props.place,
 	} : w));
 }
 
