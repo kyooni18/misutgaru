@@ -4,11 +4,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 <template>
 <MkModal ref="modal" preferType="dialog" zPriority="high" :returnFocusTo="returnFocusTo" @click="close" @esc="close" @closed="emit('closed')">
-	<MunIsland v-if="!islandFailed" :class="c.host" :load="loadPicker" :inputs="inputs" @event="onEvent" @error="onIslandError"/>
-	<div v-else class="_popup" style="margin: auto; padding: 24px;" role="alert">
-		<p>{{ i18n.ts.somethingHappened }}</p>
-		<MkButton inline @click="islandFailed = false">{{ i18n.ts.retry }}</MkButton>
-		<MkButton inline @click="close">{{ i18n.ts.close }}</MkButton>
+	<div :class="c.host">
+		<div v-if="!islandReady && !islandFailed" class="_popup" style="padding: 24px;">
+			<p role="status">{{ i18n.ts.loading }}</p>
+			<MkButton inline @click="close">{{ i18n.ts.close }}</MkButton>
+		</div>
+		<MunIsland v-if="!islandFailed" :load="loadPicker" :inputs="inputs" @event="onEvent" @ready="islandReady = true" @error="onIslandError"/>
+		<div v-else class="_popup" style="padding: 24px;" role="alert">
+			<p>{{ i18n.ts.somethingHappened }}</p>
+			<MkButton inline @click="islandFailed = false">{{ i18n.ts.retry }}</MkButton>
+			<MkButton inline @click="close">{{ i18n.ts.close }}</MkButton>
+		</div>
 	</div>
 </MkModal>
 </template>
@@ -34,10 +40,12 @@ const modal = useTemplateRef('modal');
 const titleId = useId();
 const descriptionId = useId();
 // Keep the reviewed scope fixed even if the underlying note streams an update.
+// eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const files = [...new Map(props.files.map(file => [file.id, file])).values()];
 const selected = ref(new Set(files.map(file => file.id)));
 const states = ref<Record<string, 'idle' | 'pending' | 'sent' | 'failed'>>({});
 const busy = ref(false);
+const islandReady = ref(false);
 const islandFailed = ref(false);
 const abort = new AbortController();
 let closing = false;
@@ -48,11 +56,11 @@ const inputs = computed<MediaDownloadInputs>(() => Object.freeze({
 	titleId, descriptionId, busy: busy.value, selectedCount: selectedCount.value,
 	allSelected: available.value.length > 0 && selectedCount.value === available.value.length,
 	status: busy.value ? i18n.ts._mediaDownload.downloading :
-		Object.values(states.value).some(state => state === 'sent' || state === 'failed') ? i18n.tsx._mediaDownload.results({
-			sent: Object.values(states.value).filter(state => state === 'sent').length,
-			failed: Object.values(states.value).filter(state => state === 'failed').length,
-		}) :
-		i18n.tsx._mediaDownload.selectedCount({ count: selectedCount.value }),
+	Object.values(states.value).some(state => state === 'sent' || state === 'failed') ? i18n.tsx._mediaDownload.results({
+		sent: Object.values(states.value).filter(state => state === 'sent').length,
+		failed: Object.values(states.value).filter(state => state === 'failed').length,
+	}) :
+	i18n.tsx._mediaDownload.selectedCount({ count: selectedCount.value }),
 	files: Object.freeze(files.map(file => {
 		const hidden = shouldHideFileByDefault(file);
 		const thumbnail = !hidden && /^(image|video)\//.test(file.type) ? file.thumbnailUrl : null;
@@ -79,12 +87,14 @@ function onIslandError(error: unknown) {
 	console.error('Media picker failed to mount', error);
 	islandFailed.value = true;
 }
+
 function close() {
 	if (closing) return;
 	closing = true;
 	abort.abort();
 	modal.value?.close();
 }
+
 function onEvent(name: string, payload: unknown) {
 	if (name === 'close') { close(); return; }
 	if (busy.value || closing) return;
@@ -96,6 +106,7 @@ function onEvent(name: string, payload: unknown) {
 		void download();
 	}
 }
+
 async function download() {
 	if (busy.value || closing || selectedCount.value === 0) return;
 	const queue = available.value.filter(file => selected.value.has(file.id));
@@ -120,5 +131,6 @@ async function download() {
 		busy.value = false;
 	}
 }
+
 onBeforeUnmount(() => abort.abort());
 </script>

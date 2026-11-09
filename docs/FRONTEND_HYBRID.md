@@ -251,3 +251,48 @@ or an authenticated end-to-end check of `pub.k-y.moe`.
 Validated in this workspace: both menu fixture modes above in Chromium/WebKit,
 frontend typecheck/build, hybrid integration, SPDX and repository integrity.
 Targeted ESLint completed with warnings and no errors.
+
+## Note media downloads
+
+Notes with attachments expose a download action for both signed-in and guest
+menus. Pure renotes use the displayed note's attachments; quotes keep their own
+attachment scope. The action waits for menu cleanup before opening the picker,
+avoiding two competing focus traps during the menu's exit animation.
+
+`MkMediaDownloadDialog.vue` owns the established modal/service lifecycle and a
+fixed attachment selection snapshot. `MkMediaDownload.mun` owns the independent
+native picker: checkboxes, thumbnails, controls, feedback, and local keyboard
+navigation. Only loading/error recovery is a separate Vue-owned sibling.
+`hybrid/media-download.ts` is the typed lazy boundary; no Mün graph is rendered
+through Vue. Existing theme tokens and a flat list follow the Desktop/GIG guide's
+selection, modal, reflow, and truthful-progress rules (DATA-02/04, OVERLAY-02/03,
+LAYOUT-03/05, STATE-02/04/05). The modal has a bounded scrollable body and a
+reachable footer; it uses the shell's safe-area-aware dialog placement.
+
+The picker never fetches originals before confirmation. It respects sensitive
+media/data-saver/animation preferences for thumbnails and never autoplays media.
+Downloads fetch original URLs sequentially and hand blob URLs to the browser,
+preserving filenames even across origins. CORS/HTTP failures remain per-file
+with retry and an explicit original-file link; successes leave selection so a
+retry cannot repeat them. Closing aborts unfinished requests and queued work,
+but cannot undo downloads already handed off. Feedback deliberately says "sent
+to browser", not "saved": browser permissions and final disk persistence are
+outside the app's control. Blob URLs are revoked after a Safari-compatible delay.
+
+Verification: `node scripts/test-media-download.mjs` runs the actual menu, modal,
+Vue/Mün compilers and native renderer in Chromium and WebKit at 1280, 393 and
+320 CSS pixels. It covers menu visibility (guest/account/renote/quote), keyboard
+and touch selection, focus retention/trapping/return, original bytes/filenames,
+partial retry, duplicate-operation guards, cancellation, and a real second HTTP
+origin accepting/rejecting CORS. Rendered geometry checks cover long filenames,
+17 attachments, horizontal overflow, footer reachability, and 200% text at 393px.
+It writes screenshots to `/tmp/misutgaru-media-download`. These are local fixture
+checks, not an authenticated production flow or a manual screen-reader audit.
+Only the Japanese source locale is edited; other translations follow the
+existing localization workflow and fall back to Japanese for the new keys.
+
+PASS in this workspace: the Chromium/WebKit fixture, frontend typecheck/build,
+all 43 frontend unit files (255 tests), targeted ESLint (no errors), SPDX, and
+repository integrity. NOT RUN: authenticated live-instance workflows and manual
+assistive-technology/device testing. Legacy Vune checks are not applicable to
+this checkout (the commands/scripts no longer exist).
