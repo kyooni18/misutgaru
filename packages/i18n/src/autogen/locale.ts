@@ -336,6 +336,60 @@ export interface Locale extends ILocale {
      * ダウンロード
      */
     "download": string;
+    "_mediaDownload": {
+        /**
+         * メディアをダウンロード
+         */
+        "title": string;
+        /**
+         * ダウンロードするファイルを選んでください。元のファイルを個別にダウンロードします。ブラウザーから複数ファイルの許可を求められる場合があります。
+         */
+        "description": string;
+        /**
+         * すべて選択
+         */
+        "selectAll": string;
+        /**
+         * 選択を解除
+         */
+        "clearSelection": string;
+        /**
+         * {count}件を選択中
+         */
+        "selectedCount": ParameterizedString<"count">;
+        /**
+         * {count}件をダウンロード
+         */
+        "downloadSelected": ParameterizedString<"count">;
+        /**
+         * ファイルを取得中…
+         */
+        "downloading": string;
+        /**
+         * ブラウザーに送信済み
+         */
+        "sent": string;
+        /**
+         * {sent}件をブラウザーに送信・{failed}件を取得できませんでした。保存状況はブラウザーのダウンロード一覧で確認してください。
+         */
+        "results": ParameterizedString<"sent" | "failed">;
+        /**
+         * 取得できませんでした。再試行するか、元のファイルを開いて保存してください。
+         */
+        "failed": string;
+        /**
+         * 元のファイルを開く
+         */
+        "openOriginal": string;
+        /**
+         * 取得を中止して閉じる
+         */
+        "stopAndClose": string;
+        /**
+         * ダウンロードできるファイルはありません。
+         */
+        "empty": string;
+    };
     /**
      * ファイル「{name}」を削除しますか？このファイルを使用した一部のコンテンツも削除されます。
      */

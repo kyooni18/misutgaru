@@ -360,6 +360,7 @@ export function useNote(
 		} else {
 			const { menu, cleanup } = getNoteMenu({
 				note: rawNote,
+				returnFocusTo: els.rootEl?.value,
 				translating,
 				translation,
 				currentClip: currentClip?.value,
@@ -373,6 +374,7 @@ export function useNote(
 		if (props.mock || els.menuButton == null) return;
 		const { menu, cleanup } = getNoteMenu({
 			note: rawNote,
+			returnFocusTo: els.menuButton.value ?? els.rootEl?.value,
 			translating,
 			translation,
 			currentClip: currentClip?.value,

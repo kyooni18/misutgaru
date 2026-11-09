@@ -179,6 +179,7 @@ function getNoteEmbedCodeMenu(note: Misskey.entities.Note, text: string): MenuIt
 
 export function getNoteMenu(props: {
 	note: Misskey.entities.Note;
+	returnFocusTo?: HTMLElement | null;
 	translation: Ref<Misskey.entities.NotesTranslateResponse | null>;
 	translating: Ref<boolean>;
 	currentClip?: Misskey.entities.Clip | null;
@@ -188,6 +189,8 @@ export function getNoteMenu(props: {
 	const link = appearNote.url ?? appearNote.uri;
 
 	const cleanups = [] as (() => void)[];
+	let resolveMenuClosed = () => {};
+	const menuClosed = new Promise<void>(resolve => { resolveMenuClosed = resolve; });
 
 	function del(): void {
 		os.confirm({
@@ -586,6 +589,22 @@ export function getNoteMenu(props: {
 		}
 	}
 
+	if (appearNote.files?.length) {
+		const files = [...appearNote.files];
+		menuItems.push({
+			icon: 'ti ti-download',
+			text: i18n.ts._mediaDownload.title,
+			action: async () => {
+				// Do not overlap the old menu's focus trap or its exit animation.
+				await menuClosed;
+				const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkMediaDownloadDialog.vue').then(x => x.default), {
+					files,
+					returnFocusTo: props.returnFocusTo,
+				}, { closed: () => dispose() });
+			},
+		});
+	}
+
 	const noteActions = getPluginHandlers('note_action');
 	if (noteActions.length > 0) {
 		menuItems.push({ type: 'divider' });
@@ -610,6 +629,7 @@ export function getNoteMenu(props: {
 	}
 
 	const cleanup = () => {
+		resolveMenuClosed();
 		if (_DEV_) console.log('note menu cleanup', cleanups);
 		for (const cl of cleanups) {
 			cl();

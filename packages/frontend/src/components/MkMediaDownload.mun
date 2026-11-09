@@ -1,0 +1,76 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { Element } from '@mun-ui/core'
+import c from './MkMediaDownload.module.scss'
+
+const icon = name => Element('i', { className: `ti ${name}`, 'aria-hidden': 'true' })
+const focusPanel = element => element?.focus({ preventScroll: true })
+const button = (text, className, action, disabled = false) => Element('button', {
+  type: 'button', className: `_button ${className}`, onClick: action, disabled,
+}, text)
+
+// Native controls use normal Tab order; only wrap at the dialog boundaries.
+// Escape must also work from checkboxes (the shell hotkeys ignore inputs).
+function keydown(event, emit) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    emit('close')
+  } else if (event.key === 'Tab') {
+    const root = event.currentTarget
+    const controls = [...root.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')]
+    const first = controls[0]
+    const last = controls.at(-1)
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === root)) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+}
+
+// Mün owns all content; Vue only owns modal placement and application services.
+export function mediaDownloadView(input, emit) {
+  const t = input.labels
+  return Element('section', {
+    className: c.panel, role: 'dialog', 'aria-modal': 'true',
+    'aria-labelledby': input.titleId, 'aria-describedby': input.descriptionId,
+    tabIndex: -1, 'data-media-download': '',
+    ref: focusPanel,
+    onKeydown: event => keydown(event, emit),
+  },
+    Element('header', { className: c.header },
+      Element('h2', { id: input.titleId }, t.title),
+      Element('button', { type: 'button', className: `_button ${c.close}`, 'aria-label': t.close, onClick: () => emit('close') }, icon('ti-x'))),
+    Element('div', { className: c.body },
+      Element('p', { id: input.descriptionId, className: c.description }, t.description),
+      input.files.length ? button(input.allSelected ? t.clearSelection : t.selectAll, c.selectAll, () => emit('selectAll'), input.busy || input.files.every(file => file.state === 'sent')) : null,
+      input.files.length ? Element('ul', { className: c.list }, ...input.files.map(file =>
+        Element('li', { className: c.row },
+          Element('label', { className: c.choice },
+            Element('input', {
+              type: 'checkbox', checked: file.selected, disabled: input.busy || file.state === 'sent',
+              onChange: () => emit('toggle', file.id),
+            }),
+            Element('span', { className: c.preview, 'aria-hidden': 'true' },
+              file.thumbnail ? Element('img', { src: file.thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : icon(file.icon)),
+            Element('span', { className: c.identity },
+              Element('span', { className: c.name }, file.name),
+              Element('span', { className: c.detail }, file.detail),
+              file.state === 'pending' ? Element('span', { className: c.detail }, t.pending) : null,
+              file.state === 'sent' ? Element('span', { className: c.detail }, icon('ti-check'), ' ', t.sent) : null)),
+          file.state === 'failed' ? Element('div', { className: c.failure },
+            Element('p', {}, t.failed),
+            Element('a', { className: c.original, href: file.url, target: '_blank', rel: 'noopener noreferrer' }, t.openOriginal, ' ', icon('ti-external-link'))) : null,
+        ).keyed(file.id))) : Element('p', {}, t.empty)),
+    Element('footer', { className: c.footer },
+      Element('p', { className: c.status, role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }, input.status),
+      Element('div', { className: c.actions },
+        button(t.close, c.secondary, () => emit('close')),
+        button(t.download, c.primary, () => emit('download'), input.busy || input.selectedCount === 0))),
+  )
+}

@@ -4,6 +4,7 @@
  */
 
 declare module '*.mun' {
+ export function mediaDownloadView(inputs: import('../hybrid/media-download.js').MediaDownloadInputs, emit: (name: string, payload?: unknown) => void): import('@mun-ui/core').ViewGraphValue;
  export function menuView(menu: import('../hybrid/menu.js').NativeMenu): import('@mun-ui/core').ViewGraphValue;
  export function navbarScrollBlurView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
  export function navbarBlurView(drawer?: boolean, animated?: boolean): import('@mun-ui/core').ViewGraphValue;
