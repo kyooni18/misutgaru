@@ -7,7 +7,6 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 for cmd in container node rsync curl; do
 	command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd" >&2; exit 1; }
 done
-[[ -d packages/modules/Mun/packages/core ]] || { echo 'Mün checkout missing at packages/modules/Mun' >&2; exit 1; }
 [[ -f .config/default.yml ]] || { echo 'Missing .config/default.yml' >&2; exit 1; }
 
 # Keep both the build context and the persistent instance outside db/. The

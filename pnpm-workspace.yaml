@@ -12,13 +12,6 @@ packages:
   - packages/misskey-js/generator
   - packages/misskey-reversi
   - packages/misskey-bubble-game
-  - packages/modules/Mun/packages/animation
-  - packages/modules/Mun/packages/compiler
-  - packages/modules/Mun/packages/core
-  - packages/modules/Mun/packages/execution
-  - packages/modules/Mun/packages/progressive-blur
-  - packages/modules/Mun/packages/vite
-  - packages/modules/Mun/packages/web
   - packages-private/*
 allowBuilds:
   '@nestjs/core': true
@@ -43,6 +36,13 @@ allowBuilds:
   pnpm: true
 minimumReleaseAge: 10080 # delay 7days to mitigate supply-chain attack
 minimumReleaseAgeExclude:
+  - '@mun-ui/animation@0.2.1'
+  - '@mun-ui/compiler@0.2.1'
+  - '@mun-ui/core@0.2.1'
+  - '@mun-ui/execution@0.2.1'
+  - '@mun-ui/progressive-blur@0.2.1'
+  - '@mun-ui/vite@0.2.1'
+  - '@mun-ui/web@0.2.1'
   - '@misskey-dev/*'
   - '@syuilo/aiscript'
   - buraha
