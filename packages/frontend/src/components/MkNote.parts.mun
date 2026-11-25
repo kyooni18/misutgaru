@@ -1,0 +1,471 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Leaf Views shared by the native note: theme tokens, icons, links, avatars,
+// time labels, emoji and MFM effects. Styling is expressed with Mün modifiers;
+// colors are the application's theme variables.
+import { now } from "../hybrid/note-clock.js"
+
+export const theme = {
+  fg: "var(--MI_THEME-fg)",
+  fgHighlighted: "var(--MI_THEME-fgHighlighted)",
+  accent: "var(--MI_THEME-accent)",
+  love: "var(--MI_THEME-love)",
+  renote: "var(--MI_THEME-renote)",
+  link: "var(--MI_THEME-link)",
+  hashtag: "var(--MI_THEME-hashtag)",
+  mention: "var(--MI_THEME-mention)",
+  mentionMe: "var(--MI_THEME-mentionMe)",
+  divider: "var(--MI_THEME-divider)",
+  panel: "var(--MI_THEME-panel)",
+  panelHighlight: "var(--MI_THEME-panelHighlight)",
+  popup: "var(--MI_THEME-popup)",
+  buttonBg: "var(--MI_THEME-buttonBg)",
+  buttonHoverBg: "var(--MI_THEME-buttonHoverBg)",
+  warn: "var(--MI_THEME-warn)",
+  error: "var(--MI_THEME-error)",
+  focus: "var(--MI_THEME-focus)",
+  hairline: "var(--MI-hairline)",
+  radius: "var(--MI-radius)",
+  // A tint of the foreground; color mixing avoids per-node opacity layers.
+  wash: percent => `color-mix(in srgb, var(--MI_THEME-fg) ${percent}%, transparent)`,
+  muted: "color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%)",
+}
+
+/** Motion presets. With animations disabled every change is immediate. */
+export function motion(settings, kind = "fast") {
+  if (!settings.animation) return null
+  return kind === "fast" ? Animation.easeOut(duration: 0.1) : kind === "spring" ? Animation.spring(response: 0.3, dampingFraction: 0.8) : Animation.easeOut(duration: 0.2)
+}
+
+/** A Tabler icon glyph. */
+export struct Icon: View {
+  let name
+  var body: some View {
+    Element("i", { className: `ti ${name}`, "aria-hidden": "true" })
+  }
+}
+
+/** A relative time label that follows the shared low-resolution clock. */
+export struct Time: View {
+  let time
+  let mode = "relative"
+  let colored: Bool = false
+  let services
+  var body: some View {
+    let parsed = typeof time === "number" ? time : new Date(time).getTime()
+    let invalid = Number.isNaN(parsed)
+    let ago = (now.value - parsed) / 1000
+    let absolute = invalid ? services.i18n.ts._ago.invalid : services.absoluteTime(parsed)
+    let relative = invalid ? services.i18n.ts._ago.invalid : services.relativeTime(parsed, now.value)
+    Element("time", { title: absolute, dateTime: invalid ? undefined : new Date(parsed).toISOString() }) {
+      Text(mode === "absolute" ? absolute : mode === "detail" ? `${absolute} (${relative})` : relative)
+    }
+    .foregroundStyle(colored && ago > 60 * 60 * 24 * 180 ? theme.error : colored && ago > 60 * 60 * 24 * 90 ? theme.warn : "inherit")
+  }
+}
+
+/** The pill button used for content warnings and "show more". */
+export struct PillButton: View {
+  let action
+  let content
+  let full: Bool = true
+  let settings
+  @State var hovering = false
+  @State var pressed = false
+  var body: some View {
+    Element("button", {
+      type: "button",
+      className: "_button",
+      onClick: event => { event.stopPropagation(); action() },
+      onPointerdown: () => { pressed = true },
+      onPointerup: () => { pressed = false },
+      onPointerleave: () => { pressed = false },
+    }) { content }
+      .fontSize("90%")
+      .padding({ top: 6, bottom: 6, leading: 12, trailing: 12 })
+      .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
+      .cornerRadius(999)
+      .style({ boxShadow: `0 0 0 1px ${theme.hairline}`, display: "block", textAlign: "center", minWidth: "100px", width: full ? "100%" : "max-content", boxSizing: "border-box" })
+      .offset(0, pressed ? 0.5 : 0)
+      .onHover { h in hovering = h }
+      .animation(motion(settings, "ease"), value: hovering || pressed)
+  }
+}
+
+/** One footer action. Hover and press are Mün state, not stylesheet rules. */
+export struct FooterButton: View {
+  let icon
+  let count = null
+  let tint = null
+  let label = null
+  let disabled: Bool = false
+  let spacing = 20
+  let elementRef = null
+  let onPress = null
+  let onActivate = null
+  let rowHovering: Bool = false
+  let compact: Bool = false
+  let settings
+  @State var hovering = false
+  @State var pressed = false
+  var body: some View {
+    Element("button", {
+      type: "button",
+      className: "_button",
+      disabled: disabled,
+      "aria-label": label ?? undefined,
+      ref: elementRef ?? undefined,
+      onMousedown: onPress ? event => { event.preventDefault(); onPress(event) } : undefined,
+      onClick: event => { event.stopPropagation(); if (onActivate) onActivate(event) },
+      onPointerdown: () => { pressed = true },
+      onPointerup: () => { pressed = false },
+      onPointerleave: () => { pressed = false },
+    }) {
+      Element("i", { className: `ti ${icon}`, "aria-hidden": "true" })
+        .foregroundStyle(tint ?? "inherit")
+        .scaleEffect(pressed ? 0.94 : 1)
+      if count != null {
+        Text(count).padding({ leading: 8 })
+      }
+    }
+      .fontSize(compact ? "90%" : "100%")
+      .padding(8)
+      .foregroundStyle(hovering ? theme.fgHighlighted : rowHovering ? theme.fg : theme.muted)
+      .background(hovering ? theme.wash(7) : "transparent")
+      .cornerRadius(999)
+      .style({ display: "inline-flex", alignItems: "center", marginRight: spacing ? `${spacing}px` : undefined })
+      .onHover { h in hovering = h }
+      .animation(motion(settings), value: [hovering, pressed, rowHovering])
+  }
+}
+
+/** An avatar image with cat ears and decorations; optionally a profile link. */
+export struct Avatar: View {
+  let user
+  let size = 58
+  let link: Bool = true
+  let preview: Bool = true
+  let services
+  let settings
+  @State var hovering = false
+  var body: some View {
+    let radius = settings.squareAvatars ? "20%" : "100%"
+    let to = services.userPage(user)
+    let props = link ? { ...services.link(to), title: services.acct(user), ref: preview ? services.userPreview(user.id) : undefined } : { title: services.acct(user) }
+    Element(link ? "a" : "span", props) {
+      Image(services.avatarUrl(user), { alt: "", decoding: "async", draggable: false })
+        .resizable()
+        .scaledToFill()
+        .cornerRadius(radius)
+        .allowsHitTesting(false)
+        .style({ display: "block", position: "relative", zIndex: 1 })
+      if user.isCat {
+        CatEar(left: true, hovering: hovering, settings: settings)
+        CatEar(left: false, hovering: hovering, settings: settings)
+      }
+      if settings.showAvatarDecorations {
+        ForEach(user.avatarDecorations ?? [], { id: d => d.id }) { decoration in
+          Element("img", { src: services.decorationUrl(decoration.url), alt: "", draggable: false })
+            .allowsHitTesting(false)
+            .style({
+              position: "absolute", zIndex: 1, top: "-50%", left: "-50%", width: "200%",
+              rotate: decoration.angle ? `${decoration.angle * 360}deg` : undefined,
+              scale: decoration.flipH ? "-1 1" : undefined,
+              translate: decoration.offsetX || decoration.offsetY ? `${(decoration.offsetX ?? 0) * 100}% ${(decoration.offsetY ?? 0) * 100}%` : undefined,
+            })
+        }
+      }
+    }
+      .style({ position: "relative", display: "block", flexShrink: 0, width: `${size}px`, height: `${size}px` })
+      .onHover { h in hovering = h }
+  }
+}
+
+struct CatEar: View {
+  let left: Bool
+  let hovering: Bool
+  let settings
+  var body: some View {
+    let angle = left ? 37.5 : -37.5
+    Element("span", {}) {
+      Element("span", {})
+        .background("#df548f")
+        .style({ display: "block", width: "60%", height: "60%", margin: "20%", borderRadius: left ? "25% 75% 75%" : "75% 25% 75% 75%" })
+    }
+      .background("currentColor")
+      .rotationEffect(hovering && settings.animation ? angle * 0.25 : angle)
+      .animation(settings.animation ? Animation.spring(response: 0.35, dampingFraction: 0.45) : null, value: hovering)
+      .allowsHitTesting(false)
+      .style({
+        position: "absolute", top: "-12%", [left ? "left" : "right"]: "-2%", width: "50%", height: "50%",
+        borderRadius: left ? "25% 75% 75%" : "75% 25% 75% 75%",
+        transform: `skew(${left ? 30 : -30}deg)`,
+      })
+  }
+}
+
+/** A URL rendered like MkUrl/MkLink, with the URL preview tooltip. */
+export struct Link: View {
+  let url
+  let label = null
+  let services
+  let settings
+  var body: some View {
+    let info = services.urlInfo(url)
+    let props = info.self ? { ...services.link(info.href), ref: services.urlPreview(url) } : { href: info.href, target: "_blank", rel: "nofollow noopener", title: label ? url : undefined, ref: services.urlPreview(url), onContextmenu: event => event.stopPropagation() }
+    Element("a", props) {
+      if label != null {
+        Element("span", {}, ...label)
+      } else {
+        if !info.self {
+          Text(`${info.schema}//`).foregroundStyle("color(from currentcolor srgb r g b / 0.5)")
+          Text(info.hostname).fontWeight(.bold)
+          if info.port {
+            Text(`:${info.port}`)
+          }
+        }
+        if info.pathname === "/" && info.self {
+          Text(info.hostname).fontWeight(.bold)
+        }
+        if info.pathname !== "" {
+          Text(info.self ? info.pathname.substring(1) : info.pathname).foregroundStyle("color(from currentcolor srgb r g b / 0.8)")
+        }
+        Text(info.query).foregroundStyle("color(from currentcolor srgb r g b / 0.5)")
+        Text(info.hash).italic()
+      }
+      if !info.self {
+        Element("i", { className: "ti ti-external-link", "aria-hidden": "true" }).fontSize(".9em").padding({ leading: 2 })
+      }
+    }
+      .foregroundStyle(theme.link)
+      .style({ wordBreak: "break-all" })
+  }
+}
+
+/** An @mention chip with the mentioned account's avatar. */
+export struct Mention: View {
+  let username
+  let host
+  let services
+  let settings
+  var body: some View {
+    let local = host === services.localHost
+    let canonical = local ? `@${username}` : `@${username}@${services.toUnicode(host)}`
+    let isMe = services.me != null && `@${username}@${services.toUnicode(host)}`.toLowerCase() === `@${services.me.username}@${services.toUnicode(services.localHost)}`.toLowerCase()
+    Element("a", { ...services.link(`/${canonical}`), ref: services.userPreview(canonical) }) {
+      Element("img", { src: services.mentionAvatarUrl(username, host), alt: "" })
+        .cornerRadius("100%")
+        .style({ width: "1.5em", height: "1.5em", objectFit: "cover", marginRight: "0.2em", verticalAlign: "bottom" })
+      Text(`@${username}`)
+      if !local {
+        Text(`@${services.toUnicode(host)}`).opacity(0.5)
+      }
+    }
+      .padding({ top: 1, bottom: 1, leading: 3, trailing: 8 })
+      .foregroundStyle(isMe ? theme.mentionMe : theme.fgHighlighted)
+      .background(isMe ? "color(from var(--MI_THEME-mentionMe) srgb r g b / 0.1)" : theme.wash(7))
+      .cornerRadius(999)
+      .style({ display: "inline-block" })
+  }
+}
+
+/** A custom emoji image; unknown or failed images fall back to their code. */
+export struct CustomEmoji: View {
+  let name
+  let host = null
+  let url = null
+  let normal: Bool = false
+  let originalSize: Bool = false
+  let menu: Bool = false
+  let menuReaction: Bool = false
+  let services
+  let settings
+  @State var errored = false
+  @State var hovering = false
+  var body: some View {
+    let info = services.customEmoji(name, host, url, originalSize)
+    if info.muted {
+      Element("img", { src: "/client-assets/unknown.png", title: info.alt, alt: info.alt, draggable: false, onClick: event => { if (menu) services.customEmojiMenu(event, name, host, menuReaction) } })
+        .style({ height: normal ? "1.25em" : "2em", verticalAlign: normal ? "-0.25em" : "middle" })
+    } else if errored || info.src == null {
+      Text(info.alt)
+    } else {
+      Element("img", {
+        src: info.src, alt: info.alt, title: info.alt, decoding: "async", draggable: false,
+        onError: () => { errored = true },
+        onClick: event => { if (menu) services.customEmojiMenu(event, name, host, menuReaction) },
+      })
+        .scaleEffect(!normal && hovering ? 1.2 : 1)
+        .onHover { h in hovering = h }
+        .animation(settings.animation ? Animation.easeOut(duration: 0.2) : null, value: hovering)
+        .style({ height: normal ? "1.25em" : "2em", verticalAlign: normal ? "-0.25em" : "middle" })
+    }
+  }
+}
+
+/** A Unicode emoji drawn with the preferred emoji style. */
+export struct UnicodeEmoji: View {
+  let emoji
+  let menu: Bool = false
+  let menuReaction: Bool = false
+  let services
+  let settings
+  var body: some View {
+    let muted = settings.mutingEmojis.includes(emoji)
+    let onClick = event => { if (menu) services.unicodeEmojiMenu(event, emoji, menuReaction) }
+    let onEnter = event => { event.currentTarget.title = services.emojiName(emoji) }
+    if muted {
+      Element("img", { src: "/client-assets/unknown.png", alt: emoji, decoding: "async", onClick: onClick, onPointerenter: onEnter })
+        .style({ height: "1.25em", verticalAlign: "-0.25em" })
+    } else if settings.emojiStyle === "native" {
+      Element("span", { onClick: onClick, onPointerenter: onEnter }) { Text(services.colorizeEmoji(emoji)) }
+    } else {
+      Element("img", { src: services.unicodeEmojiUrl(emoji), alt: emoji, decoding: "async", onClick: onClick, onPointerenter: onEnter })
+        .style({ height: "1.25em", verticalAlign: "-0.25em" })
+    }
+  }
+}
+
+/** Code blocks keep the shell's highlighter; inline code stays native. */
+export struct MfmCode: View {
+  let code
+  let lang = null
+  let inline: Bool = false
+  var body: some View {
+    if inline {
+      Element("code", {}) { Text(code) }
+        .monospaced()
+        .padding({ top: 1, bottom: 1, leading: 4, trailing: 4 })
+        .background(theme.wash(8))
+        .cornerRadius(4)
+        .style({ display: "inline", overflowWrap: "anywhere" })
+    } else {
+      Element("pre", {}) { Element("code", { lang: lang ?? undefined }) { Text(code) } }
+        .monospaced()
+        .fontSize("85%")
+        .padding(12)
+        .background(theme.wash(6))
+        .cornerRadius(8)
+        .style({ overflow: "auto", whiteSpace: "pre", margin: "4px 0" })
+    }
+  }
+}
+
+/** The MFM search box, opening the query in the configured search engine. */
+export struct MfmSearch: View {
+  let query
+  let services
+  @State var text = ""
+  @State var edited = false
+  var body: some View {
+    HStack(spacing: 0) {
+      Element("input", {
+        type: "search",
+        value: edited ? text : query,
+        onInput: event => { text = event.currentTarget.value; edited = true },
+        onKeydown: event => { if (event.key === "Enter") services.search(edited ? text : query) },
+      })
+        .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
+        .style({ flex: 1, border: `solid 1px ${theme.divider}`, borderRadius: "6px 0 0 6px", font: "inherit", color: "inherit", background: "transparent", minWidth: 0 })
+      Element("button", { type: "button", className: "_button", onClick: () => services.search(edited ? text : query) }) {
+        Icon(name: "ti-search")
+        Text(services.i18n.ts.searchByGoogle).padding({ leading: 4 })
+      }
+        .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
+        .background(theme.buttonBg)
+        .style({ border: `solid 1px ${theme.divider}`, borderLeft: "none", borderRadius: "0 6px 6px 0" })
+    }
+      .frame({ maxWidth: 450 })
+      .padding({ top: 6, bottom: 6 })
+  }
+}
+
+/**
+ * Animated MFM functions ($[spin], $[jump], ...). Each effect is a Mün
+ * repeating animation started when the text appears.
+ */
+export struct MfmEffect: View {
+  let kind
+  let args
+  let speed = null
+  let delay = 0
+  let content
+  @State var phase = false
+  @State var revealed = false
+  var body: some View {
+    let s = speed
+    if kind === "blur" {
+      Element("span", { onPointerenter: () => { revealed = true }, onPointerleave: () => { revealed = false } }, ...content)
+        .blur(revealed ? 0 : 6)
+        .animation(Animation.easeOut(duration: 0.3), value: revealed)
+        .style({ display: "inline-block" })
+    } else if kind === "rainbowFallback" {
+      Element("span", {}, ...content)
+        .style({ display: "inline-block", backgroundImage: "linear-gradient(to right, rgb(255, 0, 0) 0%, rgb(255, 165, 0) 17%, rgb(255, 255, 0) 33%, rgb(0, 255, 0) 50%, rgb(0, 255, 255) 67%, rgb(0, 0, 255) 83%, rgb(255, 0, 255) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" })
+    } else if kind === "spin" {
+      let direction = args.left ? -1 : 1
+      Element("span", {}, ...content)
+        .rotation3DEffect(phase ? 360 * direction : 0, args.x ? { x: 1, y: 0, z: 0 } : args.y ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 })
+        .animation(Animation.linear(duration: s ?? 1.5).delay(delay).repeatForever(autoreverses: args.alternate === true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "rainbow" {
+      Element("span", {}, ...content)
+        .hueRotation(phase ? 360 : 0)
+        .animation(Animation.linear(duration: s ?? 1).delay(delay).repeatForever(autoreverses: false), value: phase)
+        .style({ display: "inline-block", color: "#ff0000" })
+        .onAppear { phase = true }
+    } else if kind === "jump" {
+      Element("span", {}, ...content)
+        .offset(0, phase ? -16 : 0)
+        .animation(Animation.easeOut(duration: (s ?? 0.75) / 4).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "bounce" {
+      Element("span", {}, ...content)
+        .offset(0, phase ? -16 : 0)
+        .scaleEffect(phase ? { x: 0.9, y: 1.1 } : { x: 1, y: 1 }, anchor: .bottom)
+        .animation(Animation.easeOut(duration: (s ?? 0.75) / 2).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "tada" {
+      Element("span", {}, ...content)
+        .scaleEffect(phase ? 1.1 : 1)
+        .rotationEffect(phase ? 3 : -3)
+        .animation(Animation.easeInOut(duration: (s ?? 1) / 8).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .fontSize("150%")
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "jelly" {
+      Element("span", {}, ...content)
+        .scaleEffect(phase ? { x: 1.25, y: 0.75 } : { x: 1, y: 1 })
+        .animation(Animation.spring(response: (s ?? 1) / 2, dampingFraction: 0.3).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "twitch" {
+      Element("span", {}, ...content)
+        .offset(phase ? 7 : -7, phase ? -2 : 2)
+        .animation(Animation.linear(duration: (s ?? 0.5) / 10).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "shake" {
+      Element("span", {}, ...content)
+        .offset(phase ? 2 : -2, phase ? -1 : 1)
+        .rotationEffect(phase ? 4 : -4)
+        .animation(Animation.linear(duration: (s ?? 0.5) / 10).delay(delay).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else if kind === "sparkle" {
+      Element("span", {}, ...content)
+        .shadow(phase ? "rgba(255, 220, 120, 0.9)" : "rgba(255, 220, 120, 0)", phase ? 6 : 0)
+        .animation(Animation.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: phase)
+        .style({ display: "inline-block" })
+        .onAppear { phase = true }
+    } else {
+      Element("span", {}, ...content)
+    }
+  }
+}

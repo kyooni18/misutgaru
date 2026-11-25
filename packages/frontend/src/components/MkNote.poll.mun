@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+export struct Poll: View {
+  let note
+  let choices
+  let services
+  let settings
+  var body: some View {
+    Element("div", {})
+  }
+}

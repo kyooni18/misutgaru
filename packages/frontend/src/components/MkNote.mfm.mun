@@ -1,0 +1,209 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native MFM renderer for the note view. It walks the same mfm-js AST as the
+// Vue renderer (@@/js/mfm-renderer.ts) and produces Mün Views; links, emoji
+// menus and previews go through the note services.
+import * as mfm from "mfm-js"
+import { theme, Icon, Link, Mention, Time, CustomEmoji, UnicodeEmoji, MfmEffect, MfmSearch, MfmCode } from "./MkNote.parts.mun"
+
+const validTime = t => typeof t === "string" && /^\-?[0-9.]+s$/.test(t) ? parseFloat(t) : null
+const validColor = c => typeof c === "string" && /^[0-9a-f]{3,6}$/i.test(c) ? c : null
+const safeFloat = s => {
+  if (typeof s !== "string" || s === "") return null
+  const n = parseFloat(s)
+  return Number.isNaN(n) ? null : n
+}
+
+function textNodes(ctx, text, disableNyaize) {
+  let value = text.replace(/(\r\n|\n|\r)/g, "\n")
+  if (!disableNyaize && ctx.nyaize) value = ctx.services.nyaize(value)
+  if (ctx.plain) return [value.replace(/\n/g, " ")]
+  const out = []
+  value.split("\n").forEach((line, i) => {
+    if (i > 0) out.push(Element("br", {}))
+    if (line !== "") out.push(line)
+  })
+  return out
+}
+
+function children(ctx, nodes, scale, disableNyaize = false) {
+  return nodes.flatMap(node => render(ctx, node, scale, disableNyaize))
+}
+
+const span = (props, ...kids) => Element("span", props, ...kids)
+
+function fn(ctx, token, scale, disableNyaize) {
+  const args = token.props.args
+  const kids = () => children(ctx, token.children, scale, disableNyaize)
+  const animated = ctx.useAnim
+  switch (token.props.name) {
+    case "tada":
+    case "jelly":
+    case "twitch":
+    case "shake":
+    case "jump":
+    case "bounce":
+    case "spin":
+    case "rainbow": {
+      if (!animated) {
+        if (token.props.name === "tada") return [span({}, ...kids()).fontSize("150%").style({ display: "inline-block" })]
+        if (token.props.name === "rainbow") return [MfmEffect(kind: "rainbowFallback", args: args, speed: null, delay: 0, content: kids())]
+        return [span({}, ...kids()).style({ display: "inline-block" })]
+      }
+      return [MfmEffect(kind: token.props.name, args: args, speed: validTime(args.speed), delay: validTime(args.delay) ?? 0, content: kids())]
+    }
+    case "flip": {
+      const x = args.h && args.v ? -1 : args.v ? 1 : -1
+      const y = args.v ? -1 : 1
+      return [span({}, ...kids()).scaleEffect({ x: x, y: y }).style({ display: "inline-block" })]
+    }
+    case "x2":
+    case "x3":
+    case "x4": {
+      const factor = Number(token.props.name.slice(1))
+      const inner = children(ctx, token.children, scale * factor, disableNyaize)
+      return [ctx.advanced ? span({}, ...inner).fontSize(`${factor * 100}%`).style({ display: "inline-block", lineHeight: 1.1 }) : span({}, ...inner)]
+    }
+    case "font": {
+      const family = args.serif ? "serif" : args.monospace ? "monospace" : args.cursive ? "cursive" : args.fantasy ? "fantasy" : args.emoji ? "emoji" : args.math ? "math" : null
+      return [family ? span({}, ...kids()).style({ display: "inline-block", fontFamily: family }) : span({}, ...kids()).style({ display: "inline-block" })]
+    }
+    case "blur":
+      return [MfmEffect(kind: "blur", args: args, speed: null, delay: 0, content: kids())]
+    case "sparkle":
+      return animated ? [MfmEffect(kind: "sparkle", args: args, speed: null, delay: 0, content: kids())] : kids()
+    case "rotate": {
+      const degrees = safeFloat(args.deg) ?? 90
+      return [span({}, ...kids()).rotationEffect(degrees).style({ display: "inline-block" })]
+    }
+    case "position": {
+      if (!ctx.advanced) break
+      const x = safeFloat(args.x) ?? 0
+      const y = safeFloat(args.y) ?? 0
+      return [span({}, ...kids()).style({ display: "inline-block", transform: `translateX(${x}em) translateY(${y}em)` })]
+    }
+    case "scale": {
+      if (!ctx.advanced) return [span({}, ...kids()).style({ display: "inline-block" })]
+      const x = Math.min(safeFloat(args.x) ?? 1, 5)
+      const y = Math.min(safeFloat(args.y) ?? 1, 5)
+      const inner = children(ctx, token.children, scale * Math.max(x, y), disableNyaize)
+      return [span({}, ...inner).scaleEffect({ x: x, y: y }).style({ display: "inline-block" })]
+    }
+    case "fg":
+      return [span({}, ...kids()).foregroundStyle(`#${validColor(args.color) ?? "f00"}`).style({ display: "inline-block", overflowWrap: "anywhere" })]
+    case "bg":
+      return [span({}, ...kids()).background(`#${validColor(args.color) ?? "f00"}`).style({ display: "inline-block", overflowWrap: "anywhere" })]
+    case "border": {
+      const color = validColor(args.color) ? `#${args.color}` : theme.accent
+      const style = typeof args.style === "string" && ["hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset"].includes(args.style) ? args.style : "solid"
+      const width = safeFloat(args.width) ?? 1
+      const radius = safeFloat(args.radius) ?? 0
+      const bordered = span({}, ...kids()).style({ display: "inline-block", border: `${width}px ${style} ${color}`, borderRadius: `${radius}px` })
+      return [args.noclip ? bordered : bordered.clipped()]
+    }
+    case "ruby": {
+      if (token.children.length === 1) {
+        const child = token.children[0]
+        let text = child.type === "text" ? child.props.text : ""
+        if (!disableNyaize && ctx.nyaize) text = ctx.services.nyaize(text)
+        return [Element("ruby", {}, text.split(" ")[0], Element("rt", {}, text.split(" ")[1] ?? ""))]
+      }
+      const rt = token.children.at(-1)
+      let text = rt.type === "text" ? rt.props.text : ""
+      if (!disableNyaize && ctx.nyaize) text = ctx.services.nyaize(text)
+      return [Element("ruby", {}, ...children(ctx, token.children.slice(0, -1), scale, disableNyaize), Element("rt", {}, text.trim()))]
+    }
+    case "unixtime": {
+      const child = token.children[0]
+      const unixtime = parseInt(child.type === "text" ? child.props.text : "")
+      return [HStack(spacing: 4) {
+        Icon(name: "ti-clock")
+        Time(time: unixtime * 1000, mode: "detail", colored: false, services: ctx.services)
+      }
+      .fontSize("90%")
+      .padding({ top: 4, bottom: 4, leading: 6, trailing: 10 })
+      .border(theme.divider, 1)
+      .cornerRadius(999)
+      .style({ display: "inline-flex", verticalAlign: "middle" })]
+    }
+    case "clickable": {
+      const ev = typeof args.ev === "string" ? args.ev : ""
+      return [span({ onClick: event => { event.stopPropagation(); event.preventDefault(); ctx.services.mfmClick(ev) } }, ...kids()).style({ userSelect: "none" })]
+    }
+  }
+  return [span({}, "$[", token.props.name, " ", ...kids(), "]")]
+}
+
+function render(ctx, token, scale, disableNyaize) {
+  const s = ctx.services
+  switch (token.type) {
+    case "text": return textNodes(ctx, token.props.text, disableNyaize)
+    case "bold": return [Element("b", {}, ...children(ctx, token.children, scale))]
+    case "strike": return [Element("del", {}, ...children(ctx, token.children, scale))]
+    case "italic": return [Element("i", {}, ...children(ctx, token.children, scale)).style({ fontStyle: "oblique" })]
+    case "small": return [Element("small", {}, ...children(ctx, token.children, scale)).opacity(0.7)]
+    case "center": return [Element("div", {}, ...children(ctx, token.children, scale)).multilineTextAlignment(.center)]
+    case "fn": return fn(ctx, token, scale, disableNyaize)
+    case "url": return [Link(url: token.props.url, label: null, services: s, settings: ctx.settings)]
+    case "link": return [Link(url: token.props.url, label: children(ctx, token.children, scale, true), services: s, settings: ctx.settings)]
+    case "mention": {
+      const host = (token.props.host == null && ctx.author && ctx.author.host != null ? ctx.author.host : token.props.host) ?? s.localHost
+      return [Mention(username: token.props.username, host: host, services: s, settings: ctx.settings)]
+    }
+    case "hashtag": {
+      const to = ctx.isNote ? `/tags/${encodeURIComponent(token.props.hashtag)}` : `/user-tags/${encodeURIComponent(token.props.hashtag)}`
+      return [Element("a", s.link(to), `#${token.props.hashtag}`).foregroundStyle(theme.hashtag)]
+    }
+    case "blockCode": return [MfmCode(code: token.props.code, lang: token.props.lang ?? null, inline: false)]
+    case "inlineCode": return [MfmCode(code: token.props.code, lang: null, inline: true)]
+    case "quote": {
+      const quote = Element(ctx.nowrap ? "span" : "div", {}, ...children(ctx, token.children, scale, true))
+        .padding({ top: 6, bottom: 6, leading: 12 })
+        .opacity(0.7)
+        .style({ display: "block", margin: "8px", borderLeft: `solid 3px ${theme.fg}` })
+      return [quote]
+    }
+    case "emojiCode": {
+      const name = token.props.name
+      if (ctx.author?.host == null) {
+        return [CustomEmoji(name: name, host: null, url: null, normal: ctx.plain, originalSize: scale >= 2.5, menu: ctx.emojiMenu, menuReaction: ctx.emojiMenuReaction, services: s, settings: ctx.settings)]
+      }
+      if (ctx.emojiUrls && ctx.emojiUrls[name] == null) return [span({}, `:${name}:`)]
+      return [CustomEmoji(name: name, host: ctx.author.host, url: ctx.emojiUrls ? ctx.emojiUrls[name] : null, normal: ctx.plain, originalSize: scale >= 2.5, menu: ctx.emojiMenu, menuReaction: false, services: s, settings: ctx.settings)]
+    }
+    case "unicodeEmoji": return [UnicodeEmoji(emoji: token.props.emoji, menu: ctx.emojiMenu, menuReaction: ctx.emojiMenuReaction, services: s, settings: ctx.settings)]
+    case "mathInline":
+    case "mathBlock": return [Element("code", {}, token.props.formula)]
+    case "search": return [MfmSearch(query: token.props.query, services: s)]
+    case "plain": return [span({}, ...children(ctx, token.children, scale, true))]
+  }
+  return []
+}
+
+/**
+ * Renders MFM. `parsed` reuses the note's prepared AST. `plain` parses the
+ * simple subset (names, summaries); `nowrap` keeps it on one ellipsized line.
+ */
+export function mfmView({ text, parsed = null, plain = false, nowrap = false, author = null, emojiUrls = null, isNote = true, nyaize = "respect", emojiMenu = false, emojiMenuReaction = false, rootScale = 1, services, settings }) {
+  if (text == null || text === "") return null
+  const ctx = {
+    services: services,
+    settings: settings,
+    plain: plain,
+    nowrap: nowrap,
+    author: author,
+    emojiUrls: emojiUrls,
+    isNote: isNote,
+    emojiMenu: emojiMenu,
+    emojiMenuReaction: emojiMenuReaction,
+    nyaize: nyaize ? nyaize === "respect" ? author?.isCat === true : false : false,
+    advanced: settings.advancedMfm,
+    useAnim: settings.advancedMfm && settings.animatedMfm,
+  }
+  const ast = parsed ?? (plain ? mfm.parseSimple : mfm.parse)(text)
+  return Element("span", {}, ...children(ctx, ast, rootScale))
+    .style(nowrap ? { whiteSpace: "pre", overflowWrap: "normal", overflow: "hidden", textOverflow: "ellipsis" } : { whiteSpace: "pre-wrap" })
+}

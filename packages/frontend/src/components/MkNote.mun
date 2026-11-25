@@ -1,0 +1,686 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native note view (the Mün counterpart of the former MkNote.vue template).
+// Vue keeps the note's state and actions (useNote) and hands an immutable
+// snapshot plus stable services to this island. Layout, typography and motion
+// are Mün modifiers; responsive sizes follow the measured note width the way
+// the old container queries did.
+import { mfmView } from "./MkNote.mfm.mun"
+import { theme, motion, Icon, Time, PillButton, FooterButton, Avatar } from "./MkNote.parts.mun"
+import { MediaList } from "./MkNote.media.mun"
+import { ReactionsViewer } from "./MkNote.reactions.mun"
+import { Poll } from "./MkNote.poll.mun"
+import { UrlPreview } from "./MkNote.preview.mun"
+
+export function noteView(input, services) {
+  return Note(input: input, services: services)
+}
+
+/** Sizes the former @container rules chose, keyed by the note width. */
+function metrics(width, hoverActions) {
+  const footerGap = hoverActions ? 0 : width <= 300 ? 8 : width <= 350 ? 12 : width <= 400 ? 18 : width <= 500 ? 0 : 20
+  return {
+    fontSize: width <= 500 ? "0.9em" : width <= 580 ? "0.95em" : "1.05em",
+    article: width <= 480 ? [14, 16] : width <= 500 ? [20, 22] : width <= 580 ? [24, 26] : [28, 32],
+    renote: width <= 480 ? [8, 16, 0] : width <= 500 ? [10, 22, 0] : width <= 580 ? [12, 26, 0] : [16, 32, 8],
+    tip: width <= 480 ? [8, 16, 0] : [16, 32, 8],
+    collapsedRenote: width <= 480 ? [16, 9, 4] : [32, 18, 0],
+    avatar: width <= 300 ? 44 : width <= 450 ? 46 : width <= 580 ? 50 : 58,
+    avatarGap: width <= 450 ? 10 : 14,
+    stickyTop: width <= 450 ? 14 : 22,
+    footerGap: footerGap,
+    footerSpread: !hoverActions && width <= 500,
+    footerBottom: width <= 500 ? -8 : -14,
+    colorBar: width <= 350 ? [6, 4] : [8, 5],
+    quotePadding: width <= 250 ? 12 : 16,
+    subAvatar: width <= 250 ? 34 : width <= 350 ? 40 : 44,
+    narrow: width <= 450,
+  }
+}
+
+const pad = (top, horizontal, bottom) => ({ top: top, bottom: bottom ?? top, leading: horizontal, trailing: horizontal })
+
+/** Splits a localized template around one `{name}` slot. */
+function slotted(template, name) {
+  const [before, after] = String(template).split(`{${name}}`)
+  return { before: before ?? "", after: after ?? "" }
+}
+
+struct Note: View {
+  let input
+  let services
+  @State var width = 600
+  @State var hovering = false
+  var body: some View {
+    let m = metrics(width, input.settings.showActionsOnlyHover)
+    Group {
+      if input.muted !== false {
+        MutedNote(input: input, services: services)
+      } else {
+        NoteBody(input: input, services: services, m: m, hovering: hovering)
+      }
+    }
+      .fontSize(m.fontSize)
+      .background(hovering ? theme.wash(2) : "transparent")
+      .animation(motion(input.settings, "ease"), value: hovering)
+      .onHover { h in hovering = h }
+      .style({ position: "relative", overflow: "clip", contain: "content", ...(input.settings.skipRender ? { contentVisibility: "auto", containIntrinsicSize: "0 150px" } : {}) })
+      .withProps({ ref: services.widthRef(w => { if (w !== width) width = w }) })
+  }
+}
+
+struct MutedNote: View {
+  let input
+  let services
+  var body: some View {
+    let ts = services.i18n.ts
+    let appear = input.appear
+    let template = input.muted === "sensitiveMute" ? ts.userSaysSomethingSensitive : input.settings.showSoftWordMutedWord !== true ? ts.userSaysSomething : ts.userSaysSomethingAbout
+    let name = slotted(template, "name")
+    let word = slotted(name.after, "word")
+    let words = Array.isArray(input.muted) ? input.muted.map(w => Array.isArray(w) ? w.join() : w).slice(0, 3).join(" ") : ""
+    Element("div", { onClick: () => services.unmute() }) {
+      Element("small", {}) {
+        Text(name.before)
+        Element("a", { ...services.link(services.userPage(appear.user)), ref: services.userPreview(appear.userId) }) {
+          UserName(user: appear.user, services: services, settings: input.settings)
+        }
+        if input.muted !== "sensitiveMute" && input.settings.showSoftWordMutedWord === true {
+          Text(word.before)
+          Text(words)
+          Text(word.after)
+        } else {
+          Text(name.after)
+        }
+      }
+    }
+      .padding(8)
+      .opacity(0.7)
+      .multilineTextAlignment(.center)
+  }
+}
+
+/** A user's display name, which may contain custom emoji. */
+export struct UserName: View {
+  let user
+  let services
+  let settings
+  var body: some View {
+    mfmView({ text: user.name || user.username, plain: true, nowrap: true, author: user, emojiUrls: user.emojis, services: services, settings: settings })
+  }
+}
+
+struct NoteBody: View {
+  let input
+  let services
+  let m
+  let hovering: Bool
+  var body: some View {
+    let note = input.note
+    let appear = input.appear
+    let ts = services.i18n.ts
+    VStack(alignment: .stretch, spacing: 0) {
+      if appear.replyId && !input.renoteCollapsed {
+        SubNote(note: appear.reply ?? null, services: services, settings: input.settings, m: m)
+          .opacity(0.7)
+      }
+      if input.pinned {
+        HStack(alignment: .center, spacing: 4) {
+          Icon(name: "ti-pin")
+          Text(ts.pinnedNote)
+        }
+          .fontSize("90%")
+          .foregroundStyle("#d28a3f")
+          .padding({ top: m.tip[0], bottom: m.tip[2], leading: m.tip[1], trailing: m.tip[1] })
+      }
+      if input.isRenote {
+        RenoteBar(input: input, services: services, m: m)
+      }
+      if input.isRenote && note.renote == null {
+        Text(ts.deletedNote)
+          .multilineTextAlignment(.center)
+          .padding(32)
+          .modifier(content => Stripes(content: content))
+          .style({ margin: "6px 32px 28px" })
+      } else if input.renoteCollapsed {
+        HStack(alignment: .center, spacing: 8) {
+          Avatar(user: appear.user, size: 28, services: services, settings: input.settings)
+          Element("span", { onClick: () => services.expandRenote() }) {
+            mfmView({ text: services.noteSummary(appear), plain: true, nowrap: true, author: appear.user, services: services, settings: input.settings })
+          }
+            .fontSize("90%")
+            .opacity(0.7)
+            .lineLimit(1)
+            .style({ cursor: "pointer", flexShrink: 1, minWidth: 0 })
+        }
+          .padding({ top: m.collapsedRenote[2], bottom: m.collapsedRenote[1], leading: m.collapsedRenote[0], trailing: m.collapsedRenote[0] })
+          .style({ lineHeight: "28px", whiteSpace: "pre" })
+      } else {
+        Article(input: input, services: services, m: m, hovering: hovering, afterBar: input.isRenote || input.pinned)
+      }
+    }
+  }
+}
+
+/** Diagonal stripes behind a deleted note. */
+struct Stripes: View {
+  let content
+  var body: some View {
+    content
+      .cornerRadius(8)
+      .style({ backgroundImage: "repeating-linear-gradient(135deg, transparent, transparent 10px, light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15)) 4px, light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15)) 14px)" })
+  }
+}
+
+struct ColorBar: View {
+  let color
+  let m
+  let inset = 0
+  var body: some View {
+    Element("div", {})
+      .background(color)
+      .cornerRadius(999)
+      .allowsHitTesting(false)
+      .style({ position: "absolute", top: `${m.colorBar[0]}px`, left: `${m.colorBar[0]}px`, width: `${m.colorBar[1]}px`, height: `calc(100% - ${m.colorBar[0] * 2 + inset}px)` })
+  }
+}
+
+struct VisibilityIcons: View {
+  let note
+  let services
+  var body: some View {
+    let ts = services.i18n.ts
+    if note.visibility !== "public" {
+      Element("span", { title: ts._visibility[note.visibility] }) {
+        Icon(name: note.visibility === "home" ? "ti-home" : note.visibility === "followers" ? "ti-lock" : "ti-mail")
+      }.padding({ leading: 6 })
+    }
+    if note.localOnly {
+      Element("span", { title: ts._visibility.disableFederation }) { Icon(name: "ti-rocket-off") }.padding({ leading: 6 })
+    }
+    if note.channel {
+      Element("span", { title: note.channel.name }) { Icon(name: "ti-device-tv") }.padding({ leading: 6 })
+    }
+  }
+}
+
+struct RenoteBar: View {
+  let input
+  let services
+  let m
+  var body: some View {
+    let note = input.note
+    let user = slotted(services.i18n.ts.renotedBy, "user")
+    HStack(alignment: .center, spacing: 0) {
+      if note.channel {
+        ColorBar(color: note.channel.color, m: m, inset: -2)
+      }
+      Avatar(user: note.user, size: 28, services: services, settings: input.settings)
+        .padding({ trailing: 8 })
+      Icon(name: "ti-repeat").padding({ trailing: 4 })
+      Element("span", {}) {
+        Text(user.before)
+        Element("a", { ...services.link(services.userPage(note.user)), ref: services.userPreview(note.userId) }) {
+          UserName(user: note.user, services: services, settings: input.settings)
+        }.fontWeight(.bold)
+        Text(user.after)
+      }
+        .lineLimit(1)
+        .style({ flexShrink: 1, minWidth: 0, whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden" })
+      Spacer()
+      HStack(alignment: .center, spacing: 0) {
+        Element("button", {
+          type: "button", className: "_button",
+          ref: services.ref("renoteTime"),
+          onMousedown: event => { event.preventDefault(); services.showRenoteMenu() },
+        }) {
+          Icon(name: "ti-dots").padding({ trailing: 4 })
+          Time(time: note.createdAt, services: services)
+        }
+          .foregroundStyle("inherit")
+          .style({ flexShrink: 0 })
+        VisibilityIcons(note: note, services: services)
+      }
+        .fixedSize()
+        .fontSize("0.9em")
+        .padding({ leading: 8 })
+    }
+      .foregroundStyle(theme.renote)
+      .padding({ top: m.renote[0], bottom: m.renote[2], leading: m.renote[1], trailing: m.renote[1] })
+      .frame({ maxWidth: "infinity" })
+      .style({ position: "relative", lineHeight: "28px", whiteSpace: "pre" })
+  }
+}
+
+struct NoteHeader: View {
+  let note
+  let services
+  let settings
+  let mock: Bool = false
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: 0) {
+      Element(mock ? "span" : "a", mock ? {} : { ...services.link(services.userPage(note.user)), ref: services.userPreview(note.user.id) }) {
+        UserName(user: note.user, services: services, settings: settings)
+      }
+        .fontWeight(.bold)
+        .padding({ trailing: 8 })
+        .style({ flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
+      if note.user.isBot {
+        Text("bot")
+          .fontSize("80%")
+          .padding({ top: 1, bottom: 1, leading: 6, trailing: 6 })
+          .border(theme.divider, 0.5)
+          .cornerRadius(3)
+          .style({ flexShrink: 0, alignSelf: "center", marginRight: "0.5em" })
+      }
+      Text(`@${services.acct(note.user)}`)
+        .padding({ trailing: 8 })
+        .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
+      if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
+        HStack(spacing: 3) {
+          ForEach(note.user.badgeRoles, { id: role => role.name }) { role in
+            Element("img", { src: role.iconUrl, alt: "", ref: services.tooltip(role.name) })
+              .style({ height: "1.3em" })
+          }
+        }.padding({ trailing: 8 }).style({ alignSelf: "center" })
+      }
+      Spacer()
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        if mock {
+          Time(time: note.createdAt, colored: true, services: services)
+        } else {
+          Element("a", services.link(services.notePage(note))) {
+            Time(time: note.createdAt, colored: true, services: services)
+          }
+        }
+        VisibilityIcons(note: note, services: services)
+      }
+        .fixedSize()
+        .fontSize("0.9em")
+        .style({ flexShrink: 0 })
+    }
+      .frame({ maxWidth: "infinity" })
+      .style({ whiteSpace: "nowrap" })
+  }
+}
+
+struct InstanceTicker: View {
+  let user
+  let services
+  var body: some View {
+    let ticker = services.instanceTicker(user.host, user.instance)
+    HStack(alignment: .center, spacing: 4) {
+      if ticker.favicon {
+        Element("img", { src: ticker.favicon, alt: "" })
+          .style({ height: "2ex", flexShrink: 0 })
+      }
+      Text(ticker.name)
+        .fontSize("0.9em")
+        .fontWeight(.bold)
+        .foregroundStyle(theme.fg)
+        .style({ lineHeight: 1, whiteSpace: "nowrap", WebkitTextStroke: "var(--MI_THEME-panel) .225em", paintOrder: "stroke fill" })
+    }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .style({
+        height: "2ex",
+        borderRadius: "4px 0 0 4px",
+        overflow: "clip",
+        background: `linear-gradient(90deg, ${ticker.color}, ${ticker.color}00)`,
+        maskImage: "linear-gradient(90deg, rgb(0,0,0), rgb(0,0,0) calc(100% - 16px), rgba(0,0,0,0) 100%)",
+      })
+  }
+}
+
+/** "Show more" / "Show less" for long notes. */
+struct CollapseControl: View {
+  let collapsed: Bool
+  let services
+  let settings
+  @State var hovering = false
+  var body: some View {
+    let ts = services.i18n.ts
+    Element("button", { type: "button", className: "_button", onClick: event => { event.stopPropagation(); services.setCollapsed(!collapsed) } }) {
+      Text(collapsed ? ts.showMore : ts.showLess)
+        .fontSize("0.8em")
+        .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
+        .background(collapsed ? (hovering ? theme.panelHighlight : theme.panel) : theme.popup)
+        .cornerRadius(999)
+        .shadow("rgb(0 0 0 / 20%)", 6, 0, 2)
+        .style({ display: "inline-block" })
+    }
+      .onHover { h in hovering = h }
+      .animation(motion(settings, "ease"), value: hovering)
+      .style(collapsed
+        ? { position: "absolute", bottom: 0, left: 0, zIndex: 2, display: "block", width: "100%", height: "64px", background: "linear-gradient(0deg, var(--MI_THEME-panel), color(from var(--MI_THEME-panel) srgb r g b / 0))" }
+        : { display: "block", width: "100%", marginTop: "14px", position: "sticky", bottom: "calc(var(--MI-stickyBottom, 0px) + 14px)" })
+  }
+}
+
+struct CwBlock: View {
+  let note
+  let shown: Bool
+  let onToggle
+  let services
+  let settings
+  let emojiMenu: Bool = true
+  var body: some View {
+    let ts = services.i18n.ts
+    let tsx = services.i18n.tsx
+    let parts = [
+      note.text ? tsx._cw.chars({ count: note.text.length }) : null,
+      note.renote ? ts.quote : null,
+      note.files && note.files.length !== 0 ? tsx._cw.files({ count: note.files.length }) : null,
+      note.poll != null ? ts.poll : null,
+    ].filter(x => x != null).join(" / ")
+    VStack(alignment: .stretch, spacing: 4) {
+      if note.cw !== "" {
+        mfmView({ text: note.cw, author: note.user, emojiUrls: note.emojis, emojiMenu: emojiMenu, emojiMenuReaction: emojiMenu, services: services, settings: settings })
+      }
+      PillButton(action: () => onToggle(!shown), content: [
+        Element("b", {}, shown ? ts._cw.hide : ts._cw.show),
+        shown ? null : Text(`(${parts})`).padding({ leading: 4 }),
+      ], settings: settings)
+    }
+      .style({ overflowWrap: "break-word", cursor: "default" })
+  }
+}
+
+struct Article: View {
+  let input
+  let services
+  let m
+  let hovering: Bool
+  let afterBar: Bool = false
+  var body: some View {
+    let appear = input.appear
+    let settings = input.settings
+    let ts = services.i18n.ts
+    let tsx = services.i18n.tsx
+    let showBody = appear.cw == null || input.showContent
+    let files = appear.files ?? []
+    HStack(alignment: .top, spacing: 0) {
+      if appear.channel {
+        ColorBar(color: appear.channel.color, m: m)
+      }
+      Avatar(user: appear.user, size: m.avatar, link: !input.mock, preview: !input.mock, services: services, settings: settings)
+        .padding({ trailing: m.avatarGap })
+        .style(settings.useStickyIcons ? { position: "sticky", top: `calc(${m.stickyTop}px + var(--MI-stickyTop, 0px))`, left: 0 } : {})
+      VStack(alignment: .stretch, spacing: 0) {
+        NoteHeader(note: appear, services: services, settings: settings, mock: input.mock)
+        if input.showTicker {
+          InstanceTicker(user: appear.user, services: services)
+        }
+        VStack(alignment: .stretch, spacing: 0) {
+          if appear.cw != null {
+            CwBlock(note: appear, shown: input.showContent, onToggle: v => services.setShowContent(v), services: services, settings: settings)
+          }
+          if settings.showCwMedia && appear.cw != null && !input.showContent && files.length > 0 {
+            MediaList(files: files, user: appear.user, forceShow: true, services: services, settings: settings)
+              .padding({ top: 8 })
+          }
+          if showBody {
+            VStack(alignment: .stretch, spacing: 0) {
+              Element("div", {}) {
+                if appear.isHidden {
+                  Text(`(${ts.private})`).opacity(0.5)
+                }
+                if appear.replyId {
+                  Element("a", services.link(`/notes/${appear.replyId}`)) { Icon(name: "ti-arrow-back-up") }
+                    .foregroundStyle(theme.accent)
+                    .padding({ trailing: 8 })
+                }
+                if appear.text {
+                  mfmView({ text: appear.text, parsed: input.parsed, author: appear.user, emojiUrls: appear.emojis, emojiMenu: true, emojiMenuReaction: true, services: services, settings: settings })
+                    .className("_selectable")
+                }
+                if input.translating || input.translation {
+                  VStack(alignment: .stretch, spacing: 8) {
+                    if input.translating {
+                      HStack(spacing: 6) { Icon(name: "ti-loader-2"); Text(ts.loading) }.opacity(0.7)
+                    } else {
+                      Element("div", {}) {
+                        Element("b", {}, `${tsx.translatedFrom({ x: input.translation.sourceLang })}: `)
+                        mfmView({ text: input.translation.text, author: appear.user, emojiUrls: appear.emojis, services: services, settings: settings }).className("_selectable")
+                      }
+                      ForEach((input.translation.images ?? []).map((image, index) => ({ ...image, index: index })).filter(image => image.kind !== "skip" && image.text), { id: image => `${image.fileId}-${image.index}` }) { image in
+                        Element("div", {}) {
+                          Element("b", {}, `${image.kind === "translation" ? ts.translate : ts.details} #${image.index + 1}: `)
+                          mfmView({ text: image.text, author: appear.user, emojiUrls: appear.emojis, services: services, settings: settings }).className("_selectable")
+                        }
+                      }
+                    }
+                  }
+                    .padding(12)
+                    .border(theme.divider, 0.5)
+                    .cornerRadius(theme.radius)
+                    .style({ marginTop: "8px" })
+                }
+              }
+                .style({ overflowWrap: "break-word" })
+              if files.length > 0 && (!settings.showCwMedia || appear.cw == null || input.showContent) {
+                MediaList(files: files, user: appear.user, forceShow: false, services: services, settings: settings)
+                  .padding({ top: 8 })
+              }
+              if appear.poll {
+                Poll(note: appear, choices: input.live.pollChoices, services: services, settings: settings)
+                  .fontSize("80%")
+              }
+              if services.urlPreviewEnabled() {
+                ForEach(input.urls, { id: url => url }) { url in
+                  UrlPreview(url: url, services: services, settings: settings).padding({ top: 8 })
+                }
+              }
+              if appear.renoteId {
+                SimpleNote(note: appear.renote ?? null, services: services, settings: settings, m: m)
+                  .padding(m.quotePadding)
+                  .cornerRadius(8)
+                  .style({ border: `dashed 1px ${theme.renote}`, overflow: "clip", margin: "8px 0" })
+              }
+              if input.isLong {
+                CollapseControl(collapsed: input.collapsed, services: services, settings: settings)
+              }
+            }
+              .style(input.collapsed ? { position: "relative", maxHeight: "9em", overflow: "clip" } : {})
+          }
+          if appear.channel && !input.inChannel {
+            Element("a", services.link(`/channels/${appear.channel.id}`)) {
+              Icon(name: "ti-device-tv")
+              Text(` ${appear.channel.name}`)
+            }
+              .fontSize("80%")
+              .opacity(0.7)
+          }
+        }
+          .style({ containerType: "inline-size" })
+        if appear.reactionAcceptance !== "likeOnly" {
+          ReactionsViewer(note: appear, live: input.live, services: services, settings: settings)
+            .padding({ top: 6 })
+        }
+        Footer(input: input, services: services, m: m, hovering: hovering)
+      }
+        .frame({ maxWidth: "infinity" })
+        .style({ minWidth: 0 })
+    }
+      .padding({ top: afterBar ? 8 : m.article[0], bottom: m.article[0], leading: m.article[1], trailing: m.article[1] })
+      .frame({ maxWidth: "infinity" })
+      .style({ position: "relative" })
+      .withProps({
+        onClick: event => services.onPostClick(event),
+        onContextmenu: event => { event.stopPropagation(); services.onContextmenu(event) },
+      })
+  }
+}
+
+struct Footer: View {
+  let input
+  let services
+  let m
+  let hovering: Bool
+  var body: some View {
+    let appear = input.appear
+    let live = input.live
+    let settings = input.settings
+    let ts = services.i18n.ts
+    let likeOnly = appear.reactionAcceptance === "likeOnly"
+    let floating = settings.showActionsOnlyHover
+    let gap = m.footerSpread ? 0 : m.footerGap
+    HStack(alignment: .center, spacing: 0) {
+      if !input.mock {
+        FooterButton(icon: "ti-message-2", label: ts.details, spacing: gap, onActivate: () => services.openThread(), rowHovering: hovering, compact: floating, settings: settings)
+      }
+      FooterButton(icon: "ti-arrow-back-up", count: appear.repliesCount > 0 ? services.formatNumber(appear.repliesCount) : null, spacing: gap, onActivate: () => services.reply(), rowHovering: hovering, compact: floating, settings: settings)
+      if input.canRenote {
+        FooterButton(icon: "ti-repeat", count: appear.renoteCount > 0 ? services.formatNumber(appear.renoteCount) : null, spacing: gap, elementRef: services.ref("renoteButton"), onPress: () => services.renote(), rowHovering: hovering, compact: floating, settings: settings)
+      } else {
+        FooterButton(icon: "ti-ban", disabled: true, spacing: gap, rowHovering: hovering, compact: floating, settings: settings)
+      }
+      FooterButton(
+        icon: likeOnly && live.myReaction != null ? "ti-heart-filled" : live.myReaction != null ? "ti-minus" : likeOnly ? "ti-heart" : "ti-plus",
+        count: (likeOnly || settings.showReactionsCount) && live.reactionCount > 0 ? services.formatNumber(live.reactionCount) : null,
+        tint: likeOnly && live.myReaction != null ? theme.love : live.myReaction != null ? theme.accent : null,
+        spacing: gap, elementRef: services.ref("reactButton"), onActivate: () => services.toggleReact(), rowHovering: hovering, compact: floating, settings: settings)
+      if settings.showClipButton {
+        FooterButton(icon: "ti-paperclip", spacing: gap, elementRef: services.ref("clipButton"), onPress: () => services.clip(), rowHovering: hovering, compact: floating, settings: settings)
+      }
+      FooterButton(icon: "ti-dots", spacing: 0, elementRef: services.ref("menuButton"), onPress: () => services.showMenu(), rowHovering: hovering, compact: floating, settings: settings)
+    }
+      .frame({ maxWidth: m.footerSpread ? 360 : null })
+      .style(floating
+        ? { position: "absolute", top: "12px", right: "12px", zIndex: 1, padding: "0 4px", background: theme.popup, borderRadius: "8px", boxShadow: "var(--MI-elev2)" }
+        : { position: "relative", zIndex: 1, marginBottom: `${m.footerBottom}px`, marginLeft: "-8px", justifyContent: m.footerSpread ? "space-between" : "flex-start", width: m.footerSpread ? "100%" : "auto" })
+      .opacity(floating && !hovering ? 0 : 1)
+      .allowsHitTesting(!floating || hovering)
+      .animation(motion(settings, "ease"), value: hovering)
+  }
+}
+
+/** The quoted note (MkNoteSimple). */
+struct SimpleNote: View {
+  let note
+  let services
+  let settings
+  let m
+  @State var showContent = false
+  var body: some View {
+    if note == null {
+      Text(services.i18n.ts.deletedNote).multilineTextAlignment(.center).padding(8)
+    } else {
+      HStack(alignment: .top, spacing: 10) {
+        Avatar(user: note.user, size: m.subAvatar, services: services, settings: settings)
+          .style(settings.useStickyIcons ? { position: "sticky", top: "calc(16px + var(--MI-stickyTop, 0px))" } : {})
+        VStack(alignment: .stretch, spacing: 2) {
+          NoteHeader(note: note, services: services, settings: settings)
+          if note.cw != null {
+            CwBlock(note: note, shown: showContent, onToggle: v => { showContent = v }, services: services, settings: settings, emojiMenu: false)
+          }
+          if note.cw == null || showContent {
+            SubNoteContent(note: note, services: services, settings: settings)
+          }
+        }
+          .frame({ maxWidth: "infinity" })
+          .style({ minWidth: 0 })
+      }
+        .fontSize("0.95em")
+    }
+  }
+}
+
+/** The replied-to note shown above a reply (MkNoteSub, depth 1). */
+struct SubNote: View {
+  let note
+  let services
+  let settings
+  let m
+  @State var showContent = false
+  var body: some View {
+    if note == null {
+      Text(services.i18n.ts.deletedNote)
+        .multilineTextAlignment(.center)
+        .padding(8)
+        .modifier(content => Stripes(content: content))
+        .style({ margin: "8px 8px 0 8px" })
+    } else {
+      HStack(alignment: .top, spacing: 8) {
+        if note.channel {
+          ColorBar(color: note.channel.color, m: m)
+        }
+        Avatar(user: note.user, size: 38, services: services, settings: settings)
+        VStack(alignment: .stretch, spacing: 2) {
+          NoteHeader(note: note, services: services, settings: settings)
+          if note.cw != null {
+            CwBlock(note: note, shown: showContent, onToggle: v => { showContent = v }, services: services, settings: settings, emojiMenu: false)
+          }
+          if settings.showCwMedia && note.cw != null && !showContent && (note.files ?? []).length > 0 {
+            MediaList(files: note.files, user: note.user, forceShow: true, services: services, settings: settings).padding({ top: 8 })
+          }
+          if note.cw == null || showContent {
+            SubNoteContent(note: note, services: services, settings: settings)
+          }
+        }
+          .frame({ maxWidth: "infinity" })
+          .style({ minWidth: 0 })
+      }
+        .fontSize("0.9em")
+        .padding({ top: m.narrow ? 14 : 16, bottom: 0, leading: m.narrow ? 16 : 32, trailing: m.narrow ? 16 : 32 })
+        .style({ position: "relative" })
+    }
+  }
+}
+
+/** Text, attachments and poll of a quoted or replied-to note (MkSubNoteContent). */
+struct SubNoteContent: View {
+  let note
+  let services
+  let settings
+  @State var collapsed = true
+  var body: some View {
+    let ts = services.i18n.ts
+    let isLong = services.isLong(note)
+    VStack(alignment: .stretch, spacing: 0) {
+      Element("div", {}) {
+        if note.isHidden {
+          Text(`(${ts.private})`).opacity(0.5)
+        }
+        if note.deletedAt {
+          Text(`(${ts.deletedNote})`).opacity(0.5)
+        }
+        if note.replyId {
+          Element("a", services.link(`/notes/${note.replyId}`)) { Icon(name: "ti-arrow-back-up") }
+            .foregroundStyle(theme.accent)
+            .padding({ trailing: 6 })
+        }
+        if note.text {
+          mfmView({ text: note.text, author: note.user, emojiUrls: note.emojis, services: services, settings: settings })
+        }
+        if note.renoteId {
+          Element("a", services.link(`/notes/${note.renoteId}`)) { Text("RN: ...") }
+            .italic()
+            .foregroundStyle(theme.renote)
+            .padding({ leading: 4 })
+        }
+      }
+      if note.files && note.files.length > 0 {
+        Element("details", {}) {
+          Element("summary", {}, `(${services.i18n.tsx.withNFiles({ n: note.files.length })})`)
+          MediaList(files: note.files, user: note.user, forceShow: false, services: services, settings: settings)
+        }
+      }
+      if note.poll {
+        Element("details", {}) {
+          Element("summary", {}, ts.poll)
+          Poll(note: note, choices: note.poll.choices, services: services, settings: settings)
+        }
+      }
+      if note.hasPoll && note.poll == null {
+        Element("a", services.link(`/notes/${note.id}`)) { Text(`(${ts.poll})`) }
+      }
+      if isLong {
+        CollapseControl(collapsed: collapsed, services: { ...services, setCollapsed: v => { collapsed = v } }, settings: settings)
+      }
+    }
+      .style({ overflowWrap: "break-word", cursor: "default", ...(isLong && collapsed ? { position: "relative", maxHeight: "9em", overflow: "clip" } : {}) })
+  }
+}

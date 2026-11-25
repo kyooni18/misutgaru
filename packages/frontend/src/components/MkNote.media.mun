@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+export struct MediaList: View {
+  let files
+  let user
+  let forceShow
+  let services
+  let settings
+  var body: some View {
+    Element("div", {})
+  }
+}
