@@ -50,10 +50,10 @@ function fn(ctx, token, scale, disableNyaize) {
     case "rainbow": {
       if (!animated) {
         if (token.props.name === "tada") return [span({}, ...kids()).fontSize("150%").style({ display: "inline-block" })]
-        if (token.props.name === "rainbow") return [MfmEffect(kind: "rainbowFallback", args: args, speed: null, delay: 0, content: kids())]
+        if (token.props.name === "rainbow") return [MfmEffect(kind: "rainbowFallback", args: args, speed: null, delay: 0, content: kids(), settings: ctx.settings)]
         return [span({}, ...kids()).style({ display: "inline-block" })]
       }
-      return [MfmEffect(kind: token.props.name, args: args, speed: validTime(args.speed), delay: validTime(args.delay) ?? 0, content: kids())]
+      return [MfmEffect(kind: token.props.name, args: args, speed: validTime(args.speed), delay: validTime(args.delay) ?? 0, content: kids(), settings: ctx.settings)]
     }
     case "flip": {
       const x = args.h && args.v ? -1 : args.v ? 1 : -1
@@ -72,9 +72,9 @@ function fn(ctx, token, scale, disableNyaize) {
       return [family ? span({}, ...kids()).style({ display: "inline-block", fontFamily: family }) : span({}, ...kids()).style({ display: "inline-block" })]
     }
     case "blur":
-      return [MfmEffect(kind: "blur", args: args, speed: null, delay: 0, content: kids())]
+      return [MfmEffect(kind: "blur", args: args, speed: null, delay: 0, content: kids(), settings: ctx.settings)]
     case "sparkle":
-      return animated ? [MfmEffect(kind: "sparkle", args: args, speed: null, delay: 0, content: kids())] : kids()
+      return animated ? [MfmEffect(kind: "sparkle", args: args, speed: null, delay: 0, content: kids(), settings: ctx.settings)] : kids()
     case "rotate": {
       const degrees = safeFloat(args.deg) ?? 90
       return [span({}, ...kids()).rotationEffect(degrees).style({ display: "inline-block" })]

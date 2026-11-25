@@ -15,8 +15,22 @@ import { ReactionsViewer } from "./MkNote.reactions.mun"
 import { Poll } from "./MkNote.poll.mun"
 import { UrlPreview } from "./MkNote.preview.mun"
 
+// Offscreen notes get a settings variant that rests MFM loops; one cached
+// variant per settings object keeps struct inputs identical between renders.
+const restingSettings = new WeakMap()
+function settingsFor(settings, active) {
+  if (active) return settings
+  let resting = restingSettings.get(settings)
+  if (resting == null) {
+    resting = Object.freeze({ ...settings, mfmMotion: false })
+    restingSettings.set(settings, resting)
+  }
+  return resting
+}
+
 export function noteView(input, services) {
-  return Note(input: input, services: services)
+  const settings = settingsFor(input.settings, input.animationActive)
+  return Note(input: settings === input.settings ? input : { ...input, settings: settings }, services: services)
 }
 
 /** Sizes the former @container rules chose, keyed by the note width. */

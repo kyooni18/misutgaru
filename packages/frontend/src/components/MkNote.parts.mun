@@ -387,16 +387,45 @@ export struct MfmSearch: View {
  * Animated MFM functions ($[spin], $[jump], ...). Each effect is a Mün
  * repeating animation started when the text appears.
  */
+// Keyframes of the Vue MFM animations (style.scss), run by Mün's motion engine.
+const frames = (list, easing) => list.map(([offset, transform]) => easing ? { offset: offset, transform: transform, easing: easing } : { offset: offset, transform: transform })
+const tadaA = "scale3d(0.91, 0.91, 0.91) rotate3d(0, 0, 1, -2deg)"
+const tadaB = "scale3d(1.09, 1.09, 1.09) rotate3d(0, 0, 1, 2deg)"
+const tadaC = "scale3d(1.09, 1.09, 1.09) rotate3d(0, 0, 1, -2deg)"
+const mfmKeyframes = {
+  tada: frames([[0, "scale3d(1, 1, 1)"], [0.1, tadaA], [0.2, tadaA], [0.3, tadaB], [0.5, tadaC], [0.7, tadaB], [0.9, tadaC], [1, "scale3d(1, 1, 1)"]]),
+  jelly: frames([[0, "scale3d(1, 1, 1)"], [0.3, "scale3d(1.25, 0.75, 1)"], [0.4, "scale3d(0.75, 1.25, 1)"], [0.5, "scale3d(1.15, 0.85, 1)"], [0.65, "scale3d(0.95, 1.05, 1)"], [0.75, "scale3d(1.05, 0.95, 1)"], [1, "scale3d(1, 1, 1)"]]),
+  jump: frames([[0, "translateY(0)"], [0.25, "translateY(-16px)"], [0.5, "translateY(0)"], [0.75, "translateY(-8px)"], [1, "translateY(0)"]]),
+  bounce: frames([[0, "translateY(0) scale(1, 1)"], [0.25, "translateY(-16px) scale(1, 1)"], [0.5, "translateY(0) scale(1, 1)"], [0.75, "translateY(0) scale(1.5, 0.75)"], [1, "translateY(0) scale(1, 1)"]]),
+  twitch: frames([[7, -2], [-3, 1], [-7, -1], [0, -1], [-8, 6], [-4, -3], [-4, -6], [-8, -8], [4, 6], [-3, 1], [2, -10], [-7, 0], [-2, 4], [3, -8], [6, 7], [-7, -2], [-7, -8], [9, 3], [-3, -2], [-10, 2], [-2, -6]]
+    .map(([x, y], i) => [i / 20, `translate(${x}px, ${y}px)`]), "ease"),
+  shake: frames([[-3, -1, -8], [0, -1, -10], [1, -3, 0], [1, 1, 11], [-2, 1, 1], [-1, -2, -2], [-1, 2, -3], [2, 1, 6], [-2, -3, -9], [0, -1, -12], [1, 2, 10], [0, -3, 8], [1, -1, 8], [0, -1, -7], [-1, -3, 6], [0, -2, 4], [-2, -1, 3], [1, -3, -10], [1, 0, 3], [-2, 0, -3], [2, 1, 2]]
+    .map(([x, y, r], i) => [i / 20, `translate(${x}px, ${y}px) rotate(${r}deg)`]), "ease"),
+  spin: frames([[0, "rotate(0deg)"], [1, "rotate(360deg)"]]),
+  spinX: frames([[0, "perspective(128px) rotateX(0deg)"], [1, "perspective(128px) rotateX(360deg)"]]),
+  spinY: frames([[0, "perspective(128px) rotateY(0deg)"], [1, "perspective(128px) rotateY(360deg)"]]),
+  rainbow: [{ filter: "hue-rotate(0deg) contrast(150%) saturate(150%)" }, { filter: "hue-rotate(360deg) contrast(150%) saturate(150%)" }],
+}
+const defaultSpeed = { tada: 1, jelly: 1, twitch: 0.5, shake: 0.5, spin: 1.5, jump: 0.75, bounce: 0.75, rainbow: 1 }
+const reversed = list => list.map(frame => ({ ...frame, offset: 1 - frame.offset })).reverse()
+
+function effectKeyframes(kind, args) {
+  if (kind !== "spin") return mfmKeyframes[kind]
+  const base = args.x ? mfmKeyframes.spinX : args.y ? mfmKeyframes.spinY : mfmKeyframes.spin
+  return args.left ? reversed(base) : base
+}
+
+/** An animated MFM function ($[tada], $[spin.left], ...). Loops rest while the note is offscreen. */
 export struct MfmEffect: View {
   let kind
   let args
   let speed = null
   let delay = 0
   let content
-  @State var phase = false
+  let settings
   @State var revealed = false
   var body: some View {
-    let s = speed
+    let active = settings.mfmMotion !== false
     if kind === "blur" {
       Element("span", { onPointerenter: () => { revealed = true }, onPointerleave: () => { revealed = false } }, ...content)
         .blur(revealed ? 0 : 6)
@@ -405,67 +434,65 @@ export struct MfmEffect: View {
     } else if kind === "rainbowFallback" {
       Element("span", {}, ...content)
         .style({ display: "inline-block", backgroundImage: "linear-gradient(to right, rgb(255, 0, 0) 0%, rgb(255, 165, 0) 17%, rgb(255, 255, 0) 33%, rgb(0, 255, 0) 50%, rgb(0, 255, 255) 67%, rgb(0, 0, 255) 83%, rgb(255, 0, 255) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" })
-    } else if kind === "spin" {
-      let direction = args.left ? -1 : 1
-      Element("span", {}, ...content)
-        .rotation3DEffect(phase ? 360 * direction : 0, args.x ? { x: 1, y: 0, z: 0 } : args.y ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 })
-        .animation(Animation.linear(duration: s ?? 1.5).delay(delay).repeatForever(autoreverses: args.alternate === true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "rainbow" {
-      Element("span", {}, ...content)
-        .hueRotation(phase ? 360 : 0)
-        .animation(Animation.linear(duration: s ?? 1).delay(delay).repeatForever(autoreverses: false), value: phase)
-        .style({ display: "inline-block", color: "#ff0000" })
-        .onAppear { phase = true }
-    } else if kind === "jump" {
-      Element("span", {}, ...content)
-        .offset(0, phase ? -16 : 0)
-        .animation(Animation.easeOut(duration: (s ?? 0.75) / 4).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "bounce" {
-      Element("span", {}, ...content)
-        .offset(0, phase ? -16 : 0)
-        .scaleEffect(phase ? { x: 0.9, y: 1.1 } : { x: 1, y: 1 }, anchor: .bottom)
-        .animation(Animation.easeOut(duration: (s ?? 0.75) / 2).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "tada" {
-      Element("span", {}, ...content)
-        .scaleEffect(phase ? 1.1 : 1)
-        .rotationEffect(phase ? 3 : -3)
-        .animation(Animation.easeInOut(duration: (s ?? 1) / 8).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .fontSize("150%")
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "jelly" {
-      Element("span", {}, ...content)
-        .scaleEffect(phase ? { x: 1.25, y: 0.75 } : { x: 1, y: 1 })
-        .animation(Animation.spring(response: (s ?? 1) / 2, dampingFraction: 0.3).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "twitch" {
-      Element("span", {}, ...content)
-        .offset(phase ? 7 : -7, phase ? -2 : 2)
-        .animation(Animation.linear(duration: (s ?? 0.5) / 10).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
-    } else if kind === "shake" {
-      Element("span", {}, ...content)
-        .offset(phase ? 2 : -2, phase ? -1 : 1)
-        .rotationEffect(phase ? 4 : -4)
-        .animation(Animation.linear(duration: (s ?? 0.5) / 10).delay(delay).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
     } else if kind === "sparkle" {
+      Sparkle(content: content, active: active)
+    } else if mfmKeyframes[kind] != null || kind === "spin" {
       Element("span", {}, ...content)
-        .shadow(phase ? "rgba(255, 220, 120, 0.9)" : "rgba(255, 220, 120, 0)", phase ? 6 : 0)
-        .animation(Animation.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: phase)
-        .style({ display: "inline-block" })
-        .onAppear { phase = true }
+        .keyframeAnimation(effectKeyframes(kind, args), animation: Animation.linear(duration: speed ?? defaultSpeed[kind]).delay(delay).repeatForever(autoreverses: kind === "spin" && args.alternate === true && !args.left), isActive: active)
+        .style({ display: "inline-block", fontSize: kind === "tada" ? "150%" : null, transformOrigin: kind === "bounce" ? "center bottom" : null })
     } else {
       Element("span", {}, ...content)
     }
+  }
+}
+
+const sparkleColors = ["#FF1493", "#00FFFF", "#FFE202", "#FFE202", "#FFE202"]
+const sparklePath = "M29.427,2.011C29.721,0.83 30.782,0 32,0C33.218,0 34.279,0.83 34.573,2.011L39.455,21.646C39.629,22.347 39.991,22.987 40.502,23.498C41.013,24.009 41.653,24.371 42.354,24.545L61.989,29.427C63.17,29.721 64,30.782 64,32C64,33.218 63.17,34.279 61.989,34.573L42.354,39.455C41.653,39.629 41.013,39.991 40.502,40.502C39.991,41.013 39.629,41.653 39.455,42.354L34.573,61.989C34.279,63.17 33.218,64 32,64C30.782,64 29.721,63.17 29.427,61.989L24.545,42.354C24.371,41.653 24.009,41.013 23.498,40.502C22.987,39.991 22.347,39.629 21.646,39.455L2.011,34.573C0.83,34.279 0,33.218 0,32C0,30.782 0.83,29.721 2.011,29.427L21.646,24.545C22.347,24.371 22.987,24.009 23.498,23.498C24.009,22.987 24.371,22.347 24.545,21.646L29.427,2.011Z"
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
+let sparkleId = 0
+
+struct SparkleParticle: View {
+  let particle
+  var body: some View {
+    let p = particle
+    Element("svg", { width: 64, height: 64, viewBox: "0 0 64 64", "aria-hidden": "true" }, Element("path", { d: sparklePath, fill: p.color }))
+      .keyframeAnimation([{ transform: "rotate(0deg) scale(0)" }, { transform: `rotate(180deg) scale(${p.size})` }, { transform: "rotate(360deg) scale(0)" }], animation: Animation.linear(duration: p.dur / 1000).repeatForever(autoreverses: false))
+      .style({ position: "absolute", left: `calc(${p.x * 100}% - 32px)`, top: `calc(${p.y * 100}% - 32px)`, pointerEvents: "none" })
+  }
+}
+
+/** Twinkling stars over the content (port of MkSparkle). Positions are fractions of the content box, so it needs no measuring. */
+struct Sparkle: View {
+  let content
+  let active: Bool
+  @State var particles = []
+  var body: some View {
+    Element("span", {}) {
+      Element("span", {}, ...content).style({ display: "inline-block" })
+      ForEach(particles, { id: p => p.id }) { p in
+        SparkleParticle(particle: p)
+      }
+    }
+      .style({ position: "relative", display: "inline-block" })
+      .task(async signal => {
+        if (!active) {
+          particles = []
+          return
+        }
+        // The closure sees the render-time value, so the loop keeps its own list.
+        let live = []
+        while (!signal.aborted) {
+          const factor = Math.random()
+          const particle = { id: ++sparkleId, x: Math.random(), y: Math.random(), size: 0.2 + factor / 10 * 3, dur: 1000 + factor * 1000, color: sparkleColors[Math.floor(Math.random() * sparkleColors.length)] }
+          live = [...live, particle]
+          particles = live
+          setTimeout(() => {
+            if (signal.aborted) return
+            live = live.filter(p => p.id !== particle.id)
+            particles = live
+          }, particle.dur - 100)
+          await sleep(500 + Math.random() * 500)
+        }
+      }, active)
   }
 }

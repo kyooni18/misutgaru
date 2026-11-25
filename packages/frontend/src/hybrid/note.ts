@@ -35,6 +35,8 @@ export interface NoteSettings {
 	readonly showSoftWordMutedWord: boolean;
 	readonly showCwMedia: boolean;
 	readonly mutingEmojis: readonly string[];
+	/** Set to false by the view while the note is offscreen so MFM loops rest. */
+	readonly mfmMotion?: boolean;
 }
 
 /** Reactive parts of the appear note that streaming updates replace. */
