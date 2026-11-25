@@ -4288,7 +4288,7 @@ Source files indexed: 4289.
 | `scripts/export-source.sh` | tooling | added | Repository tooling script for export source. |
 | `scripts/generate-source-inventory.mjs` | tooling | added | Repository tooling script for generate source inventory. |
 | `scripts/lib/git.mjs` | tooling | same | Repository tooling script for git. |
-| `scripts/link-mun.mjs` | tooling | added | Repository tooling script for link mun. |
+| `scripts/sync-mun.mjs` | tooling | added | Repository tooling script that copies the local Mün checkout into packages/modules/Mun. |
 | `scripts/tarball.mjs` | tooling | same | Repository tooling script for tarball. |
 | `scripts/test-floating-blur.mjs` | tooling | added | Repository tooling script for test floating blur. |
 | `scripts/test-floating-position.mjs` | tooling | added | Repository tooling script for test floating position. |

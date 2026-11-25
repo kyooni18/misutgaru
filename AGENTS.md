@@ -13,7 +13,7 @@ The phase journals under `docs/archive` are history only. Their Vune counts, dep
 
 ## Current validation boundary
 
-The active frontend has a Vue shell and independent native Mün islands. Read `docs/FRONTEND_HYBRID.md` before changing framework boundaries. Mün uses the local `packages/modules/Mun` workspace and current `@mun-ui/*` names. Vune remains absent. Frontend changes should pass `pnpm --filter frontend typecheck` and `pnpm --filter frontend build`; repository-wide structural changes should also pass `pnpm verify:integrity`.
+The active frontend has a Vue shell and independent native Mün islands. Read `docs/FRONTEND_HYBRID.md` before changing framework boundaries. Mün uses the `packages/modules/Mun` workspace, a snapshot of the local `../Mun` checkout made by `scripts/sync-mun.mjs` on every build, and current `@mun-ui/*` names. Vune remains absent. Frontend changes should pass `pnpm --filter frontend typecheck` and `pnpm --filter frontend build`; repository-wide structural changes should also pass `pnpm verify:integrity`.
 
 ## Fork-specific rules
 

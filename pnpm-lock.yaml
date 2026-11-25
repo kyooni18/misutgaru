@@ -802,17 +802,17 @@ importers:
         specifier: workspace:*
         version: link:../misutgaru-core
       '@mun-ui/animation':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/animation
       '@mun-ui/core':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/core
       '@mun-ui/progressive-blur':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/progressive-blur
       '@mun-ui/web':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/web
       '@sentry/vue':
         specifier: 11.8.0
         version: 11.8.0(vue@3.5.44(typescript@6.0.3))
@@ -959,8 +959,8 @@ importers:
         specifier: 5.5.2
         version: 5.5.2
       '@mun-ui/vite':
-        specifier: 0.2.1
-        version: 0.2.1
+        specifier: workspace:*
+        version: link:../modules/Mun/packages/vite
       '@playwright/test':
         specifier: 1.64.1
         version: 1.64.1
@@ -1577,6 +1577,59 @@ importers:
         version: 3.1.14
 
   packages/misutgaru-core: {}
+
+  packages/modules/Mun/packages/animation:
+    dependencies:
+      '@mun-ui/execution':
+        specifier: workspace:*
+        version: link:../execution
+
+  packages/modules/Mun/packages/compiler:
+    dependencies:
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../animation
+      '@mun-ui/core':
+        specifier: workspace:*
+        version: link:../core
+      '@mun-ui/execution':
+        specifier: workspace:*
+        version: link:../execution
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/modules/Mun/packages/core:
+    dependencies:
+      '@mun-ui/execution':
+        specifier: workspace:*
+        version: link:../execution
+
+  packages/modules/Mun/packages/execution: {}
+
+  packages/modules/Mun/packages/progressive-blur:
+    dependencies:
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../animation
+      '@mun-ui/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/modules/Mun/packages/vite:
+    dependencies:
+      '@mun-ui/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+
+  packages/modules/Mun/packages/web:
+    dependencies:
+      '@mun-ui/animation':
+        specifier: workspace:*
+        version: link:../animation
+      '@mun-ui/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/sw:
     dependencies:
@@ -2507,28 +2560,6 @@ packages:
   '@mswjs/interceptors@0.45.8':
     resolution: {integrity: sha512-lZBylf8kTt096RGnnVfHq+5w4DTRgmFjf59/IVMPBBwKrViumV1l95LZ/LrWt1LZlsJymHOSnoP8mX/kPXZPWw==}
     engines: {node: '>=22'}
-
-  '@mun-ui/animation@0.2.1':
-    resolution: {integrity: sha512-Sp+yZasTtPFsv7CXlXofPh0rfb0TiiyYem1QLAXbOQYkT63/+0VhD1lVStaoD7oc3TGRoSHhe04O+Fke//6FZg==}
-    engines: {node: '>=20.19.0'}
-
-  '@mun-ui/compiler@0.2.1':
-    resolution: {integrity: sha512-9clL1Be8v/kXohkXxQHU7DX962bFFbIVQZhsBYxuHMJMl/QAIDkwevSTFei7vLa9gPXW/DmtAdLmO/xWpl9cMg==}
-
-  '@mun-ui/core@0.2.1':
-    resolution: {integrity: sha512-0f07StxgNG/cet+//gO030o41QnsfpkvMb3/h0Eoe29tgIgzzKHQOZxi6DjiJnwBPrJI1Jxm7xwvxECZIpNhQA==}
-
-  '@mun-ui/execution@0.2.1':
-    resolution: {integrity: sha512-9x/fEL8hHAvsyunEcsEeaGE8mBs8168zMw5vEhUx4DD/M2vnXOPTmLnriJFqkACPPLQIl+K64PbOzIaEGSlDyQ==}
-
-  '@mun-ui/progressive-blur@0.2.1':
-    resolution: {integrity: sha512-x91KR0ZelbPUKlcxUzCdgC6oJAz9/3nM0cX3TGdD2ghfkGLm55vvP0r2H7ypopOq3LhEfUsCdyboa88SzyHNtA==}
-
-  '@mun-ui/vite@0.2.1':
-    resolution: {integrity: sha512-beH7ONw+sJXW3pDlM0hCV99X9dEd2/o7clYsWh4B/NjQ6uoLHxkMD8CDPUUDico12TNCBaqjt3sVAN3j4grJJQ==}
-
-  '@mun-ui/web@0.2.1':
-    resolution: {integrity: sha512-zufJZ9obQB2ZDJIgG3xBOC9fTUYmexxirm0MHVN1e66xHKYN4deSSYZFz7V++d1uIRQRNgsNTC1Ih8aDFndDGg==}
 
   '@napi-rs/canvas-android-arm64@1.0.11':
     resolution: {integrity: sha512-dtJS4FQEfH9OwSYLtMrEnj7T8DzBbJc/97LI/OkiWOYpW/iW5t6R/gcxVrUXS8l45gCVpwMufgucRe/pe0ISqA==}
@@ -10440,37 +10471,6 @@ snapshots:
       rettime: 0.11.12
     transitivePeerDependencies:
       - supports-color
-
-  '@mun-ui/animation@0.2.1':
-    dependencies:
-      '@mun-ui/execution': 0.2.1
-
-  '@mun-ui/compiler@0.2.1':
-    dependencies:
-      '@mun-ui/animation': 0.2.1
-      '@mun-ui/core': 0.2.1
-      '@mun-ui/execution': 0.2.1
-      typescript: 5.9.3
-
-  '@mun-ui/core@0.2.1':
-    dependencies:
-      '@mun-ui/execution': 0.2.1
-
-  '@mun-ui/execution@0.2.1': {}
-
-  '@mun-ui/progressive-blur@0.2.1':
-    dependencies:
-      '@mun-ui/animation': 0.2.1
-      '@mun-ui/core': 0.2.1
-
-  '@mun-ui/vite@0.2.1':
-    dependencies:
-      '@mun-ui/compiler': 0.2.1
-
-  '@mun-ui/web@0.2.1':
-    dependencies:
-      '@mun-ui/animation': 0.2.1
-      '@mun-ui/core': 0.2.1
 
   '@napi-rs/canvas-android-arm64@1.0.11':
     optional: true

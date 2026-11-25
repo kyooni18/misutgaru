@@ -6,7 +6,7 @@ For an existing Compose installation, stop it first and run `./serve.sh --apple-
 
 The procedure below describes the manual setup for a fresh instance.
 
-1. Install the Mün packages from npm (pinned to `0.2.1` in `packages/frontend/package.json`), then build the optional target from the repository root:
+1. Copy the local Mün checkout (`../Mun`, or `MUN_DIR`) into `packages/modules/Mun` with `node scripts/sync-mun.mjs`, then build the optional target from the repository root:
 
    ```sh
    container system start

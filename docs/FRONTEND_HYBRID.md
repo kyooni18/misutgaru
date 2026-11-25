@@ -6,15 +6,20 @@ No backend source or contract changes are required.
 
 ## Build and checkout
 
-The framework is the existing independent checkout at the ignored
-`packages/modules/Mun` workspace. A fresh setup can instead link sibling `../Mun`. Its current package names are
-`@mun-ui/*`: the native renderer previously named `@mun/web` is `@mun-ui/web`.
-Do not install older published `@mun/*` packages alongside it.
+The framework sources come from the local Mün checkout (sibling `../Mun`, or
+`MUN_DIR`). `scripts/sync-mun.mjs` copies its seven `@mun-ui/*` packages
+(working tree, uncommitted changes included, without `node_modules`/`dist`) into
+the ignored `packages/modules/Mun` workspace and records the source revision in
+`packages/modules/Mun/MUN_SOURCE`. `pnpm build`, `pnpm dev`, `./serve.sh`
+(Docker Compose) and `./serve.sh --apple-container` all run it first, so every
+build uses the latest local Mün. Image builds cannot reach `../Mun`; they use the
+snapshot inside the build context. Do not install published `@mun-ui/*` or older
+`@mun/*` packages alongside it.
 
 For a fresh checkout:
 
 ```sh
-node scripts/link-mun.mjs  # MUN_ROOT may select a different framework checkout
+pnpm mun:sync   # MUN_DIR may select a different framework checkout
 pnpm install
 pnpm build:mun
 pnpm --filter frontend typecheck
@@ -22,11 +27,9 @@ pnpm --filter frontend build
 pnpm --filter frontend test:hybrid
 ```
 
-The setup script validates and preserves existing embedded checkouts/links; it
-creates a sibling link only when none exists and never downloads or modifies Mün. This app does not vendor or pin the separate framework repository: use the
-validated revision below to reproduce this checkpoint. `pnpm dev` builds Mün
-before starting its existing frontend server; there is no additional development
-server. Framework sources edited during development need their dist rebuilt.
+Re-run `pnpm install` when the sync reports changed Mün manifests. `pnpm dev`
+syncs and builds Mün before starting its existing frontend server. Framework
+sources edited during development need `pnpm mun:sync && pnpm build:mun`.
 
 `packages/frontend/vite.config.ts` runs the actual Mün compiler plugin only on
 `.mun` files and retains `@vitejs/plugin-vue` for SFCs. Vue/TypeScript sources

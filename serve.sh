@@ -11,6 +11,10 @@ if [[ ${1:-} == --apple-container ]]; then
 fi
 if (($#)); then echo 'Usage: ./serve.sh [--apple-container]' >&2; exit 2; fi
 
+# Snapshot the local Mün checkout (../Mun, or MUN_DIR) into packages/modules/Mun
+# so the Compose build context carries the latest Mün sources.
+node scripts/sync-mun.mjs
+
 # Ask Compose which services are enabled so profiles from COMPOSE_PROFILES or
 # .env also control whether the experimental recommendation image is built.
 enabled_services="$(docker compose config --services)"

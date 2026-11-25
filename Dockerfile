@@ -34,6 +34,15 @@ COPY --link ["packages/sw/package.json", "./packages/sw/"]
 COPY --link ["packages/misskey-js/package.json", "./packages/misskey-js/"]
 COPY --link ["packages/misskey-reversi/package.json", "./packages/misskey-reversi/"]
 COPY --link ["packages/misskey-bubble-game/package.json", "./packages/misskey-bubble-game/"]
+# Snapshot of the local ../Mun checkout, written by scripts/sync-mun.mjs
+# (serve.sh runs it before `docker compose build`).
+COPY --link ["packages/modules/Mun/packages/animation/package.json", "./packages/modules/Mun/packages/animation/"]
+COPY --link ["packages/modules/Mun/packages/compiler/package.json", "./packages/modules/Mun/packages/compiler/"]
+COPY --link ["packages/modules/Mun/packages/core/package.json", "./packages/modules/Mun/packages/core/"]
+COPY --link ["packages/modules/Mun/packages/execution/package.json", "./packages/modules/Mun/packages/execution/"]
+COPY --link ["packages/modules/Mun/packages/progressive-blur/package.json", "./packages/modules/Mun/packages/progressive-blur/"]
+COPY --link ["packages/modules/Mun/packages/vite/package.json", "./packages/modules/Mun/packages/vite/"]
+COPY --link ["packages/modules/Mun/packages/web/package.json", "./packages/modules/Mun/packages/web/"]
 
 ARG NODE_ENV=production
 
