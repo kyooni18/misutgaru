@@ -87,9 +87,8 @@ export function useTooltip(
 		close();
 	};
 
-	watch(elRef, (value, _previousValue, onCleanup) => {
-		if (!value) return;
-		const el = value instanceof Element ? value : value.$el;
+	watch(() => elRef.value == null ? null : elRef.value instanceof Element ? elRef.value : elRef.value.$el, (el, _previousEl, onCleanup) => {
+		if (!el) return;
 		el.addEventListener('mouseover', onMouseover, { passive: true });
 		el.addEventListener('mouseleave', onMouseleave, { passive: true });
 		el.addEventListener('touchstart', onTouchstart, { passive: true });
@@ -102,6 +101,7 @@ export function useTooltip(
 			el.removeEventListener('touchstart', onTouchstart);
 			el.removeEventListener('touchend', onTouchend);
 			el.removeEventListener('click', close);
+			isHovering = false;
 			close();
 		});
 	}, {

@@ -152,6 +152,14 @@ export class UserFollowingService implements OnModuleInit {
 		})) {
 			// すでにフォロー関係が存在している場合
 			if (this.userEntityService.isRemoteUser(follower) && this.userEntityService.isLocalUser(followee)) {
+				if (requestId != null) {
+					// 以後の Reject が最新の Follow を参照するように更新しておく
+					await this.followingsRepository.update({
+						followerId: follower.id,
+						followeeId: followee.id,
+					}, { requestId });
+				}
+
 				// リモート → ローカル: acceptを送り返しておしまい
 				this.deliverAccept(follower, followee, requestId);
 				return;
@@ -227,7 +235,7 @@ export class UserFollowingService implements OnModuleInit {
 			}
 		}
 
-		await this.insertFollowingDoc(followee, follower, silent, withReplies);
+		await this.insertFollowingDoc(followee, follower, silent, withReplies, requestId ?? null);
 
 		if (this.userEntityService.isRemoteUser(follower) && this.userEntityService.isLocalUser(followee)) {
 			this.deliverAccept(follower, followee, requestId);
@@ -244,6 +252,7 @@ export class UserFollowingService implements OnModuleInit {
 		},
 		silent = false,
 		withReplies?: boolean,
+		requestId: string | null = null,
 	): Promise<void> {
 		if (follower.id === followee.id) return;
 
@@ -254,6 +263,7 @@ export class UserFollowingService implements OnModuleInit {
 			followerId: follower.id,
 			followeeId: followee.id,
 			withReplies: withReplies,
+			requestId,
 
 			// 非正規化
 			followerHost: follower.host,
@@ -403,13 +413,13 @@ export class UserFollowingService implements OnModuleInit {
 		}
 
 		if (this.userEntityService.isLocalUser(follower) && this.userEntityService.isRemoteUser(followee)) {
-			const content = this.apRendererService.addContext(this.apRendererService.renderUndo(this.apRendererService.renderFollow(follower as MiPartialLocalUser, followee as MiPartialRemoteUser), follower));
+			const content = this.apRendererService.addContext(this.apRendererService.renderUndo(this.apRendererService.renderFollow(follower as MiPartialLocalUser, followee as MiPartialRemoteUser, following.requestId ?? undefined), follower));
 			this.queueService.deliver(follower, content, followee.inbox, false);
 		}
 
 		if (this.userEntityService.isLocalUser(followee) && this.userEntityService.isRemoteUser(follower)) {
 			// local user has null host
-			const content = this.apRendererService.addContext(this.apRendererService.renderReject(this.apRendererService.renderFollow(follower as MiPartialRemoteUser, followee as MiPartialLocalUser), followee));
+			const content = this.apRendererService.addContext(this.apRendererService.renderReject(this.apRendererService.renderFollow(follower as MiPartialRemoteUser, followee as MiPartialLocalUser, following.requestId ?? undefined), followee));
 			this.queueService.deliver(followee, content, follower.inbox, false);
 		}
 	}
@@ -560,22 +570,21 @@ export class UserFollowingService implements OnModuleInit {
 			id: MiUser['id']; host: MiUser['host']; uri: MiUser['host']
 		},
 	): Promise<void> {
+		const request = await this.followRequestsRepository.findOneBy({
+			followeeId: followee.id,
+			followerId: follower.id,
+		});
+
 		if (this.userEntityService.isRemoteUser(followee)) {
-			const content = this.apRendererService.addContext(this.apRendererService.renderUndo(this.apRendererService.renderFollow(follower as MiPartialLocalUser | MiPartialRemoteUser, followee as MiPartialRemoteUser), follower));
+			const followActivityId = request != null ? this.apRendererService.getLocalFollowRequestActivityId(request) : undefined;
+			const content = this.apRendererService.addContext(this.apRendererService.renderUndo(this.apRendererService.renderFollow(follower as MiPartialLocalUser | MiPartialRemoteUser, followee as MiPartialRemoteUser, followActivityId), follower));
 
 			if (this.userEntityService.isLocalUser(follower)) { // 本来このチェックは不要だけどTSに怒られるので
 				this.queueService.deliver(follower, content, followee.inbox, false);
 			}
 		}
 
-		const requestExist = await this.followRequestsRepository.exists({
-			where: {
-				followeeId: followee.id,
-				followerId: follower.id,
-			},
-		});
-
-		if (!requestExist) {
+		if (request == null) {
 			throw new IdentifiableError('17447091-ce07-46dd-b331-c1fd4f15b1e7', 'request not found');
 		}
 
@@ -617,7 +626,12 @@ export class UserFollowingService implements OnModuleInit {
 		request: MiFollowRequest,
 	): Promise<void> {
 
-		await this.insertFollowingDoc(followee, follower, false, request.withReplies);
+		// Preserve the original Follow ID for later Undo/Reject in both directions.
+		const followActivityId = this.userEntityService.isLocalUser(follower) && this.userEntityService.isRemoteUser(followee)
+			? this.apRendererService.getLocalFollowRequestActivityId(request)
+			: request.requestId;
+
+		await this.insertFollowingDoc(followee, follower, false, request.withReplies, followActivityId);
 
 		if (this.userEntityService.isRemoteUser(follower) && this.userEntityService.isLocalUser(followee)) {
 			this.deliverAccept(follower, followee as MiPartialLocalUser, request.requestId ?? undefined);
@@ -755,12 +769,19 @@ export class UserFollowingService implements OnModuleInit {
 	 */
 	@bindThis
 	private async deliverReject(followee: Local, follower: Remote): Promise<void> {
-		const request = await this.followRequestsRepository.findOneBy({
-			followeeId: followee.id,
-			followerId: follower.id,
-		});
+		const [request, following] = await Promise.all([
+			this.followRequestsRepository.findOneBy({
+				followeeId: followee.id,
+				followerId: follower.id,
+			}),
+			this.followingsRepository.findOneBy({
+				followeeId: followee.id,
+				followerId: follower.id,
+			}),
+		]);
 
-		const content = this.apRendererService.addContext(this.apRendererService.renderReject(this.apRendererService.renderFollow(follower, followee, request?.requestId ?? undefined), followee));
+		const followActivityId = request?.requestId ?? following?.requestId ?? undefined;
+		const content = this.apRendererService.addContext(this.apRendererService.renderReject(this.apRendererService.renderFollow(follower, followee, followActivityId), followee));
 		this.queueService.deliver(followee, content, follower.inbox, false);
 	}
 

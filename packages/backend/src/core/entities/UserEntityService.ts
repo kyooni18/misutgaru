@@ -751,7 +751,8 @@ export class UserEntityService implements OnModuleInit {
 		let pinNotes: Map<MiUser['id'], MiUserNotePining[]> = new Map();
 		let pinnedPagesById: Map<string, Packed<'Page'>> | undefined;
 
-		const isDetailed = (options?.schema ?? 'UserLite') !== 'UserLite';
+		const schema = (options?.schema ?? 'UserLite') as S;
+		const isDetailed = schema !== 'UserLite';
 		if (isDetailed) {
 			const meId = me ? me.id : null;
 			const [profiles, pinsNotes, memos, relations] = await Promise.all([
@@ -811,6 +812,7 @@ export class UserEntityService implements OnModuleInit {
 				me,
 				{
 					...options,
+					schema,
 					userProfile: profilesMap?.get(user.id),
 					userRelations: userRelations,
 					userMemos: userMemos,

@@ -16,6 +16,16 @@ const normalized = path => path.split('\\').join('/');
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const SCHEMA_DECORATOR_RE = /@(Entity|Column|PrimaryColumn|PrimaryGeneratedColumn|Index|Unique|Check|JoinColumn|JoinTable|ManyToOne|OneToMany|OneToOne|ManyToMany)\b/;
 
+// Upstream revised an already-applied migration in 2026.11.1. Keep the fork's
+// previously shipped bytes immutable; only this exact upstream/legacy pair is
+// exempted. The later upstream migration sets the current column defaults.
+const appliedMigrationExceptions = {
+  'packages/backend/migration/1746949539915-migrateSomeConfigFileSettingsToMeta.js': {
+    upstream: '7690e6cfa636be3a7200194acf3dcaa5c4c81b34d2305b93de9e010cadc63b7f',
+    fork: '9c159a4c90771a4dee1ae5501c4afc9263058bfb69e14230860b7440d373e047',
+  },
+};
+
 async function filesUnder(root, relativeDir, recursive) {
   const dir = join(root, relativeDir);
   const result = [];
@@ -104,19 +114,28 @@ async function snapshot(root) {
 
 function compare(expected, actual) {
   const problems = [];
-  if (expected.version !== actual.version) {
+  if (expected.version !== actual.version && `${expected.version}+misutgaru` !== actual.version) {
     problems.push(`version mismatch: expected ${expected.version}, got ${actual.version}`);
   }
   const expectedPaths = new Set(Object.keys(expected.files));
   const actualPaths = new Set(Object.keys(actual.files));
+  const comparableFiles = { ...actual.files };
   for (const path of expectedPaths) {
     if (!actualPaths.has(path)) problems.push(`missing schema source: ${path}`);
-    else if (expected.files[path] !== actual.files[path]) problems.push(`modified schema source: ${path}`);
+    else if (expected.files[path] !== actual.files[path]) {
+      const exception = appliedMigrationExceptions[path];
+      if (exception && expected.files[path] === exception.upstream && actual.files[path] === exception.fork) {
+        comparableFiles[path] = exception.upstream;
+      } else {
+        problems.push(`modified schema source: ${path}`);
+      }
+    }
   }
   for (const path of actualPaths) {
     if (!expectedPaths.has(path)) problems.push(`added schema source: ${path}`);
   }
-  if (expected.aggregateSha256 !== actual.aggregateSha256 && problems.length === 0) {
+  const comparableAggregate = sha256(Object.keys(comparableFiles).sort().map(path => `${path}\0${comparableFiles[path]}\n`).join(''));
+  if (expected.aggregateSha256 !== comparableAggregate && problems.length === 0) {
     problems.push('aggregate DB schema fingerprint changed');
   }
   if (expected.runtime?.entityRegistrySha256 !== actual.runtime.entityRegistrySha256) {
@@ -134,7 +153,7 @@ if (writeManifest) {
   if (!upstreamStat?.isDirectory()) throw new Error(`upstream directory not found: ${upstreamRoot}`);
   const manifest = await snapshot(upstreamRoot);
   manifest.generatedFrom = `vanilla Misskey ${manifest.version}`;
-  manifest.note = 'Generated from vanilla Misskey. Misutgaru must keep migrations, TypeORM entity models, schema-shaping model utilities, every TypeORM-decorated backend source, the entity registry, and the DataSource schema options identical.';
+  manifest.note = 'Generated from vanilla Misskey. Schema-bearing sources and runtime configuration must match, except for explicitly pinned historical migration bytes already shipped by Misutgaru.';
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(`wrote ${normalized(relative(repoRoot, manifestPath))}: ${manifest.fileCount} files, ${manifest.aggregateSha256}`);
 }
@@ -147,8 +166,8 @@ const expected = compareLiveUpstream
 const actual = await snapshot(repoRoot);
 const problems = compare(expected, actual);
 if (problems.length > 0) {
-  console.error('Misutgaru DB compatibility invariant failed. PostgreSQL schema sources must remain identical to vanilla Misskey.');
+  console.error('Misutgaru DB compatibility invariant failed. PostgreSQL schema sources must match vanilla Misskey apart from pinned applied-migration exceptions.');
   for (const problem of problems) console.error(`- ${problem}`);
   process.exit(1);
 }
-console.log(`DB invariant OK${compareLiveUpstream ? ' against live upstream' : ''}: ${actual.fileCount} files, ${actual.aggregateSha256}`);
+console.log(`DB invariant OK${compareLiveUpstream ? ' against live upstream' : ''}: ${actual.fileCount} files, ${actual.aggregateSha256} (pinned applied-migration exceptions checked)`);

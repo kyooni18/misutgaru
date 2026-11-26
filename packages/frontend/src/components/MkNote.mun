@@ -420,7 +420,7 @@ struct Article: View {
       }
       Avatar(user: appear.user, size: m.avatar, link: !input.mock, preview: !input.mock, services: services, settings: settings)
         .padding({ trailing: m.avatarGap })
-        .style(settings.useStickyIcons ? { position: "sticky", top: `calc(${m.stickyTop}px + var(--MI-stickyTop, 0px))`, left: 0 } : {})
+        .style(settings.useStickyIcons ? { position: "sticky", top: `calc(${m.stickyTop}px + var(--MI-stickyTop, 0px))` } : {})
       VStack(alignment: .stretch, spacing: 0) {
         NoteHeader(note: appear, services: services, settings: settings, mock: input.mock)
         if input.showTicker {

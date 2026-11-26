@@ -51,6 +51,7 @@ export const preferState: Record<string, unknown> = {
 	nsfw: 'respect',
 
 	// なんかtestがうまいこと動かないのでここに書く
+	autoplayEmbededPlayerOfUrlPreview: true,
 	dataSaver: {
 		media: false,
 		avatar: false,

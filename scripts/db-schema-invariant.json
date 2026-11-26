@@ -1,5 +1,5 @@
 {
-  "version": "2026.10.1",
+  "version": "2026.11.1",
   "scope": {
     "migrations": "packages/backend/migration/**",
     "entityModels": "packages/backend/src/models/*.ts",
@@ -7,8 +7,8 @@
     "decoratedBackendSources": "packages/backend/src/**/*.ts containing TypeORM schema decorators",
     "entityRegistry": "packages/backend/src/postgres.ts#entities + DataSource entities/migrations options"
   },
-  "fileCount": 429,
-  "aggregateSha256": "e82262b1efef76e42d7497931fa1470e22dbca3aed8acda148dfaac8ac0ea5d6",
+  "fileCount": 432,
+  "aggregateSha256": "387d36f7d22546fe4d3fda195f6f3862e7ab2dfff0e272f2517f74b7cdbb0ee0",
   "runtime": {
     "entityRegistrySha256": "35ad6549c1ced4bd44e68153ce0cb0e8da0f6d3f796e0071cd599be962ede884",
     "dataSourceSchemaOptionsSha256": "a57e5c87358b2dead32f665b8d07e9f80cbb81636fd6feb6ed43b2a1ad5ef7c7"
@@ -338,7 +338,7 @@
     "packages/backend/migration/1745378064470-composite-note-index.js": "c807d440beceaf1e71347bb064a30e3243b5464995414ecfe40f0abb20140e35",
     "packages/backend/migration/1746330901644-visibleUserGeneratedContentsForNonLoggedInVisitors.js": "16e23243b81712a25ce5e71073239a42ec2454d0468bbe14157209a41e811a3f",
     "packages/backend/migration/1746422049376-singleUserMode.js": "560b7bce6eab082b2b9e9955c4def3a2eef8f8d0265874341f185889cf843a49",
-    "packages/backend/migration/1746949539915-migrateSomeConfigFileSettingsToMeta.js": "9c159a4c90771a4dee1ae5501c4afc9263058bfb69e14230860b7440d373e047",
+    "packages/backend/migration/1746949539915-migrateSomeConfigFileSettingsToMeta.js": "7690e6cfa636be3a7200194acf3dcaa5c4c81b34d2305b93de9e010cadc63b7f",
     "packages/backend/migration/1748310233000-addUrlPreviewAllowRedirect.js": "37bba73de0257e94e8791dae52673039cb567ae262dd91109772c8ebb27972af",
     "packages/backend/migration/1750729939704-FixAvatarUrl.js": "c404fa0e66f921f0b190828ca0afaacef7fd4e0ada688ff68458c35bf57c19ca",
     "packages/backend/migration/1752502434151-no-action-on-draft-relation.js": "a58cb5aea7faad79b10534251ce3719c216eaffd5fe27c87b747a3f9ee3fddab",
@@ -363,6 +363,9 @@
     "packages/backend/migration/1784899839024-HashtagTableDefaults.js": "52b53e35fabe8c0c9c38e649f706eadb26a70081175e1aa825791a9403658b02",
     "packages/backend/migration/1790477603333-UserProfilePasswordComment.js": "a88ef5b88ffb608ceec2a9615953fa5c9b24ea7280a9bb57e4592dbc948d5f7e",
     "packages/backend/migration/1791109435844-FollowApprovalByAccountAge.js": "0eece3ffe873dbcd117fff3eaf4c2a2bdab7402a95be4c710ca2639e26bd0992",
+    "packages/backend/migration/1794385801836-FixMetaMigratedConfigColumnDefaults.js": "a0ca0a8afe3798feb23bd768b3088a943e0b8d1458677aa8d303f43a5579c387",
+    "packages/backend/migration/1794917481157-following-request-id.js": "c0b5ba760cfd0c1e95a3eae7631b7d5cba7c0e684ac314c8718aebc2bbec737b",
+    "packages/backend/migration/js/migration-config.js": "5e74f098b8aa1a5d895a1c1c1cb01edb046995ba18f12dc5ee04ebfd259071fe",
     "packages/backend/src/models/AbuseReportNotificationRecipient.ts": "d92bf22a027cf12e6cccb4168e83a84c672713ba6822816dc4e13796872d9059",
     "packages/backend/src/models/AbuseUserReport.ts": "a083723b8cab4afd73cfe9037549b00a29d0c074eddb9fc06ad5898e0508d49c",
     "packages/backend/src/models/AccessToken.ts": "467f26599f3faeedf670163be022ed3280fa0b706515c0a21ccd5424cf0bc073",
@@ -393,7 +396,7 @@
     "packages/backend/src/models/Flash.ts": "924722f6dabc744e3ddb4ca41f73cb32a766622fe49265ba75850593249b5226",
     "packages/backend/src/models/FlashLike.ts": "3ce2d87b04c051b8120382de1b4ca5b61c953f528b53ac7a41f0b05168c6e95a",
     "packages/backend/src/models/FollowRequest.ts": "43d65ba39e9491831c767330cfcd777c2ae91bf874e48a51fef7fe8bd4a86328",
-    "packages/backend/src/models/Following.ts": "b53d0ebb5ab5e85a4cbf2384053dd8e053a77cea819893452df60dec321d9579",
+    "packages/backend/src/models/Following.ts": "92fcfced7860076f3eb593c315ce04986dccaeff909f9f0a96148d37959008b0",
     "packages/backend/src/models/GalleryLike.ts": "6cc54d0e41ddb01c9fb0b13f6d391f1c6608dc94bd0d53dca003101ec92c2560",
     "packages/backend/src/models/GalleryPost.ts": "7dd0d327e91d3f7d323ecac915ecdcc97a1777ba8b0e11107f6869ad8c809561",
     "packages/backend/src/models/Hashtag.ts": "105c082a8fbd374c6990388a57125ae1b973ff5d8366032954399b046842b658",
@@ -444,6 +447,6 @@
     "packages/backend/src/models/_.ts": "03554499d5eb569d3267040967d67959d1b1072abed11cd016094f6510032b26",
     "packages/backend/src/models/util/id.ts": "9700330b93195e8242fcc364c38bf98aa0c2a3995ac81ced8cefa5e5e4bc49d8"
   },
-  "generatedFrom": "vanilla Misskey 2026.10.1",
-  "note": "Generated from vanilla Misskey. Misutgaru must keep migrations, TypeORM entity models, schema-shaping model utilities, every TypeORM-decorated backend source, the entity registry, and the DataSource schema options identical."
+  "generatedFrom": "vanilla Misskey 2026.11.1",
+  "note": "Generated from vanilla Misskey. Schema-bearing sources and runtime configuration must match, except for explicitly pinned historical migration bytes already shipped by Misutgaru."
 }

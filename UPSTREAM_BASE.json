@@ -1,8 +1,8 @@
 {
 	"repository": "https://github.com/misskey-dev/misskey.git",
-	"ref": "2026.10.1",
-	"version": "2026.10.1",
-	"snapshotDate": "2026-10-24",
-	"commit": "4840fa6d576128ba916ba69169258ca177d40faf",
-	"note": "Official release tag verified with git ls-remote; integrated with explicit 2026.9.0 content merge base because original fork history was imported."
+	"ref": "2026.11.1",
+	"version": "2026.11.1",
+	"snapshotDate": "2026-11-26",
+	"commit": "f14aeee1bdb6a97e8f5d1ff3ecfb570cc5ad608c",
+	"note": "Official release tag merged using 2026.10.1 commit 4840fa6d576128ba916ba69169258ca177d40faf as merge base. The fork retains the previously applied 1746949539915 migration unchanged."
 }
