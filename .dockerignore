@@ -4,6 +4,8 @@
 .travis
 .vscode
 .config
+.yeet/
+**/.pi/
 Dockerfile
 build/
 built/
@@ -34,6 +36,8 @@ fluent-emojis/
 # Keep transient dependency trees and nested VCS metadata out of the build context.
 packages/modules/**/node_modules/
 packages/modules/**/.git/
+# A separate local checkout is not part of the Mün snapshot used by this build.
+packages/modules/Mun-trusted-html/
 
 .idea/
 packages/*/.vscode/
