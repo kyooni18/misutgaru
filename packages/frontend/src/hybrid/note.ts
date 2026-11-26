@@ -10,6 +10,7 @@ import { noteView } from '../components/MkNote.mun';
 import { defineMunIsland } from './mun-island.js';
 import type * as Misskey from 'misskey-js';
 import type * as mfm from 'mfm-js';
+import type { SnapshotSource } from './contracts.js';
 import type { NoteMediaServices } from '../utility/note-native-media.js';
 import type { NoteReactionServices } from '../utility/note-native-reactions.js';
 import type { NotePollServices } from '../utility/note-native-poll.js';
@@ -35,8 +36,6 @@ export interface NoteSettings {
 	readonly showSoftWordMutedWord: boolean;
 	readonly showCwMedia: boolean;
 	readonly mutingEmojis: readonly string[];
-	/** Set to false by the view while the note is offscreen so MFM loops rest. */
-	readonly mfmMotion?: boolean;
 }
 
 /** Reactive parts of the appear note that streaming updates replace. */
@@ -51,7 +50,6 @@ export interface NoteLive {
 export interface NoteInputs extends Record<string, unknown> {
 	readonly note: Misskey.entities.Note;
 	readonly appear: Misskey.entities.Note;
-	readonly live: NoteLive;
 	readonly isRenote: boolean;
 	readonly pinned: boolean;
 	readonly mock: boolean;
@@ -67,8 +65,6 @@ export interface NoteInputs extends Record<string, unknown> {
 	readonly isLong: boolean;
 	readonly showTicker: boolean;
 	readonly canRenote: boolean;
-	/** False while the note is far offscreen: decorative loops should rest. */
-	readonly animationActive: boolean;
 	readonly settings: NoteSettings;
 }
 
@@ -77,6 +73,14 @@ export interface NoteServices extends NoteMediaServices, NoteReactionServices, N
 	readonly i18n: { ts: Record<string, any>; tsx: Record<string, any> };
 	readonly localHost: string;
 	readonly me: { id: string; username: string } | null;
+	/**
+	 * False while the note is far offscreen, so decorative loops can rest. A
+	 * separate channel instead of an input: only the Views that animate read it,
+	 * so scrolling a note in or out of view does not re-render the whole note.
+	 */
+	readonly motion: SnapshotSource<boolean>;
+	/** Streamed reaction and poll counts, read only by the Views that show them. */
+	readonly live: SnapshotSource<NoteLive>;
 	/** Element refs the shell anchors menus, pickers and tooltips to. */
 	ref(name: 'root' | 'menuButton' | 'renoteButton' | 'renoteTime' | 'reactButton' | 'clipButton'): (el: HTMLElement | null) => void;
 	reply(): void;

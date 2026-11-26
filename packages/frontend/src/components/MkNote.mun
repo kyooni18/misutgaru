@@ -14,23 +14,10 @@ import { MediaList } from "./MkNote.media.mun"
 import { ReactionsViewer } from "./MkNote.reactions.mun"
 import { Poll } from "./MkNote.poll.mun"
 import { UrlPreview } from "./MkNote.preview.mun"
-
-// Offscreen notes get a settings variant that rests MFM loops; one cached
-// variant per settings object keeps struct inputs identical between renders.
-const restingSettings = new WeakMap()
-function settingsFor(settings, active) {
-  if (active) return settings
-  let resting = restingSettings.get(settings)
-  if (resting == null) {
-    resting = Object.freeze({ ...settings, mfmMotion: false })
-    restingSettings.set(settings, resting)
-  }
-  return resting
-}
+import { channelState } from "../hybrid/note-channels.js"
 
 export function noteView(input, services) {
-  const settings = settingsFor(input.settings, input.animationActive)
-  return Note(input: settings === input.settings ? input : { ...input, settings: settings }, services: services)
+  return Note(input: input, services: services)
 }
 
 /** Sizes the former @container rules chose, keyed by the note width. */
@@ -68,10 +55,14 @@ function slotted(template, name) {
   return { before: before ?? "", after: after ?? "" }
 }
 
+// The last width any note reported. Notes in a column share it, so a new note
+// usually starts at its real width instead of rendering twice from a guess.
+const lastWidth = { value: 600 }
+
 struct Note: View {
   let input
   let services
-  @State var width = 600
+  @State var width = lastWidth.value
   @State var hovering = false
   var body: some View {
     let m = metrics(width, input.settings.showActionsOnlyHover)
@@ -87,7 +78,7 @@ struct Note: View {
       .animation(motion(input.settings, "ease"), value: hovering)
       .onHover { h in hovering = h }
       .style({ position: "relative", overflow: "clip", contain: "content", ...(input.settings.skipRender ? { contentVisibility: "auto", containIntrinsicSize: "0 150px" } : {}) })
-      .withProps({ ref: services.widthRef(w => { if (w !== width) width = w }) })
+      .withProps({ ref: services.widthRef(w => { lastWidth.value = w; if (w !== width) width = w }) })
   }
 }
 
@@ -487,7 +478,7 @@ struct Article: View {
                   .padding({ top: 8 })
               }
               if appear.poll {
-                Poll(note: appear, choices: input.live.pollChoices, services: services, settings: settings)
+                LivePoll(note: appear, services: services, settings: settings)
                   .fontSize("80%")
               }
               if services.urlPreviewEnabled() {
@@ -518,7 +509,7 @@ struct Article: View {
         }
           .style({ containerType: "inline-size" })
         if appear.reactionAcceptance !== "likeOnly" {
-          ReactionsViewer(note: appear, live: input.live, services: services, settings: settings, mock: input.mock)
+          ReactionsViewer(note: appear, liveState: channelState(services.live), services: services, settings: settings, mock: input.mock)
             .padding({ top: 6 })
         }
         Footer(input: input, services: services, m: m, hovering: hovering)
@@ -543,7 +534,7 @@ struct Footer: View {
   let hovering: Bool
   var body: some View {
     let appear = input.appear
-    let live = input.live
+    let live = channelState(services.live).value
     let settings = input.settings
     let ts = services.i18n.ts
     let likeOnly = appear.reactionAcceptance === "likeOnly"
@@ -551,11 +542,11 @@ struct Footer: View {
     let gap = m.footerSpread ? 0 : m.footerGap
     HStack(alignment: .center, spacing: 0) {
       if !input.mock {
-        FooterButton(icon: "ti-message-2", label: ts.details, spacing: gap, onActivate: () => services.openThread(), rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-message-2", label: ts.details, spacing: gap, onActivate: services.openThread, rowHovering: hovering, compact: floating, settings: settings)
       }
-      FooterButton(icon: "ti-arrow-back-up", count: appear.repliesCount > 0 ? services.formatNumber(appear.repliesCount) : null, spacing: gap, onActivate: () => services.reply(), rowHovering: hovering, compact: floating, settings: settings)
+      FooterButton(icon: "ti-arrow-back-up", count: appear.repliesCount > 0 ? services.formatNumber(appear.repliesCount) : null, spacing: gap, onActivate: services.reply, rowHovering: hovering, compact: floating, settings: settings)
       if input.canRenote {
-        FooterButton(icon: "ti-repeat", count: appear.renoteCount > 0 ? services.formatNumber(appear.renoteCount) : null, spacing: gap, elementRef: services.ref("renoteButton"), onPress: () => services.renote(), rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-repeat", count: appear.renoteCount > 0 ? services.formatNumber(appear.renoteCount) : null, spacing: gap, elementRef: services.ref("renoteButton"), onPress: services.renote, rowHovering: hovering, compact: floating, settings: settings)
       } else {
         FooterButton(icon: "ti-ban", disabled: true, spacing: gap, rowHovering: hovering, compact: floating, settings: settings)
       }
@@ -563,11 +554,11 @@ struct Footer: View {
         icon: likeOnly && live.myReaction != null ? "ti-heart-filled" : live.myReaction != null ? "ti-minus" : likeOnly ? "ti-heart" : "ti-plus",
         count: (likeOnly || settings.showReactionsCount) && live.reactionCount > 0 ? services.formatNumber(live.reactionCount) : null,
         tint: likeOnly && live.myReaction != null ? theme.love : live.myReaction != null ? theme.accent : null,
-        spacing: gap, elementRef: services.ref("reactButton"), onActivate: () => services.toggleReact(), rowHovering: hovering, compact: floating, settings: settings)
+        spacing: gap, elementRef: services.ref("reactButton"), onActivate: services.toggleReact, rowHovering: hovering, compact: floating, settings: settings)
       if settings.showClipButton {
-        FooterButton(icon: "ti-paperclip", spacing: gap, elementRef: services.ref("clipButton"), onPress: () => services.clip(), rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-paperclip", spacing: gap, elementRef: services.ref("clipButton"), onPress: services.clip, rowHovering: hovering, compact: floating, settings: settings)
       }
-      FooterButton(icon: "ti-dots", spacing: 0, elementRef: services.ref("menuButton"), onPress: () => services.showMenu(), rowHovering: hovering, compact: floating, settings: settings)
+      FooterButton(icon: "ti-dots", spacing: 0, elementRef: services.ref("menuButton"), onPress: services.showMenu, rowHovering: hovering, compact: floating, settings: settings)
     }
       .frame({ maxWidth: m.footerSpread ? 360 : null })
       .style(floating
@@ -576,6 +567,16 @@ struct Footer: View {
       .opacity(floating && !hovering ? 0 : 1)
       .allowsHitTesting(!floating || hovering)
       .animation(motion(settings, "ease"), value: hovering)
+  }
+}
+
+/** The note's own poll, re-rendered by streamed vote counts alone. */
+struct LivePoll: View {
+  let note
+  let services
+  let settings
+  var body: some View {
+    Poll(note: note, choices: channelState(services.live).value.pollChoices, services: services, settings: settings)
   }
 }
 

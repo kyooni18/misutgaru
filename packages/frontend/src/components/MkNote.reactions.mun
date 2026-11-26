@@ -16,11 +16,13 @@ const sizes = {
 
 export struct ReactionsViewer: View {
   let note
-  let live
+  /** The note's live-counts State; read here so only this View re-renders. */
+  let liveState
   let services
   let settings
   let mock: Bool = false
   var body: some View {
+    let live = liveState.value
     let shown = services.reactionOrder(live.reactions, live.myReaction)
     let appear = settings.animation ? Animation.easeOut(duration: 0.2) : null
     HStack(spacing: 4) {

@@ -29,22 +29,23 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { inject, ref, shallowRef, useTemplateRef, provide, computed, toRaw } from 'vue';
-import type { Ref } from 'vue';
+import { inject, ref, shallowRef, useTemplateRef, provide, computed, toRaw, watch } from 'vue';
 import * as Misskey from 'misskey-js';
+import type { Ref } from 'vue';
+import type { Keymap } from '@/utility/hotkey.js';
+import type { NoteInputs, NoteLive, NoteServices } from '@/hybrid/note.js';
+import type { MkABehavior } from '@/components/global/MkA.vue';
 import { useNote } from '@/composables/use-note.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
 import { focusPrev, focusNext } from '@/utility/focus.js';
 import { DI } from '@/di.js';
-import type { Keymap } from '@/utility/hotkey.js';
 import * as os from '@/os.js';
 
 import MunIsland from '@/components/MunIsland.vue';
-import type { NoteInputs, NoteServices } from '@/hybrid/note.js';
+import { createSnapshotChannel } from '@/hybrid/contracts.js';
 import { createNoteServices, noteSettings } from '@/utility/note-native-services.js';
 import { useRouter } from '@/router.js';
-import type { MkABehavior } from '@/components/global/MkA.vue';
 import { useAnimationActivity } from '@/composables/use-animation-activity.js';
 
 const props = withDefaults(defineProps<{
@@ -80,6 +81,10 @@ const reactButton = shallowRef<HTMLElement | null>(null);
 const clipButton = shallowRef<HTMLElement | null>(null);
 let openGallery: (() => void) | null = null;
 const animationActive = useAnimationActivity(rootEl, { rootMargin: '320px 0px' });
+// Only the island's animated Views read this, so scrolling a note in or out of
+// view never replaces the snapshot or re-renders the rest of the note.
+const motion = createSnapshotChannel(animationActive.value);
+watch(animationActive, value => motion.publish(value), { flush: 'sync' });
 
 // コンポーサブルの呼び出し
 const {
@@ -130,6 +135,17 @@ const {
 // provide
 provide(DI.mfmEmojiReactCallback, reactViaMfmEmoji);
 
+// Spreading the live reaction maps tracks their keys.
+const liveSnapshot = computed<NoteLive>(() => Object.freeze({
+	reactions: { ...$appearNote.reactions },
+	reactionEmojis: { ...$appearNote.reactionEmojis },
+	myReaction: $appearNote.myReaction ?? null,
+	reactionCount: $appearNote.reactionCount,
+	pollChoices: toRaw($appearNote.pollChoices),
+}));
+const live = createSnapshotChannel(liveSnapshot.value);
+watch(liveSnapshot, value => live.publish(value), { flush: 'sync' });
+
 // MkNote固有
 const elementRefs = { root: null, menuButton, renoteButton, renoteTime, reactButton, clipButton } as const;
 const refCallbacks = new Map<string, (el: HTMLElement | null) => void>();
@@ -165,6 +181,8 @@ const services: NoteServices = createNoteServices({
 		unmute: () => { muted.value = false; },
 		updateReaction: emitUpdReaction,
 		registerGallery: open => { openGallery = open; },
+		motion,
+		live,
 	},
 });
 
@@ -174,18 +192,12 @@ function onIslandError(error: unknown) {
 
 const loadNote = () => import('@/hybrid/note.js').then(module => module.note);
 
-// A fresh plain snapshot whenever anything the view shows changes. Spreading
-// the live reaction maps tracks their keys; note entities are passed raw.
+// A fresh plain snapshot whenever anything the view shows changes. Note
+// entities are passed raw. Live reaction and poll counts travel on their own
+// channel so a streamed reaction re-renders only the reactions, footer and poll.
 const inputs = computed<NoteInputs>(() => Object.freeze({
 	note: toRaw(note),
 	appear: toRaw(appearNote),
-	live: Object.freeze({
-		reactions: { ...$appearNote.reactions },
-		reactionEmojis: { ...$appearNote.reactionEmojis },
-		myReaction: $appearNote.myReaction ?? null,
-		reactionCount: $appearNote.reactionCount,
-		pollChoices: toRaw($appearNote.pollChoices),
-	}),
 	isRenote,
 	pinned: props.pinned ?? false,
 	mock: props.mock,
@@ -201,7 +213,6 @@ const inputs = computed<NoteInputs>(() => Object.freeze({
 	isLong,
 	showTicker: !!showTicker,
 	canRenote,
-	animationActive: animationActive.value,
 	settings: noteSettings.value,
 }));
 

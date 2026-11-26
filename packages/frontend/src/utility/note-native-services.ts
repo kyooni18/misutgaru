@@ -197,7 +197,7 @@ function urlPreviewTooltip(el: HTMLElement, url: string) {
 
 export type NoteActionServices = Pick<NoteServices,
 	'ref' | 'reply' | 'renote' | 'toggleReact' | 'reactViaMfmEmoji' | 'showMenu' | 'clip' | 'showRenoteMenu' | 'openThread' |
-	'onPostClick' | 'onContextmenu' | 'setShowContent' | 'setCollapsed' | 'expandRenote' | 'unmute' | 'updateReaction' | 'registerGallery'>;
+	'onPostClick' | 'onContextmenu' | 'setShowContent' | 'setCollapsed' | 'expandRenote' | 'unmute' | 'updateReaction' | 'registerGallery' | 'motion' | 'live'>;
 
 export interface NoteServiceContext {
 	router: Router;

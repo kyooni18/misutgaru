@@ -7,6 +7,7 @@
 // time labels, emoji and MFM effects. Styling is expressed with Mün modifiers;
 // colors are the application's theme variables.
 import { now } from "../hybrid/note-clock.js"
+import { channelState } from "../hybrid/note-channels.js"
 
 export const theme = {
   fg: "var(--MI_THEME-fg)",
@@ -423,10 +424,10 @@ export struct MfmEffect: View {
   let speed = null
   let delay = 0
   let content
-  let settings
+  let services
   @State var revealed = false
   var body: some View {
-    let active = settings.mfmMotion !== false
+    let active = channelState(services.motion).value
     if kind === "blur" {
       Element("span", { onPointerenter: () => { revealed = true }, onPointerleave: () => { revealed = false } }, ...content)
         .blur(revealed ? 0 : 6)
