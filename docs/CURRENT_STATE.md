@@ -47,7 +47,7 @@ the legacy `__chart__test*` tables and indexes. A prior pass against a
 test-synchronized database does not establish fresh-migration parity; this
 drift needs investigation without editing already-applied migrations.
 
-The native note hover actions and federation with remote actors still merit
-manual browser/interoperability checks. A full validation run should be
-interpreted alongside its recorded results rather than assumed to pass in
-every environment.
+`pnpm verify:full` passed with disposable PostgreSQL, Redis and Meilisearch;
+the backend suite reported 982 passed and two skipped tests. The native note
+hover actions and federation with remote actors still merit manual
+browser/interoperability checks.
