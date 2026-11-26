@@ -300,7 +300,17 @@ export function createNoteServices(options: Omit<NoteServiceContext, 'attachment
 		urlPreviewEnabled: () => isEnabledUrlPreview.value,
 		widthRef: (() => {
 			let listener: (width: number) => void = () => {};
-			const callback = attachment(el => observeWidth(el, width => listener(width)));
+			// The measured element is the note's root; a note rendered inside
+			// another island has no host element and reports it as its root.
+			const root = actions.ref('root');
+			const callback = attachment(el => {
+				root(el);
+				const stop = observeWidth(el, width => listener(width));
+				return () => {
+					stop();
+					root(null);
+				};
+			});
 			return (onWidth: (width: number) => void) => {
 				listener = onWidth;
 				return callback;

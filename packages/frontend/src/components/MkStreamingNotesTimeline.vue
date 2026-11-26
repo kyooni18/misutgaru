@@ -13,50 +13,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<slot name="empty"><MkResult type="empty" :text="i18n.ts.noNotes"/></slot>
 	</div>
 
-	<div v-else ref="rootEl">
-		<div v-if="paginator.queuedAheadItemsCount.value > 0" :class="$style.new">
-			<div :class="$style.newBg1"></div>
-			<div :class="$style.newBg2"></div>
-			<button class="_button" :class="$style.newButton" @click="releaseQueue()"><i class="ti ti-circle-arrow-up"></i> {{ i18n.ts.newNote }}</button>
-		</div>
-		<component
-			:is="prefer.s.animation ? TransitionGroup : 'div'"
-			:class="$style.notes"
-			:enterActiveClass="$style.transition_x_enterActive"
-			:leaveActiveClass="$style.transition_x_leaveActive"
-			:enterFromClass="$style.transition_x_enterFrom"
-			:leaveToClass="$style.transition_x_leaveTo"
-			:moveClass="$style.transition_x_move"
-			tag="div"
-		>
-			<template v-for="(note, i) in paginator.items.value" :key="note.id">
-				<div v-if="i > 0 && isSeparatorNeeded(paginator.items.value[i -1].createdAt, note.createdAt)" :data-scroll-anchor="note.id">
-					<div :class="$style.date">
-						<span><i class="ti ti-chevron-up"></i> {{ getSeparatorInfo(paginator.items.value[i -1].createdAt, note.createdAt)?.prevText }}</span>
-						<span style="height: 1em; width: 1px; background: var(--MI_THEME-divider);"></span>
-						<span>{{ getSeparatorInfo(paginator.items.value[i -1].createdAt, note.createdAt)?.nextText }} <i class="ti ti-chevron-down"></i></span>
-					</div>
-					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
-				</div>
-				<div v-else-if="note._shouldInsertAd_" :data-scroll-anchor="note.id">
-					<MkNote :class="$style.note" :note="note" :withHardMute="true"/>
-					<div :class="$style.ad">
-						<MkAd :preferForms="['horizontal', 'horizontal-big']"/>
-					</div>
-				</div>
-				<MkNote v-else :class="$style.note" :note="note" :withHardMute="true" :data-scroll-anchor="note.id"/>
-			</template>
-		</component>
-		<button v-show="paginator.canFetchOlder.value" key="_more_" v-appear="prefer.s.enableInfiniteScroll ? paginator.fetchOlder : null" :disabled="paginator.fetchingOlder.value" class="_button" :class="$style.more" @click="paginator.fetchOlder">
-			<div v-if="!paginator.fetchingOlder.value">{{ i18n.ts.loadMore }}</div>
-			<MkLoading v-else :inline="true"/>
-		</button>
-	</div>
+	<template v-else>
+		<!-- Each note's state lives here; the island renders every note natively. -->
+		<MkNoteState v-for="note in paginator.items.value" :key="note.id" :note="note" :register="register"/>
+		<MunIsland ref="island" :class="$style.list" :load="loadTimeline" :inputs="inputs" :services="services" @error="onIslandError"/>
+	</template>
 </component>
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted, provide, useTemplateRef, TransitionGroup, onMounted, shallowRef, ref, markRaw } from 'vue';
+import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
@@ -71,11 +37,17 @@ import { $i } from '@/i.js';
 import { instance } from '@/instance.js';
 import { prefer } from '@/preferences.js';
 import { store } from '@/store.js';
-import MkNote from '@/components/MkNote.vue';
-import MkButton from '@/components/MkButton.vue';
+import MkNoteState from '@/components/MkNoteState.vue';
+import MunIsland from '@/components/MunIsland.vue';
+import type { NoteEntry, TimelineAd, TimelineInputs, TimelineRow, TimelineServices } from '@/hybrid/timeline.js';
+import { url as localUrl, host } from '@@/js/config.js';
+import { chooseAd } from '@/utility/choose-ad.js';
+import type { Ad } from '@/utility/choose-ad.js';
+import { useRouter } from '@/router.js';
+import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { DI } from '@/di.js';
-import { globalEvents, useGlobalEvent } from '@/events.js';
+import { useGlobalEvent } from '@/events.js';
 import { isSeparatorNeeded, getSeparatorInfo } from '@/utility/timeline-date-separate.js';
 import { Paginator } from '@/utility/paginator.js';
 
@@ -211,7 +183,8 @@ function onScrollContainerScroll() {
 	}
 }
 
-const rootEl = useTemplateRef('rootEl');
+const island = useTemplateRef<{ $el: HTMLElement }>('island');
+const rootEl = computed<HTMLElement | null>(() => island.value?.$el ?? null);
 watch(rootEl, (el) => {
 	if (el && scrollContainer == null) {
 		scrollContainer = getScrollContainer(el);
@@ -422,156 +395,182 @@ function reloadTimeline() {
 	});
 }
 
+// Native list. Note entries register from MkNoteState; the snapshot is rebuilt
+// when the page of notes, the queue or a registration changes.
+// A null entry is a note hidden by a hard mute or a plugin: like the former
+// empty MkNote, its row keeps the day separator and ad.
+const entries = shallowReactive(new Map<string, NoteEntry | null>());
+function register(id: string, entry: NoteEntry | null | undefined) {
+	if (entry === undefined) entries.delete(id);
+	else entries.set(id, entry);
+}
+
+const shouldHideAds = !prefer.s.forceShowAds && $i != null && $i.policies.canHideAds;
+const toTimelineAd = (ad: Ad | null): TimelineAd | null => ad && Object.freeze({
+	id: ad.id, url: ad.url, imageUrl: ad.imageUrl, place: ad.place, ratio: ad.ratio, self: ad.url.startsWith(localUrl),
+});
+// One ad per row for the row's lifetime, as each MkAd chose once.
+const rowAds = new Map<string, TimelineAd | null>();
+function adFor(id: string) {
+	if (shouldHideAds) return null;
+	if (!rowAds.has(id)) rowAds.set(id, toTimelineAd(chooseAd(['horizontal', 'horizontal-big'])));
+	return rowAds.get(id)!;
+}
+
+const rows = computed<readonly TimelineRow[]>(() => {
+	const items = paginator.items.value;
+	const result: TimelineRow[] = [];
+	for (let i = 0; i < items.length; i++) {
+		const note = items[i];
+		const entry = entries.get(note.id);
+		if (entry === undefined) continue;
+		const info = i > 0 && isSeparatorNeeded(items[i - 1].createdAt, note.createdAt) ? getSeparatorInfo(items[i - 1].createdAt, note.createdAt) : null;
+		result.push(Object.freeze({
+			id: note.id,
+			entry,
+			separator: info ? Object.freeze({ prev: info.prevText, next: info.nextText }) : null,
+			ad: note._shouldInsertAd_ ? adFor(note.id) : null,
+		}));
+	}
+	return Object.freeze(result);
+});
+
+// TransitionGroup's move class: rows that shift when notes enter or leave
+// glide to their new place. Positions are read before the island updates and
+// compared once its DOM has changed.
+const rowTops = new Map<string, number>();
+watch(rows, () => {
+	rowTops.clear();
+	const host = rootEl.value;
+	if (host == null || !prefer.s.animation) return;
+	for (const el of host.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
+		rowTops.set(el.dataset.scrollAnchor!, el.getBoundingClientRect().top);
+	}
+}, { flush: 'sync' });
+const moveObserver = new MutationObserver(() => {
+	if (rowTops.size === 0 || rootEl.value == null) return;
+	for (const el of rootEl.value.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
+		const before = rowTops.get(el.dataset.scrollAnchor!);
+		if (before == null) {
+			// Skip Note Rendering: keep an entering note painted while it slides in.
+			const note = el.querySelector<HTMLElement>('[data-timeline-note]');
+			if (note && prefer.s.skipNoteRender) {
+				const previous = note.style.contentVisibility;
+				note.style.contentVisibility = 'visible';
+				window.setTimeout(() => { note.style.contentVisibility = previous; }, 700);
+			}
+			continue;
+		}
+		const delta = before - el.getBoundingClientRect().top;
+		if (Math.abs(delta) < 0.5) continue;
+		el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+	}
+	rowTops.clear();
+});
+watch(rootEl, el => {
+	moveObserver.disconnect();
+	if (el) moveObserver.observe(el, { childList: true, subtree: true });
+}, { immediate: true });
+onUnmounted(() => moveObserver.disconnect());
+
+const inputs = computed<TimelineInputs>(() => Object.freeze({
+	rows: rows.value,
+	queued: paginator.queuedAheadItemsCount.value,
+	canFetchOlder: paginator.canFetchOlder.value,
+	fetchingOlder: paginator.fetchingOlder.value,
+	animation: prefer.s.animation,
+}));
+
+const router = useRouter();
+let loadMoreObserver: IntersectionObserver | null = null;
+const services: TimelineServices = {
+	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
+	host,
+	releaseQueue,
+	fetchOlder: () => { paginator.fetchOlder(); },
+	loadMoreRef: el => {
+		loadMoreObserver?.disconnect();
+		loadMoreObserver = null;
+		if (el == null || !prefer.s.enableInfiniteScroll) return;
+		loadMoreObserver = new IntersectionObserver(observed => {
+			if (observed.some(e => e.isIntersecting) && !paginator.fetchingOlder.value) paginator.fetchOlder();
+		});
+		loadMoreObserver.observe(el);
+	},
+	reduceAd: ad => {
+		if (!store.s.mutedAds.includes(ad.id)) {
+			store.push('mutedAds', ad.id);
+			os.success();
+		}
+		return toTimelineAd(chooseAd(['horizontal', 'horizontal-big']));
+	},
+	adLink: ad => ad.self ? {
+		href: ad.url,
+		onClick: (ev: MouseEvent) => {
+			if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+			ev.preventDefault();
+			router.pushByPath(ad.url.substring(localUrl.length), null);
+		},
+	} : { href: ad.url, rel: 'nofollow noopener', target: '_blank' },
+	ripple: ev => {
+		const target = ev.currentTarget as HTMLElement;
+		const layer = target.querySelector<HTMLElement>('[data-ripples]');
+		if (layer == null) return;
+		const rect = target.getBoundingClientRect();
+		const x = ev.clientX - rect.left;
+		const y = ev.clientY - rect.top;
+		const scale = Math.max(...[[0, 0], [target.clientWidth, 0], [0, target.clientHeight], [target.clientWidth, target.clientHeight]].map(([px, py]) => Math.hypot(px - x, py - y))) * 2;
+		const ripple = window.document.createElement('div');
+		Object.assign(ripple.style, {
+			position: 'absolute', width: '2px', height: '2px', borderRadius: '100%', background: 'rgba(0, 0, 0, 0.1)', opacity: '1', transform: 'scale(1)',
+			transition: 'transform var(--MI-motion-duration-layout, 240ms) var(--MI-easeOut), opacity var(--MI-motion-duration-layout, 240ms) var(--MI-easeOut)',
+			top: `${y - 1}px`, left: `${x - 1}px`,
+		});
+		layer.appendChild(ripple);
+		window.setTimeout(() => { ripple.style.transform = `scale(${scale / 2})`; }, 1);
+		window.setTimeout(() => { ripple.style.transition = 'all 1s ease'; ripple.style.opacity = '0'; }, 1000);
+		window.setTimeout(() => { ripple.remove(); }, 2000);
+	},
+};
+onUnmounted(() => loadMoreObserver?.disconnect());
+
+const loadTimeline = () => import('@/hybrid/timeline.js').then(module => module.timeline);
+
+function onIslandError(error: unknown) {
+	console.error('Native timeline failed', error);
+}
+
 defineExpose({
 	reloadTimeline,
 });
 </script>
 
 <style lang="scss" module>
-.transition_x_move {
-	transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1);
-}
+// The notes are Mün-rendered; only what inline styles cannot express remains:
+// the focused note's ring and pausing CSS animations of offscreen notes.
+.list :global([data-timeline-note]) {
+	&:focus-visible {
+		outline: none;
 
-.transition_x_enterActive {
-	transition: transform 0.7s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.7s cubic-bezier(0.23, 1, 0.32, 1);
-
-	&.note,
-	.note {
-		/* Skip Note Rendering有効時、TransitionGroupでnoteを追加するときに一瞬がくっとなる問題を抑制する */
-		content-visibility: visible !important;
-	}
-}
-
-.transition_x_leaveActive {
-	transition: height 0.2s cubic-bezier(0,.5,.5,1), opacity 0.2s cubic-bezier(0,.5,.5,1);
-}
-
-.transition_x_enterFrom {
-	opacity: 0;
-	transform: translateY(max(-64px, -100%));
-}
-
-@supports (interpolate-size: allow-keywords) {
-	.transition_x_leaveTo {
-		interpolate-size: allow-keywords; // heightのtransitionを動作させるために必要
-		height: 0;
-	}
-}
-
-.transition_x_leaveTo {
-	opacity: 0;
-}
-
-.notes {
-	container-type: inline-size;
-	background: var(--MI_THEME-panel);
-}
-
-.note:not(:empty) {
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
-}
-
-.new {
-	--gapFill: 0.5px; // 上位ヘッダーの高さにフォントの関係などで少数が含まれると、レンダリングエンジンによっては隙間が表示されてしまうため、隙間を隠すために少しずらす
-
-	position: sticky;
-	top: calc(var(--MI-stickyTop, 0px) - var(--gapFill));
-	z-index: 1000;
-	width: 100%;
-	box-sizing: border-box;
-	padding: calc(10px + var(--gapFill)) 0 10px 0;
-}
-
-/* 疑似progressive blur */
-.newBg1, .newBg2 {
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-}
-
-.newBg1 {
-	height: 100%;
-	-webkit-backdrop-filter: var(--MI-blur, blur(2px));
-	backdrop-filter: var(--MI-blur, blur(2px));
-	mask-image: linear-gradient( /* 疑似Easing Linear Gradients */
-		to top,
-		rgb(0 0 0 / 0%) 0%,
-		rgb(0 0 0 / 4.9%) 7.75%,
-		rgb(0 0 0 / 10.4%) 11.25%,
-		rgb(0 0 0 / 45%) 23.55%,
-		rgb(0 0 0 / 55%) 26.45%,
-		rgb(0 0 0 / 89.6%) 38.75%,
-		rgb(0 0 0 / 95.1%) 42.25%,
-		rgb(0 0 0 / 100%) 50%
-	);
-}
-
-.newBg2 {
-	height: 75%;
-	-webkit-backdrop-filter: var(--MI-blur, blur(4px));
-	backdrop-filter: var(--MI-blur, blur(4px));
-	mask-image: linear-gradient( /* 疑似Easing Linear Gradients */
-		to top,
-		rgb(0 0 0 / 0%) 0%,
-		rgb(0 0 0 / 4.9%) 15.5%,
-		rgb(0 0 0 / 10.4%) 22.5%,
-		rgb(0 0 0 / 45%) 47.1%,
-		rgb(0 0 0 / 55%) 52.9%,
-		rgb(0 0 0 / 89.6%) 77.5%,
-		rgb(0 0 0 / 95.1%) 91.9%,
-		rgb(0 0 0 / 100%) 100%
-	);
-}
-
-.newButton {
-	position: relative;
-	display: block;
-	padding: 6px 12px;
-	border-radius: 999px;
-	width: max-content;
-	margin: auto;
-	background: var(--MI_THEME-accent);
-	color: var(--MI_THEME-fgOnAccent);
-	font-size: 90%;
-
-	&:hover {
-		background: hsl(from var(--MI_THEME-accent) h s calc(l + 5));
+		&::after {
+			content: "";
+			pointer-events: none;
+			display: block;
+			position: absolute;
+			z-index: 10;
+			inset: 0;
+			margin: auto;
+			width: calc(100% - 8px);
+			height: calc(100% - 8px);
+			border: dashed 2px var(--MI_THEME-focus);
+			border-radius: var(--MI-radius);
+			box-sizing: border-box;
+		}
 	}
 
-	&:active {
-		background: hsl(from var(--MI_THEME-accent) h s calc(l - 5));
+	&[data-paused],
+	&[data-paused] * {
+		animation-play-state: paused !important;
 	}
-}
-
-.date {
-	display: flex;
-	font-size: 85%;
-	align-items: center;
-	justify-content: center;
-	gap: 1em;
-	padding: 8px 8px;
-	margin: 0 auto;
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
-}
-
-.ad {
-	padding: 8px;
-	background-size: auto auto;
-	background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, var(--MI_THEME-bg) 8px, var(--MI_THEME-bg) 14px);
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
-
-	&:empty {
-		display: none;
-	}
-}
-
-.more {
-	display: block;
-	width: 100%;
-	box-sizing: border-box;
-	padding: 16px;
-	background: var(--MI_THEME-panel);
 }
 </style>

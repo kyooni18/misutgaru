@@ -155,6 +155,27 @@ Live authenticated end-to-end posting/search/notification flows are outside this
 checkpoint. Pre-existing backend translation work is preserved byte-for-byte;
 this frontend integration makes no backend source or API changes.
 
+## Native notes timeline
+
+`MkStreamingNotesTimeline.vue` keeps the paginator, polling, streaming, queue
+and pull-to-refresh, and renders its list as one island (`hybrid/timeline.ts`,
+`MkTimeline.mun`): the new-notes button, notes, day separators, ads and
+load-more. The look and motion match the former template and CSS module value
+for value: rows enter over 0.7s and leave by collapsing over 0.2s with the
+former cubic-Bézier curves (Mün `Animation.timingCurve` and per-side
+`Transition.asymmetric` animations), and a host-side FLIP pass replaces
+TransitionGroup's move class for rows that shift. Each note's state stays in Vue
+through the renderless `MkNoteState.vue`, which runs the same `useNoteIsland`
+composable as `MkNote.vue` and registers its snapshot channel and services
+(null for hard-muted notes, whose separator and ad remain). Notes inside the
+timeline report their root through `widthRef`; it takes focus, shortcuts and the
+offscreen animation pause in place of an island host. The only remaining CSS is
+the note focus ring and that pause. Ads are chosen once per row
+(`utility/choose-ad.ts`, shared with `MkAd.vue`).
+
+Ref attachments memoized per key (`userPreview`, `tooltip`, `urlPreview`) serve
+several elements; the avatar and the name link share one user preview.
+
 ## Additional native sections
 
 Header action buttons now use `MkPageHeader.actions.mun` through a lazy native
