@@ -135,16 +135,33 @@ function observeWidth(el: HTMLElement, onWidth: (width: number) => void) {
 	};
 }
 
-/** A ref callback that attaches a behavior to the element and detaches it on change. */
+/**
+ * A ref callback that attaches a behavior to every element it is given. One
+ * memoized callback can serve several elements (a note's avatar and its name
+ * link share a user preview), and a null call does not say which element left,
+ * so elements are detached once they are no longer in the document.
+ */
 function attachment(attach: (el: HTMLElement) => () => void) {
-	let current: HTMLElement | null = null;
-	let detach: (() => void) | null = null;
+	const attached = new Map<HTMLElement, () => void>();
+	let sweeping = false;
+	const sweep = () => {
+		sweeping = false;
+		for (const [el, detach] of attached) {
+			if (!el.isConnected) {
+				attached.delete(el);
+				detach();
+			}
+		}
+	};
 	return (el: HTMLElement | null) => {
-		if (el === current) return;
-		detach?.();
-		detach = null;
-		current = el;
-		if (el) detach = attach(el);
+		if (el == null) {
+			if (!sweeping) {
+				sweeping = true;
+				window.setTimeout(sweep, 0);
+			}
+			return;
+		}
+		if (!attached.has(el)) attached.set(el, attach(el));
 	};
 }
 
