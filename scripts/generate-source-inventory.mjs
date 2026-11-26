@@ -32,6 +32,9 @@ async function walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     if (entry.isDirectory() && ignoredDirectories.has(entry.name)) continue;
     const full = path.join(dir, entry.name);
+    // A separately checked-out nested repository is not part of this tree.
+    // The ignored Mün build snapshot has no .git and remains inventoried.
+    if (entry.isDirectory() && await exists(path.join(full, '.git'))) continue;
     if (entry.isDirectory()) result.push(...await walk(full));
     else if (sourceExtensions.has(path.extname(entry.name))) result.push(full);
   }
