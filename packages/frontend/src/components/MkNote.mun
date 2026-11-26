@@ -295,7 +295,10 @@ struct NoteHeader: View {
           .cornerRadius(3)
           .style({ flexShrink: 0, alignSelf: "center", marginRight: "0.5em" })
       }
-      Text(`@${services.acct(note.user)}`)
+      // MkAcct: a remote host is dimmed after the username.
+      Element("span", {},
+        `@${note.user.username}`,
+        note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`).opacity(0.5) : null)
         .padding({ trailing: 8 })
         .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
