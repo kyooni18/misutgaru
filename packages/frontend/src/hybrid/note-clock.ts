@@ -11,9 +11,11 @@ export const TIME_UPDATE_INTERVAL = 10000;
 export const now = State(Date.now());
 
 let timer: number | null = null;
+
 function tick() { now.value = Date.now(); }
+
 function sync() {
-	if (document.visibilityState === 'visible') {
+	if (window.document.visibilityState === 'visible') {
 		tick();
 		timer ??= window.setInterval(tick, TIME_UPDATE_INTERVAL);
 	} else if (timer != null) {
@@ -21,7 +23,8 @@ function sync() {
 		timer = null;
 	}
 }
-if (typeof document !== 'undefined') {
-	document.addEventListener('visibilitychange', sync);
+
+if (typeof window !== 'undefined') {
+	window.document.addEventListener('visibilitychange', sync);
 	sync();
 }

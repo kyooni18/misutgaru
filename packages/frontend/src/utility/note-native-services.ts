@@ -66,6 +66,53 @@ export const noteSettings = computed<NoteSettings>(() => Object.freeze({
 	mutingEmojis: Object.freeze([...prefer.s.mutingEmojis]),
 }));
 
+// The build's locale inliner rewrites only literal i18n.ts/tsx reads, so the
+// strings the native note shows are listed here instead of handing it i18n.
+// Keep this table in step with the keys the MkNote*.mun files read.
+const noteStrings: NoteServices['i18n'] = {
+	ts: {
+		_ago: { invalid: i18n.ts._ago.invalid },
+		_cw: { hide: i18n.ts._cw.hide, show: i18n.ts._cw.show },
+		_poll: { closed: i18n.ts._poll.closed, showResult: i18n.ts._poll.showResult, vote: i18n.ts._poll.vote, voted: i18n.ts._poll.voted },
+		_visibility: i18n.ts._visibility,
+		audio: i18n.ts.audio,
+		clickToShow: i18n.ts.clickToShow,
+		close: i18n.ts.close,
+		deletedNote: i18n.ts.deletedNote,
+		details: i18n.ts.details,
+		disablePlayer: i18n.ts.disablePlayer,
+		enablePlayer: i18n.ts.enablePlayer,
+		expandTweet: i18n.ts.expandTweet,
+		failedToPreviewUrl: i18n.ts.failedToPreviewUrl,
+		hide: i18n.ts.hide,
+		image: i18n.ts.image,
+		loading: i18n.ts.loading,
+		menu: i18n.ts.menu,
+		more: i18n.ts.more,
+		openInWindow: i18n.ts.openInWindow,
+		pinnedNote: i18n.ts.pinnedNote,
+		poll: i18n.ts.poll,
+		private: i18n.ts.private,
+		quote: i18n.ts.quote,
+		searchByGoogle: i18n.ts.searchByGoogle,
+		sensitive: i18n.ts.sensitive,
+		showLess: i18n.ts.showLess,
+		showMore: i18n.ts.showMore,
+		translate: i18n.ts.translate,
+		video: i18n.ts.video,
+	},
+	tsx: {
+		_cw: { chars: i18n.tsx._cw.chars, files: i18n.tsx._cw.files },
+		_poll: { totalVotes: i18n.tsx._poll.totalVotes, votesCount: i18n.tsx._poll.votesCount },
+		renotedBy: i18n.tsx.renotedBy,
+		translatedFrom: i18n.tsx.translatedFrom,
+		userSaysSomething: i18n.tsx.userSaysSomething,
+		userSaysSomethingAbout: i18n.tsx.userSaysSomethingAbout,
+		userSaysSomethingSensitive: i18n.tsx.userSaysSomethingSensitive,
+		withNFiles: i18n.tsx.withNFiles,
+	},
+};
+
 const relativeTimeLocale = {
 	ago: i18n.tsx._ago,
 	timeIn: i18n.tsx._timeIn,
@@ -75,6 +122,7 @@ const relativeTimeLocale = {
 // One observer measures every native note.
 const widthListeners = new WeakMap<Element, (width: number) => void>();
 let widthObserver: ResizeObserver | null = null;
+
 function observeWidth(el: HTMLElement, onWidth: (width: number) => void) {
 	widthObserver ??= new ResizeObserver(entries => {
 		for (const entry of entries) widthListeners.get(entry.target)?.(Math.round(entry.contentBoxSize[0]?.inlineSize ?? entry.contentRect.width));
@@ -217,7 +265,7 @@ export function createNoteServices(options: Omit<NoteServiceContext, 'attachment
 		...createNoteReactionServices(context),
 		...createNotePollServices(context),
 		...createNotePreviewServices(context),
-		i18n,
+		i18n: noteStrings,
 		localHost,
 		me: $i ? { id: $i.id, username: $i.username } : null,
 		link: to => links(to, () => ({

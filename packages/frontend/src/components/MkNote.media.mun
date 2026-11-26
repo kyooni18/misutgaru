@@ -3,13 +3,327 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+// Native media list for the note view (MkMediaList.vue and its image, video,
+// audio and banner components). Visibility lives in the list so the gallery
+// knows which files were revealed; preferences, menus and the lightbox come
+// from the note's media services.
+import { theme, motion, Icon } from "./MkNote.parts.mun"
+
+const withEntry = (object, key, value) => Object.assign({}, object, { [key]: value })
+
+const kindOf = file => file.type.startsWith("image") ? "image" : file.type.startsWith("video") ? "video" : "audio"
+
+/**
+ * The grid template for `count` previewable files, as in MkMediaList.vue.
+ * Aspect-ratio boxes get `minHeight: 0` so tall images cannot stretch them.
+ */
+function gridStyle(count, wide, appearance, files) {
+  if (wide) return { display: "grid", gap: "8px", gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }
+  if (count === 1) {
+    const ratio = { "16_9": 16 / 9, "1_1": 1, "2_3": 2 / 3 }[appearance]
+    if (ratio == null) return { display: "grid", gap: "8px", gridTemplateRows: "minmax(0, 1fr)", minHeight: "64px", maxHeight: "clamp(64px, 50cqh, min(360px, 50vh))" }
+    const size = files.length === 1 ? files[0].properties : {}
+    const actual = size.width && size.height ? Math.max(ratio, size.width / size.height) : ratio
+    return { display: "grid", gap: "8px", gridTemplateRows: "minmax(0, 1fr)", minHeight: 0, aspectRatio: `${actual} / 1` }
+  }
+  if (count === 2) return { display: "grid", gap: "8px", minHeight: 0, aspectRatio: "16 / 9", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)" }
+  if (count === 3) return { display: "grid", gap: "8px", minHeight: 0, aspectRatio: "16 / 9", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 0.5fr)", gridTemplateRows: "minmax(0, 1fr) minmax(0, 1fr)" }
+  if (count === 4) return { display: "grid", gap: "8px", minHeight: 0, aspectRatio: "16 / 9", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr) minmax(0, 1fr)" }
+  return { display: "grid", gap: "8px", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }
+}
+
+/** Placement of one tile inside that grid. */
+function cellStyle(count, index, wide) {
+  if (wide) return { minHeight: 0, aspectRatio: "1 / 1" }
+  if (count === 3 && index === 0) return { gridRow: "1 / 3" }
+  if (count === 3 && index === 2) return { gridColumn: "2 / 3", gridRow: "2 / 3" }
+  if (count > 4) return { minHeight: 0, aspectRatio: "16 / 9" }
+  return {}
+}
+
+/** A small label over an image: GIF, ALT or the sensitive mark. */
+struct Indicator: View {
+  let content
+  let tint = null
+  let title = null
+  var body: some View {
+    Element("span", { title: title ?? undefined }) { content }
+      .bold()
+      .fontSize("0.8em")
+      .padding({ top: 2, bottom: 2, leading: 5, trailing: 5 })
+      .background("black")
+      .foregroundStyle(tint ?? `hsl(from ${theme.accent} h s calc(l + 10))`)
+      .cornerRadius(6)
+  }
+}
+
+/** The translucent hide and menu buttons in a tile's right corners. */
+struct CornerButton: View {
+  let icon
+  let label
+  let top: Bool
+  let action
+  var body: some View {
+    Element("button", {
+      type: "button",
+      className: "_button",
+      "aria-label": label,
+      onClick: event => { event.stopPropagation(); action(event) },
+      onContextmenu: event => event.stopPropagation(),
+    }) { Icon(name: icon) }
+      .fontSize("0.8em")
+      .foregroundStyle("#fff")
+      .background("rgba(0, 0, 0, 0.3)")
+      .style({ width: "28px", height: "28px", borderRadius: top ? "0 8px 0 8px" : "8px 0 8px 0", backdropFilter: "var(--MI-blur, blur(15px))", WebkitBackdropFilter: "var(--MI-blur, blur(15px))" })
+  }
+}
+
+/** The accent play button over videos and audio. */
+struct PlayIcon: View {
+  let hovering: Bool
+  var body: some View {
+    Icon(name: "ti-player-play")
+      .fontSize("120%")
+      .frame(width: 50, height: 50)
+      .foregroundStyle("var(--MI_THEME-fgOnAccent)")
+      .background(theme.accent)
+      .cornerRadius(25)
+      .scaleEffect(hovering ? 1.2 : 1)
+      .allowsHitTesting(false)
+  }
+}
+
+/** One previewable file: an image, a video or an audio file. */
+struct MediaTile: View {
+  let file
+  let cell
+  let hidden: Bool
+  let prefs
+  let onOpen
+  let onReveal
+  let onSetHidden
+  let services
+  let settings
+  @State var hovering = false
+  var body: some View {
+    let ts = services.i18n.ts
+    let kind = kindOf(file)
+    let isGif = ["image/gif", "image/apng"].includes(file.type)
+    let placeholder = prefs.placeholders ? services.blurhashUrl(file.blurhash) : null
+    let showImage = kind === "image" && !(hidden && prefs.dataSaver) && !(hidden && placeholder == null)
+    let description = file.comment || file.name
+    let size = file.size ? services.formatBytes(file.size) : null
+    let label = file.isSensitive
+      ? `${ts.sensitive}${prefs.dataSaver ? ` (${ts[kind]}${size ? " " + size : ""})` : ""}`
+      : prefs.dataSaver && size ? size : ts[kind]
+    let kindIcon = kind === "image" ? "ti-photo" : kind === "video" ? "ti-movie" : "ti-music"
+    let surface = hidden ? kind === "image" ? services.blurhashColor(file.blurhash) : "#000" : kind === "video" ? "#000" : kind === "audio" ? theme.panel : "var(--MI_THEME-bg)"
+
+    Group {
+      if showImage {
+        Image(services.mediaImageUrl(file), { alt: description })
+          .resizable()
+          .scaledToFit()
+          .withProps({ title: description, "data-marker": file.id, decoding: "async", draggable: false })
+      } else if kind === "video" && !hidden && file.thumbnailUrl {
+        Image(file.thumbnailUrl, { alt: file.comment ?? "" })
+          .resizable()
+          .scaledToFit()
+          .withProps({ decoding: "async", draggable: false })
+      } else if kind === "video" && !hidden {
+        Element("video", { preload: "metadata", src: file.url, muted: true, playsInline: true, "aria-label": file.comment ?? undefined })
+          .style({ display: "block", width: "100%", height: "100%", objectFit: "contain" })
+      } else {
+        Element("div", {})
+      }
+    }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(surface)
+      .withProps({
+        title: kind === "image" ? description : undefined,
+        onClick: event => { event.stopPropagation(); if (hidden) onReveal(); else onOpen() },
+        onContextmenu: event => services.fileMenu(event, file, onSetHidden, true),
+      })
+      // The blurred placeholder fades out as the file is revealed.
+      .overlay {
+        if placeholder != null && kind === "image" {
+          Image(placeholder, { alt: "" })
+            .resizable()
+            .scaledToFill()
+            .brightness(-0.3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(hidden ? 1 : 0)
+            .allowsHitTesting(false)
+        }
+      }
+      .overlay {
+        if hidden {
+          VStack(spacing: 0) {
+            HStack(spacing: 4) {
+              Icon(name: file.isSensitive ? "ti-eye-exclamation" : kindIcon)
+              Text(label)
+            }
+              .bold()
+              .fixedSize()
+            Text(ts.clickToShow)
+          }
+            .fontSize("0.8em")
+            .foregroundStyle("#fff")
+            .multilineTextAlignment(.center)
+            .padding({ top: 12, bottom: 12 })
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+      }
+      .overlay {
+        if !hidden && kind !== "image" {
+          PlayIcon(hovering: hovering)
+        }
+      }
+      .overlay(alignment: .bottomLeading) {
+        if !hidden && kind === "audio" {
+          HStack(spacing: 4) {
+            Icon(name: "ti-music")
+            Text(ts.audio)
+          }
+            .fontSize("0.85em")
+            .padding(12)
+            .allowsHitTesting(false)
+        }
+      }
+      .overlay(alignment: .topLeading) {
+        if !hidden && kind === "image" && (isGif || file.comment || file.isSensitive) {
+          HStack(spacing: 6) {
+            if isGif {
+              Indicator(content: "GIF")
+            }
+            if file.comment {
+              Indicator(content: "ALT")
+            }
+            if file.isSensitive {
+              Indicator(content: Icon(name: "ti-eye-exclamation"), tint: theme.warn, title: ts.sensitive)
+            }
+          }
+            .opacity(0.5)
+            .padding(10)
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+      }
+      .overlay(alignment: .topTrailing) {
+        if !hidden {
+          CornerButton(icon: "ti-eye-off", label: ts.hide, top: true, action: () => onSetHidden(true))
+            .transition(.opacity)
+        }
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if !hidden {
+          CornerButton(icon: "ti-dots", label: ts.menu, top: false, action: event => services.fileMenu(event, file, onSetHidden, false))
+            .transition(.opacity)
+        }
+      }
+      .overlay {
+        if file.isSensitive && prefs.highlightSensitive {
+          Element("div", {})
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .border(theme.warn, 4)
+            .cornerRadius(8)
+            .allowsHitTesting(false)
+        }
+      }
+      .cornerRadius(8)
+      .clipped()
+      .onHover { h in hovering = h }
+      .animation(motion(settings, "ease"), value: [hidden, hovering])
+      .style({ ...cell, cursor: hidden ? "pointer" : "zoom-in" })
+  }
+}
+
+/** A file the browser cannot preview: a download link, or a sensitive bar. */
+struct Banner: View {
+  let file
+  let hidden: Bool
+  let onReveal
+  let services
+  var body: some View {
+    let ts = services.i18n.ts
+    if hidden {
+      Element("div", { onClick: event => { event.stopPropagation(); onReveal() } }) {
+        HStack(spacing: 6) {
+          Icon(name: "ti-alert-triangle").fontSize("1.6em")
+          Text(ts.sensitive).bold()
+          Text(ts.clickToShow)
+        }
+      }
+        .fontSize(12)
+        .padding({ top: 8, bottom: 8, leading: 12, trailing: 12 })
+        .background("#111")
+        .foregroundStyle("#fff")
+        .cornerRadius(4)
+        .lineLimit(1)
+        .style({ cursor: "pointer" })
+        .padding({ top: 4 })
+    } else {
+      Element("a", { href: file.url, title: file.name, download: file.name, onClick: event => event.stopPropagation() }) {
+        HStack(spacing: 6) {
+          Icon(name: "ti-download").fontSize("1.6em")
+          Text(file.name).bold().lineLimit(1)
+        }
+      }
+        .fontSize(12)
+        .padding({ top: 8, bottom: 8, leading: 12, trailing: 12 })
+        .cornerRadius(4)
+        .padding({ top: 4 })
+    }
+  }
+}
+
 export struct MediaList: View {
   let files
   let user
   let forceShow
   let services
   let settings
+  @State var width = 0
+  @State var overrides = {}
   var body: some View {
-    Element("div", {})
+    let all = files ?? []
+    let prefs = services.mediaPrefs()
+    let split = services.splitMedia(all)
+    let count = split.previewable.length
+    let key = all.map(file => file.id).join(",")
+    let isHidden = file => overrides[file.id] ?? services.hideByDefault(file, forceShow === true)
+    let setHidden = (file, value) => { overrides = withEntry(overrides, file.id, value) }
+    let reveal = file => { services.canReveal(file).then(ok => { if (ok) setHidden(file, false) }) }
+    let request = { key: key, files: split.previewable, user: user ?? null, revealedIds: split.previewable.filter(file => !isHidden(file)).map(file => file.id) }
+    let _ = services.updateGallery(request)
+    let wide = prefs.gridInWideArea && width >= 500
+    let tiles = split.previewable.map((file, index) => ({ file: file, index: index }))
+
+    VStack(alignment: .stretch, spacing: 0) {
+      ForEach(split.banners, { id: file => file.id }) { file in
+        Banner(file: file, hidden: isHidden(file), onReveal: () => reveal(file), services: services)
+      }
+      if count > 0 {
+        Element("div", { ref: services.mediaRef(key, w => { if (w !== width) width = w }) }) {
+          ForEach(tiles, { id: tile => tile.file.id }) { tile in
+            MediaTile(
+              file: tile.file,
+              cell: cellStyle(count, tile.index, wide),
+              hidden: isHidden(tile.file),
+              prefs: prefs,
+              onOpen: () => services.mediaClick(request, tile.file.id),
+              onReveal: () => reveal(tile.file),
+              onSetHidden: value => setHidden(tile.file, value),
+              services: services,
+              settings: settings
+            )
+          }
+        }
+          .style(gridStyle(count, wide, prefs.oneImageAppearance, all))
+      }
+    }
+      .onAppear { services.claimGallery(key) }
+      .onDisappear { services.releaseGallery(key) }
   }
 }

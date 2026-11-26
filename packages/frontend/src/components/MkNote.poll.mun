@@ -3,12 +3,103 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+// Native port of MkPoll. Votes go through note-native-poll.ts; the result
+// bars grow with a Mün animation.
+import { now } from "../hybrid/note-clock.js"
+import { theme, Icon } from "./MkNote.parts.mun"
+import { mfmView } from "./MkNote.mfm.mun"
+
+const accentedBg = "var(--MI_THEME-accentedBg)"
+
 export struct Poll: View {
   let note
   let choices
   let services
   let settings
+  @State var showing = false
+  @State var mountedAt = Date.now()
   var body: some View {
-    Element("div", {})
+    let poll = note.poll
+    let tsx = services.i18n.tsx._poll
+    let ts = services.i18n.ts._poll
+    let total = choices.reduce((sum, choice) => sum + choice.votes, 0)
+    let expiresAt = poll.expiresAt ? new Date(poll.expiresAt).getTime() : null
+    let remaining = expiresAt == null ? -1 : Math.floor(Math.max(expiresAt - Math.max(now.value, mountedAt), 0) / 1000)
+    let closed = expiresAt != null && remaining <= 0
+    let isVoted = !poll.multiple && choices.some(c => c.isVoted)
+    let showResult = showing || isVoted || closed
+    let done = closed || isVoted
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(choices.map((choice, i) => ({ choice: choice, i: i })), { id: x => x.i }) { x in
+        PollChoice(
+          note: note,
+          choice: x.choice,
+          ratio: showResult && total > 0 ? x.choice.votes / total : 0,
+          showResult: showResult,
+          votable: !done,
+          vote: () => { services.pollVote(note.id, x.i, x.choice.text).then(sent => { if (sent && !showing) showing = !poll.multiple }) },
+          services: services,
+          settings: settings
+        )
+      }
+      Element("p", {}) {
+        Text(tsx.totalVotes({ n: total }))
+        Text(" · ")
+        if !done {
+          Element("a", { onClick: event => { event.stopPropagation(); showing = !showing } }) {
+            Text(showing ? ts.vote : ts.showResult)
+          }
+            .style({ cursor: "pointer" })
+        }
+        if isVoted {
+          Text(ts.voted)
+        } else if closed {
+          Text(ts.closed)
+        }
+        if remaining > 0 {
+          Text(` · ${services.pollRemaining(remaining)}`)
+        }
+      }
+        .foregroundStyle(theme.fg)
+        .style({ margin: "1em 0" })
+    }
+  }
+}
+
+struct PollChoice: View {
+  let note
+  let choice
+  let ratio = 0
+  let showResult: Bool = false
+  let votable: Bool = true
+  let vote
+  let services
+  let settings
+  var body: some View {
+    Element("div", { onClick: event => { event.stopPropagation(); if (votable) vote() } }) {
+      Element("div", {})
+        .background("linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB))")
+        .scaleEffect({ x: ratio, y: 1 }, anchor: .leading)
+        .animation(settings.animation ? Animation.easeInOut(duration: 1) : null, value: ratio)
+        .style({ position: "absolute", inset: 0 })
+      Element("span", {}) {
+        if choice.isVoted {
+          Icon(name: "ti-check").foregroundStyle(theme.accent).padding({ trailing: 4 })
+        }
+        mfmView({ text: choice.text, plain: true, author: note.user, emojiUrls: note.emojis, services: services, settings: settings })
+        if showResult {
+          Text(`(${services.i18n.tsx._poll.votesCount({ n: choice.votes })})`).opacity(0.7).padding({ leading: 4 })
+        }
+      }
+        .padding({ top: 3, bottom: 3, leading: 5, trailing: 5 })
+        .background(theme.panel)
+        .cornerRadius(3)
+        .style({ position: "relative", display: "inline-block" })
+    }
+      .padding(4)
+      .background(accentedBg)
+      .cornerRadius(4)
+      .clipped()
+      .style({ position: "relative", margin: "4px 0", cursor: votable ? "pointer" : "default", alignSelf: "stretch" })
   }
 }

@@ -3,12 +3,141 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+// Native port of MkReactionsViewer and its reaction buttons. Ordering, toggle,
+// menus and the "who reacted" tooltip live in note-native-reactions.ts.
+import { theme, motion, UnicodeEmoji } from "./MkNote.parts.mun"
+
+const accentedBg = "var(--MI_THEME-accentedBg)"
+const sizes = {
+  small: { height: 32, font: "1em", radius: 4, count: "0.9em" },
+  medium: { height: 42, font: "1.5em", radius: 6, count: "0.7em" },
+  large: { height: 52, font: "2em", radius: 8, count: "0.6em" },
+}
+
 export struct ReactionsViewer: View {
   let note
   let live
   let services
   let settings
+  let mock: Bool = false
   var body: some View {
-    Element("div", {})
+    let shown = services.reactionOrder(live.reactions, live.myReaction)
+    let appear = settings.animation ? Animation.easeOut(duration: 0.2) : null
+    HStack(spacing: 4) {
+      ForEach(shown.keys, { id: key => key }) { key in
+        ReactionButton(
+          noteId: note.id,
+          reaction: key,
+          emojiUrl: live.reactionEmojis[key.replace(/:/g, "").replace(/@\./, "")] ?? null,
+          myReaction: live.myReaction,
+          count: live.reactions[key] ?? 1,
+          mock: mock,
+          services: services,
+          settings: settings
+        )
+          .transition(appear ? Transition.scale(0.7).combined(Transition.opacity).animation(appear) : Transition.identity)
+      }
+      if shown.more {
+        Element("a", services.link(`/notes/${note.id}/reactions`)) { Text(services.i18n.ts.more) }
+          .fontSize("95%")
+          .opacity(0.8)
+          .padding({ leading: 8 })
+      }
+    }
+      .style({ flexWrap: "wrap" })
+  }
+}
+
+struct ReactionButton: View {
+  let noteId
+  let reaction
+  let emojiUrl = null
+  let myReaction = null
+  let count
+  let mock: Bool = false
+  let services
+  let settings
+  @State var hovering = false
+  @State var burst = 0
+  var body: some View {
+    let reacted = myReaction === reaction
+    let canToggle = services.reactionCanToggle(reaction)
+    let display = services.reactionSize()
+    let size = sizes[display.size] ?? sizes.medium
+    Element("button", {
+      type: "button",
+      className: "_button",
+      ref: services.reactionDetails(noteId, reaction, mock),
+      onClick: event => { event.stopPropagation(); if (canToggle) services.toggleReaction(noteId, reaction, myReaction, mock) },
+      onContextmenu: event => services.reactionMenu(event, reaction),
+    }) {
+      ReactionIcon(reaction: reaction, emojiUrl: emojiUrl, limitWidth: display.limitWidth, services: services, settings: settings)
+        .allowsHitTesting(false)
+      Text(count)
+        .contentTransition(.numericText(value: count))
+        .fontSize(size.count)
+        .foregroundStyle(reacted ? theme.accent : "inherit")
+        .padding({ leading: 4 })
+    }
+      .padding({ leading: 6, trailing: 6 })
+      .fontSize(size.font)
+      .foregroundStyle(reacted ? theme.accent : "inherit")
+      .background(reacted ? accentedBg : canToggle ? (hovering ? "rgba(0, 0, 0, 0.1)" : theme.buttonBg) : "transparent")
+      .cornerRadius(size.radius)
+      .border(reacted ? theme.accent : "transparent", 1)
+      .style({ height: `${size.height}px`, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: canToggle ? "pointer" : "default", boxSizing: "border-box" })
+      .overlay {
+        if burst > 0 {
+          ReactionBurst(reaction: reaction, emojiUrl: emojiUrl, services: services, settings: settings).id(burst)
+        }
+      }
+      .onHover { h in hovering = h }
+      .animation(motion(settings), value: [hovering, reacted])
+      .animation(motion(settings, "spring"), value: count)
+      .onAppear { if (settings.animation && !services.isInitialReaction(reaction)) burst = 1 }
+      .onChange(of: count) { previous, next in if (settings.animation && next > previous) burst = burst + 1 }
+  }
+}
+
+/** The emoji of a reaction, sized to the surrounding text like MkReactionIcon. */
+struct ReactionIcon: View {
+  let reaction
+  let emojiUrl = null
+  let limitWidth: Bool = false
+  let services
+  let settings
+  @State var errored = false
+  var body: some View {
+    let icon = services.reactionIcon(reaction, emojiUrl)
+    let muted = settings.mutingEmojis.includes(reaction)
+    if reaction[0] !== ":" {
+      UnicodeEmoji(emoji: reaction, menu: false, menuReaction: false, services: services, settings: settings)
+    } else if muted {
+      Element("img", { src: "/client-assets/unknown.png", title: icon.alt, alt: icon.alt, draggable: false })
+        .style({ height: "1.25em", verticalAlign: "-0.25em" })
+    } else {
+      Element("img", { src: errored || icon.src == null ? icon.fallback : icon.src, alt: icon.alt, title: icon.alt, decoding: "async", draggable: false, onError: () => { errored = true } })
+        .style({ height: "1.25em", verticalAlign: "-0.25em", maxWidth: limitWidth ? "70px" : undefined, objectFit: limitWidth ? "contain" : undefined })
+    }
+  }
+}
+
+/** The emoji that floats up when a reaction is added (MkReactionEffect). */
+struct ReactionBurst: View {
+  let reaction
+  let emojiUrl = null
+  let services
+  let settings
+  @State var up = false
+  @State var angle = 90 - Math.random() * 180
+  var body: some View {
+    ReactionIcon(reaction: reaction, emojiUrl: emojiUrl, limitWidth: true, services: services, settings: settings)
+      .fontSize("18px")
+      .offset(0, up ? -50 : -30)
+      .rotationEffect(up ? angle : 0)
+      .opacity(up ? 0 : 1)
+      .animation(Animation.easeOut(duration: 1), value: up)
+      .allowsHitTesting(false)
+      .onAppear { up = true }
   }
 }

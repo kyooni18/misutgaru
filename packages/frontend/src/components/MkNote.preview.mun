@@ -3,11 +3,219 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+// Native port of MkUrlPreview as the note shows it (compact, not detailed):
+// summary card, embedded player and expandable post. Fetching lives in
+// note-native-preview.ts; the card adapts to its own width like the Vue
+// container queries.
+import { theme, Icon, PillButton } from "./MkNote.parts.mun"
+
+function metrics(width) {
+  if (width > 0 && width <= 350) return { font: 10, thumb: 56, pad: 4, gap: 2, icon: 12 }
+  if (width > 0 && width <= 400) return { font: 12, thumb: 100, pad: 12, gap: 8, icon: 16 }
+  return { font: 14, thumb: 100, pad: 16, gap: 8, icon: 16 }
+}
+
 export struct UrlPreview: View {
   let url
   let services
   let settings
+  @State var summary = null
+  @State var failed = false
+  @State var playerEnabled = false
+  @State var tweetExpanded = false
+  @State var width = 0
   var body: some View {
-    Element("div", {})
+    let target = services.urlPreviewTarget(url)
+    if target != null {
+      let options = services.urlPreviewOptions()
+      let player = summary ? summary.player : null
+      VStack(alignment: .leading, spacing: 0) {
+        if player != null && player.url && playerEnabled {
+          PreviewPlayer(player: player)
+          actions(
+            PillButton(action: () => { playerEnabled = false }, content: [Icon(name: "ti-x"), ` ${services.i18n.ts.disablePlayer}`], full: false, settings: settings)
+          )
+        } else if target.tweetId && tweetExpanded {
+          PreviewTweet(tweetId: target.tweetId, darkMode: options.darkMode, services: services)
+          actions(
+            PillButton(action: () => { tweetExpanded = false }, content: [Icon(name: "ti-x"), ` ${services.i18n.ts.close}`], full: false, settings: settings)
+          )
+        } else {
+          PreviewCard(url: url, target: target, summary: summary, failed: failed, showThumbnail: options.showThumbnail, width: width, services: services, settings: settings)
+          if target.tweetId {
+            actions(
+              PillButton(action: () => { tweetExpanded = true }, content: [Icon(name: "ti-brand-x"), ` ${services.i18n.ts.expandTweet}`], full: false, settings: settings)
+            )
+          }
+          if player != null && player.url && !playerEnabled {
+            actions(
+              PillButton(action: () => { playerEnabled = true }, content: [Icon(name: "ti-player-play"), ` ${services.i18n.ts.enablePlayer}`], full: false, settings: settings),
+              options.isMobile ? null : PillButton(action: () => { services.openUrlPreviewPlayer(summary) }, content: [Icon(name: "ti-picture-in-picture"), ` ${services.i18n.ts.openInWindow}`], full: false, settings: settings)
+            )
+          }
+        }
+      }
+        .frame({ maxWidth: "infinity" })
+        .withProps({ ref: services.urlPreviewWidth(url, w => { width = w }) })
+        .task(id: target.request) { signal in
+          let result = await services.fetchUrlPreview(target.request, signal)
+          if (signal.aborted) return
+          summary = result
+          failed = result == null
+        }
+    }
+  }
+}
+
+/** The row of buttons under a preview. */
+function actions(...buttons) {
+  return Element("div", {}, ...buttons)
+    .padding({ top: 6 })
+    .style({ display: "flex", gap: "6px", flexWrap: "wrap" })
+}
+
+struct PreviewCard: View {
+  let url
+  let target
+  let summary = null
+  let failed: Bool = false
+  let showThumbnail: Bool = true
+  let width = 0
+  let services
+  let settings
+  @State var hovering = false
+  var body: some View {
+    let m = metrics(width)
+    let loading = summary == null && !failed
+    let thumbnail = summary && summary.thumbnail && !summary.sensitive ? summary.thumbnail : null
+    let sitename = summary ? summary.sitename ?? target.host : target.host
+    let props = target.self ? { ...services.link(target.href), title: url } : { href: target.href, target: "_blank", rel: "nofollow noopener", title: url }
+    Element("a", props) {
+      if thumbnail != null {
+        Element("div", {}) {
+          if showThumbnail {
+            Image(thumbnail, { alt: "" })
+              .resizable()
+              .withProps({ decoding: "async", draggable: false })
+              .scaledToFill()
+              .style({ display: "block", width: "100%", height: "100%" })
+          }
+        }
+          .background("var(--MI_THEME-bg)")
+          .style({ position: "absolute", top: 0, left: 0, width: `${m.thumb}px`, height: "100%" })
+      }
+      Element("article", {}) {
+        Element("header", {}) {
+          Element("h1", { title: summary && summary.title ? summary.title : undefined }) {
+            if failed {
+              Text(url)
+            } else if loading {
+              Ellipsis(settings: settings)
+            } else {
+              Text(summary.title ?? "")
+            }
+          }
+            .fontSize("1em")
+            .underline(hovering)
+            .lineLimit(1)
+            .style({ margin: 0 })
+        }
+          .padding({ bottom: m.gap })
+        if failed {
+          Element("p", {}) { Text(services.i18n.ts.failedToPreviewUrl) }
+            .fontSize("0.8em").lineLimit(1).style({ margin: 0 })
+        } else if loading {
+          Element("p", {}) { Ellipsis(settings: settings) }
+            .fontSize("0.8em").style({ margin: 0 })
+        } else if summary.description {
+          Element("p", { title: summary.description }) {
+            Text(summary.description.length > 85 ? summary.description.slice(0, 85) + "…" : summary.description)
+          }
+            .fontSize("0.8em").lineLimit(1).style({ margin: 0 })
+        }
+        HStack(spacing: 4) {
+          if summary && summary.icon {
+            Element("img", { src: summary.icon, alt: "" })
+              .style({ width: `${m.icon}px`, height: `${m.icon}px`, flexShrink: 0 })
+          }
+          Element("p", { title: loading ? undefined : sitename }) {
+            if loading {
+              Ellipsis(settings: settings)
+            } else {
+              Text(sitename)
+            }
+          }
+            .fontSize("0.8em")
+            .lineLimit(1)
+            .style({ margin: 0, lineHeight: "16px" })
+        }
+          .padding({ top: m.gap })
+          .style({ height: "16px", alignItems: "flex-start", width: "100%" })
+      }
+        .padding(m.pad)
+        .style({ position: "relative", boxSizing: "border-box", marginLeft: thumbnail != null ? `${m.thumb}px` : 0, minWidth: 0 })
+    }
+      .fontSize(`${m.font}px`)
+      .foregroundStyle("inherit")
+      .cornerRadius(8)
+      .clipped()
+      .onHover { h in hovering = h }
+      .style({ position: "relative", display: "block", boxShadow: `0 0 0 1px ${theme.divider}`, textAlign: "left", textDecoration: "none", width: "100%", boxSizing: "border-box" })
+  }
+}
+
+struct PreviewPlayer: View {
+  let player
+  var body: some View {
+    Element("div", {}) {
+      if player.src != null {
+        Element("iframe", {
+          src: player.src,
+          sandbox: "allow-popups allow-popups-to-escape-sandbox allow-scripts allow-storage-access-by-user-activation allow-same-origin",
+          scrolling: "no",
+          allow: player.allow,
+        })
+          .style({ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: 0 })
+      } else {
+        Text("invalid url")
+      }
+    }
+      .style({ position: "relative", width: "100%", padding: player.width ? `${(player.height || 0) / player.width * 100}% 0 0` : `${player.height || 0}px 0 0` })
+  }
+}
+
+struct PreviewTweet: View {
+  let tweetId
+  let darkMode: Bool = false
+  let services
+  @State var embedId = `embed${Math.random().toString().replace(/\D/, "")}`
+  @State var height = 150
+  @State var stop = null
+  var body: some View {
+    Element("iframe", {
+      allow: "fullscreen;web-share",
+      sandbox: "allow-popups allow-popups-to-escape-sandbox allow-scripts allow-same-origin",
+      scrolling: "no",
+      src: `https://platform.twitter.com/embed/index.html?embedId=${embedId}&hideCard=false&hideThread=false&lang=en&theme=${darkMode ? "dark" : "light"}&id=${tweetId}`,
+    })
+      .style({ position: "relative", width: "100%", height: `${height}px`, border: 0 })
+      .onAppear { stop = services.watchTweetHeight(embedId, h => { height = h }) }
+      .onDisappear { if (stop) stop() }
+  }
+}
+
+/** MkEllipsis: three dots fading in turn. */
+struct Ellipsis: View {
+  let settings
+  @State var phase = false
+  var body: some View {
+    Element("span", {}) {
+      ForEach([0, 1, 2], { id: i => i }) { i in
+        Text(".")
+          .opacity(phase ? 0 : 1)
+          .animation(settings.animation ? Animation.easeInOut(duration: 0.56).delay(i * 0.16).repeatForever(autoreverses: true) : null, value: phase)
+      }
+    }
+      .onAppear { phase = true }
   }
 }

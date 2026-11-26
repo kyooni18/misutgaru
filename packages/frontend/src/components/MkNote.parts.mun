@@ -156,8 +156,9 @@ export struct Avatar: View {
     let to = services.userPage(user)
     let props = link ? { ...services.link(to), title: services.acct(user), ref: preview ? services.userPreview(user.id) : undefined } : { title: services.acct(user) }
     Element(link ? "a" : "span", props) {
-      Image(services.avatarUrl(user), { alt: "", decoding: "async", draggable: false })
+      Image(services.avatarUrl(user), { alt: "" })
         .resizable()
+        .withProps({ decoding: "async", draggable: false })
         .scaledToFill()
         .cornerRadius(radius)
         .allowsHitTesting(false)

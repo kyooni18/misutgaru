@@ -57,9 +57,14 @@ function metrics(width, hoverActions) {
 
 const pad = (top, horizontal, bottom) => ({ top: top, bottom: bottom ?? top, leading: horizontal, trailing: horizontal })
 
-/** Splits a localized template around one `{name}` slot. */
+// Localized sentences with links inside them are read through i18n.tsx with
+// marker values, then split around the markers.
+const slot = name => `\u0000${name}\u0000`
+const marked = format => String(format({ name: slot("name"), word: slot("word"), user: slot("user") }))
+
+/** Splits a marked template around one slot. */
 function slotted(template, name) {
-  const [before, after] = String(template).split(`{${name}}`)
+  const [before, after] = template.split(slot(name))
   return { before: before ?? "", after: after ?? "" }
 }
 
@@ -90,9 +95,9 @@ struct MutedNote: View {
   let input
   let services
   var body: some View {
-    let ts = services.i18n.ts
+    let tsx = services.i18n.tsx
     let appear = input.appear
-    let template = input.muted === "sensitiveMute" ? ts.userSaysSomethingSensitive : input.settings.showSoftWordMutedWord !== true ? ts.userSaysSomething : ts.userSaysSomethingAbout
+    let template = marked(input.muted === "sensitiveMute" ? tsx.userSaysSomethingSensitive : input.settings.showSoftWordMutedWord !== true ? tsx.userSaysSomething : tsx.userSaysSomethingAbout)
     let name = slotted(template, "name")
     let word = slotted(name.after, "word")
     let words = Array.isArray(input.muted) ? input.muted.map(w => Array.isArray(w) ? w.join() : w).slice(0, 3).join(" ") : ""
@@ -227,7 +232,7 @@ struct RenoteBar: View {
   let m
   var body: some View {
     let note = input.note
-    let user = slotted(services.i18n.ts.renotedBy, "user")
+    let user = slotted(marked(services.i18n.tsx.renotedBy), "user")
     HStack(alignment: .center, spacing: 0) {
       if note.channel {
         ColorBar(color: note.channel.color, m: m, inset: -2)
@@ -510,7 +515,7 @@ struct Article: View {
         }
           .style({ containerType: "inline-size" })
         if appear.reactionAcceptance !== "likeOnly" {
-          ReactionsViewer(note: appear, live: input.live, services: services, settings: settings)
+          ReactionsViewer(note: appear, live: input.live, services: services, settings: settings, mock: input.mock)
             .padding({ top: 6 })
         }
         Footer(input: input, services: services, m: m, hovering: hovering)
