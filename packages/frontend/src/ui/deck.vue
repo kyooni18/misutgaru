@@ -86,7 +86,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, provide, ref, useTemplateRef } from 'vue';
+import { computed, defineAsyncComponent, provide, ref, useTemplateRef } from 'vue';
 import { DI } from '@/di.js';
 import XCommon from './_common_/common.vue';
 import { genId } from '@/utility/id.js';
@@ -101,6 +101,7 @@ import * as os from '@/os.js';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { deviceKind } from '@/utility/device-kind.js';
+import { shellTier } from '@/utility/shell-tier.js';
 import { prefer } from '@/preferences.js';
 import { store } from '@/store.js';
 import { isPreviewMode as isThemePreviewMode } from '@/theme.js';
@@ -152,10 +153,7 @@ mainRouter.navHook = (path, flag): boolean => {
 	return false;
 };
 
-const isMobile = ref(window.innerWidth <= 500);
-window.addEventListener('resize', () => {
-	isMobile.value = window.innerWidth <= 500;
-});
+const isMobile = computed(() => shellTier.value === 'compact');
 
 // ポインターイベント非対応用に初期値はUAから出す
 const snapScroll = ref(deviceKind === 'smartphone' || deviceKind === 'tablet');

@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<i class="ti ti-menu-2"></i>
 			<span v-if="menuIndicated" :class="$style.indicator" class="_blink"><i class="_indicatorCircle"></i></span>
 		</button>
-		<div v-if="!mobileNav && !thin_ && (narrow || deviceKind === 'smartphone') && props.displayMyAvatar && $i" class="_button" :class="$style.fixed" @click="openAccountMenu">
+		<div v-if="!mobileNav && !thin_ && narrow && props.displayMyAvatar && $i" class="_button" :class="$style.fixed" @click="openAccountMenu">
 			<MkAvatar :class="$style.avatar" :user="$i"/>
 		</div>
 		<div v-else-if="!thin_ && narrow && !hideTitle && !mobileNav" :class="$style.buttons"></div>
@@ -95,7 +95,6 @@ import { navbarItemDef } from '@/navbar.js';
 import { scrollToTop } from '@@/js/scroll.js';
 import XTabs from './MkPageHeader.tabs.vue';
 import { getAccountMenu } from '@/accounts.js';
-import { deviceKind } from '@/utility/device-kind.js';
 import { $i } from '@/i.js';
 import { DI } from '@/di.js';
 import * as os from '@/os.js';

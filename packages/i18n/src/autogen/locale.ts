@@ -4171,6 +4171,18 @@ export interface Locale extends ILocale {
      */
     "navbar": string;
     /**
+     * ナビゲーションバーを折りたたむ
+     */
+    "collapseNavbar": string;
+    /**
+     * ナビゲーションバーを広げる
+     */
+    "expandNavbar": string;
+    /**
+     * ナビゲーションバーを編集
+     */
+    "editNavbar": string;
+    /**
      * シャッフル
      */
     "shuffle": string;
