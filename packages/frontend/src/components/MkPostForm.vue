@@ -1695,6 +1695,7 @@ const islandInputs = computed<PostFormInputs>(() => {
 			missingMention: hasNotSpecifiedMentions.value,
 		}),
 		editor: editorInputs.value,
+		footer: footerInputs.value,
 		files: Object.freeze(files.value.map(file => Object.freeze({
 			id: file.id, name: file.name, comment: file.comment, thumbnailUrl: file.thumbnailUrl, icon: fileIcon(file.type), isSensitive: file.isSensitive,
 		}))),

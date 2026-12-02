@@ -119,6 +119,7 @@ export interface PostFormInputs extends Record<string, unknown> {
 		missingMention: boolean;
 	}>;
 	readonly editor: Omit<PostFormEditorInputs, 'c' | 't'>;
+	readonly footer: Omit<PostFormFooterInputs, 'c'>;
 	readonly files: readonly Readonly<{ id: string; name: string; comment: string | null; thumbnailUrl: string | null; icon: string; isSensitive: boolean }>[];
 	readonly uploader: Readonly<{ tip: boolean; items: readonly PostFormUploaderItem[] }>;
 	readonly poll: PostFormPollInputs | null;
