@@ -11,42 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	@dragleave="onDragleave"
 	@drop.stop="onDrop"
 >
-	<header :class="$style.header">
-		<div :class="$style.headerLeft">
-			<button v-if="!fixed" :class="$style.cancel" class="_button" @click="cancel"><i class="ti ti-x"></i></button>
-			<button ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" class="_button" @click="openAccountMenu">
-				<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" style="border-radius: 100%;"/>
-			</button>
-		</div>
-		<div :class="$style.headerRight">
-			<template v-if="!(targetChannel != null && fixed)">
-				<button v-if="targetChannel == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
-					<span v-if="visibility === 'public'"><i class="ti ti-world"></i></span>
-					<span v-if="visibility === 'home'"><i class="ti ti-home"></i></span>
-					<span v-if="visibility === 'followers'"><i class="ti ti-lock"></i></span>
-					<span v-if="visibility === 'specified'"><i class="ti ti-mail"></i></span>
-					<span :class="$style.headerRightButtonText">{{ i18n.ts._visibility[visibility] }}</span>
-				</button>
-				<button v-else class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
-					<span><i class="ti ti-device-tv"></i></span>
-					<span :class="$style.headerRightButtonText">{{ targetChannel.name }}</span>
-				</button>
-			</template>
-			<button v-if="visibility !== 'specified'" v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
-				<span v-if="!localOnly"><i class="ti ti-rocket"></i></span>
-				<span v-else><i class="ti ti-rocket-off"></i></span>
-			</button>
-			<button ref="otherSettingsButton" v-tooltip="i18n.ts.other" class="_button" :class="$style.headerRightItem" @click="showOtherSettings"><i class="ti ti-dots"></i></button>
-			<button ref="submitButtonEl" v-click-anime class="_button" :class="$style.submit" :disabled="!canPost" data-testid="post-form-submit" @click="post">
-				<div :class="$style.submitInner">
-					<template v-if="posted"></template>
-					<template v-else-if="posting"><MkEllipsis/></template>
-					<template v-else>{{ submitText }}</template>
-					<i style="margin-left: 6px;" :class="submitIcon"></i>
-				</div>
-			</button>
-		</div>
-	</header>
+	<MunIsland ref="headerIsland" :class="$style.header" :load="loadHeader" :inputs="headerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
 	<MkNoteSimple v-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote"/>
 	<MkNoteSimple v-if="renoteTargetNote" :class="$style.targetNote" :note="renoteTargetNote"/>
 	<div v-if="quoteId" :class="$style.withQuote"><i class="ti ti-quote"></i> {{ i18n.ts.quoteAttached }}<button @click="quoteId = null; renoteTargetNote = null;"><i class="ti ti-x"></i></button></div>
@@ -92,21 +57,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MkNotePreview v-if="showPreview" :class="$style.preview" :text="text" :files="files" :poll="poll ?? undefined" :useCw="useCw" :cw="cw" :user="postAccount ?? $i"/>
 	<div v-if="showingOptions" style="padding: 8px 16px;">
 	</div>
-	<footer ref="footerEl" :class="$style.footer">
-		<div :class="$style.footerLeft">
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
-			<button v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
-			<button v-tooltip="i18n.ts.useCw" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
-			<button v-tooltip="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
-			<button v-tooltip="i18n.ts.mention" class="_button" :class="$style.footerButton" @click="insertMention"><i class="ti ti-at"></i></button>
-			<button v-if="showAddMfmFunction" v-tooltip="i18n.ts.addMfmFunction" :class="['_button', $style.footerButton]" @click="insertMfmFunction"><i class="ti ti-palette"></i></button>
-			<button v-if="postFormActions.length > 0" v-tooltip="i18n.ts.plugins" class="_button" :class="$style.footerButton" @click="showActions"><i class="ti ti-plug"></i></button>
-		</div>
-		<div :class="$style.footerRight">
-			<button v-tooltip="i18n.ts.emoji" :class="['_button', $style.footerButton]" @click="insertEmoji"><i class="ti ti-mood-happy"></i></button>
-		</div>
-	</footer>
+	<MunIsland ref="footerEl" :class="$style.footer" :load="loadFooter" :inputs="footerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
 	<datalist id="hashtags">
 		<option v-for="hashtag in recentHashtags" :key="hashtag" :value="hashtag"></option>
 	</datalist>
@@ -114,14 +65,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, ref, computed, useTemplateRef, onUnmounted, onBeforeUnmount } from 'vue';
+import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, ref, computed, useTemplateRef, onUnmounted, onBeforeUnmount, useCssModule } from 'vue';
 import * as mfm from 'mfm-js';
 import * as Misskey from 'misskey-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
 import { toASCII } from 'punycode.js';
 import { host, url } from '@@/js/config.js';
 import MkUploaderItems from './MkUploaderItems.vue';
-import type { ShallowRef } from 'vue';
+import type { DirectiveBinding, ObjectDirective, ShallowRef } from 'vue';
 import type { PostFormProps } from '@/types/post-form.js';
 import type { MenuItem } from '@/types/menu.js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.types.js';
@@ -158,6 +109,10 @@ import { checkDragDataType, getDragData } from '@/drag-and-drop.js';
 import { useUploader } from '@/composables/use-uploader.js';
 import { startTour } from '@/utility/tour.js';
 import { closeTip } from '@/tips.js';
+import MunIsland from '@/components/MunIsland.vue';
+import { attachTooltip } from '@/directives/tooltip.js';
+import { clickAnimeDirective } from '@/directives/click-anime.js';
+import type { PostFormFooterInputs, PostFormHeaderInputs, PostFormServices } from '@/hybrid/post-form.js';
 
 const $i = ensureSignin();
 
@@ -187,11 +142,15 @@ const emit = defineEmits<{
 const textareaEl = useTemplateRef('textareaEl');
 const cwInputEl = useTemplateRef('cwInputEl');
 const hashtagsInputEl = useTemplateRef('hashtagsInputEl');
-const visibilityButton = useTemplateRef('visibilityButton');
-const otherSettingsButton = useTemplateRef('otherSettingsButton');
-const accountMenuEl = useTemplateRef('accountMenuEl');
-const footerEl = useTemplateRef('footerEl');
-const submitButtonEl = useTemplateRef('submitButtonEl');
+// The header and footer toolbars are native Mün islands; their anchor
+// elements register here through the island services.
+const islandElements = shallowRef<Record<string, HTMLElement | undefined>>({});
+const visibilityButton = computed(() => islandElements.value.visibility ?? null);
+const otherSettingsButton = computed(() => islandElements.value.other ?? null);
+const accountMenuEl = computed(() => islandElements.value.account ?? null);
+const submitButtonEl = computed(() => islandElements.value.submit ?? null);
+const footerIsland = useTemplateRef<{ $el: HTMLElement }>('footerEl');
+const footerEl = computed(() => (footerIsland.value?.$el as HTMLElement | undefined) ?? null);
 
 const posting = ref(false);
 const posted = ref(false);
@@ -1463,6 +1422,93 @@ async function schedule() {
 	scheduledAt.value = result.getTime();
 }
 
+//#region native toolbars
+const classes = useCssModule();
+const islandServices: PostFormServices = Object.freeze({
+	slot: (() => {
+		const slots = new Map<string, (element: HTMLElement | null) => void>();
+		return (key: string, tooltip: string | null, clickAnime = false) => {
+			let slot = slots.get(key);
+			if (slot) return slot;
+			let cleanup: (() => void) | undefined;
+			slot = (element: HTMLElement | null) => {
+				cleanup?.();
+				cleanup = undefined;
+				islandElements.value = { ...islandElements.value, [key]: element ?? undefined };
+				if (element == null) return;
+				const disposers: (() => void)[] = [];
+				if (tooltip != null) disposers.push(attachTooltip(element, tooltip));
+				if (clickAnime) {
+					const directive = clickAnimeDirective as ObjectDirective<HTMLElement>;
+					const binding = {} as DirectiveBinding<unknown>;
+					// The directive reads the first child, which Mün appends after the ref.
+					queueMicrotask(() => { if (element.isConnected) directive.mounted?.(element, binding, null as never, null); });
+					disposers.push(() => directive.beforeUnmount?.(element, binding, null as never, null));
+				}
+				cleanup = () => disposers.forEach(dispose => dispose());
+			};
+			slots.set(key, slot);
+			return slot;
+		};
+	})(),
+});
+const loadHeader = () => import('@/hybrid/post-form.js').then(module => module.postFormHeader);
+const loadFooter = () => import('@/hybrid/post-form.js').then(module => module.postFormFooter);
+const reportIslandError = (error: unknown) => console.error('Post form toolbar island failed', error);
+
+const toolbarClasses = Object.freeze({ ...classes });
+const headerInputs = computed<PostFormHeaderInputs>(() => Object.freeze({
+	c: toolbarClasses,
+	t: Object.freeze({ cancel: i18n.ts.cancel, account: i18n.ts.account, visibility: i18n.ts.visibility, disableFederation: i18n.ts._visibility.disableFederation, other: i18n.ts.other }),
+	fixed: props.fixed,
+	avatarUrl: (postAccount.value ?? $i).avatarUrl,
+	visibility: visibility.value,
+	visibilityName: i18n.ts._visibility[visibility.value],
+	channelName: targetChannel.value?.name ?? null,
+	localOnly: localOnly.value,
+	canPost: canPost.value,
+	posting: posting.value,
+	posted: posted.value,
+	submitText: submitText.value,
+	submitIcon: submitIcon.value,
+}));
+const footerInputs = computed<PostFormFooterInputs>(() => Object.freeze({
+	c: toolbarClasses,
+	left: Object.freeze([
+		{ key: 'uploadFile', text: i18n.ts.attachFile + ' (' + i18n.ts.upload + ')', icon: 'ti ti-photo-plus' },
+		{ key: 'driveFile', text: i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')', icon: 'ti ti-cloud-download' },
+		{ key: 'poll', text: i18n.ts.poll, icon: 'ti ti-chart-arrows', active: poll.value != null },
+		{ key: 'cw', text: i18n.ts.useCw, icon: 'ti ti-eye-off', active: useCw.value },
+		{ key: 'hashtags', text: i18n.ts.hashtags, icon: 'ti ti-hash', active: withHashtags.value },
+		{ key: 'mention', text: i18n.ts.mention, icon: 'ti ti-at' },
+		...(showAddMfmFunction.value ? [{ key: 'mfmFunction', text: i18n.ts.addMfmFunction, icon: 'ti ti-palette' }] : []),
+		...(postFormActions.length > 0 ? [{ key: 'plugins', text: i18n.ts.plugins, icon: 'ti ti-plug' }] : []),
+	]),
+	right: Object.freeze([{ key: 'emoji', text: i18n.ts.emoji, icon: 'ti ti-mood-happy' }]),
+}));
+
+function onToolbarEvent(name: string, payload: unknown) {
+	const ev = payload as PointerEvent;
+	switch (name) {
+		case 'cancel': cancel(); break;
+		case 'account': void openAccountMenu(ev); break;
+		case 'visibility': setVisibility(); break;
+		case 'localOnly': void toggleLocalOnly(); break;
+		case 'other': showOtherSettings(); break;
+		case 'post': void post(ev); break;
+		case 'uploadFile': chooseFileFromPc(ev); break;
+		case 'driveFile': chooseFileFromDrive(ev); break;
+		case 'poll': togglePoll(); break;
+		case 'cw': useCw.value = !useCw.value; break;
+		case 'hashtags': withHashtags.value = !withHashtags.value; break;
+		case 'mention': insertMention(); break;
+		case 'mfmFunction': void insertMfmFunction(ev); break;
+		case 'plugins': showActions(ev); break;
+		case 'emoji': void insertEmoji(ev); break;
+	}
+}
+//#endregion
+
 function cancelSchedule() {
 	scheduledAt.value = null;
 }
@@ -1621,6 +1667,18 @@ defineExpose({
 }
 
 //#region header
+@keyframes ellipsis {
+	0%, 80%, 100% { opacity: 1; }
+	40% { opacity: 0; }
+}
+
+.ellipsisDot {
+	animation: ellipsis 1.4s infinite ease-in-out both;
+
+	&:nth-child(2) { animation-delay: 0.16s; }
+	&:nth-child(3) { animation-delay: 0.32s; }
+}
+
 .header {
 	z-index: 1000;
 	min-height: 50px;

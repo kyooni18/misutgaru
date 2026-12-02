@@ -114,7 +114,12 @@ and navigation ownership; islands should not install competing global handlers.
   remain Vue-owned because the native renderer cannot host `@mun-ui/vue`
   components. `MkUserPopupBlur.mun` independently renders the native blur,
   retaining radial profile, clipping and transition duration.
-- Header, sidebar and post form previously rendered old Mün graphs through
+- `MkPostForm.vue` hosts its header and footer toolbars as two native islands
+  (`MkPostForm.mun`, `src/hybrid/post-form.ts`). The editor, attachments, poll
+  editor, preview and all handlers stay in Vue; toolbar buttons emit named
+  events, and a stable per-key `slot` service registers anchor elements (menus,
+  tour), tooltips and the click animation.
+- Header and sidebar previously rendered old Mün graphs through
   `@mun/vue`. Their established Vue templates/CSS were recovered from Git rather
   than translating graphs into VNodes. Current sidebar button sizing is retained.
   The old `.mun` sources, including their ongoing uncommitted package renames,

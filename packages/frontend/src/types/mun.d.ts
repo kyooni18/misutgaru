@@ -17,8 +17,8 @@ declare module '*.mun' {
 	export function userPopupCard(inputs: import('../hybrid/user-popup-card.js').UserPopupCardInputs, emit: (name: string, payload?: unknown) => void): ViewGraphValue;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	export function navbarView(ctx: Record<string, any>): any;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	export function postFormView(ctx: Record<string, any>): any;
+	export function postFormHeaderView(inputs: import('../hybrid/post-form.js').PostFormHeaderInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
+	export function postFormFooterView(inputs: import('../hybrid/post-form.js').PostFormFooterInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	export function pageHeaderView(ctx: Record<string, any>): any;
 }

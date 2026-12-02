@@ -3,168 +3,71 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Mün view for the post form. Layout uses Mün views: stacks for the flex rows,
-// Box for block/inline text flow, Grid for the toolbar (its tracks come from the
-// stylesheet's container queries), TextEditor/TextField for input. The Vue shell
-// keeps state, handlers and the CSS module (passed as `c`) for theming.
+import { Element } from '@mun-ui/core'
 
-import { Box, Button, Element, Grid, HStack, Image, Rectangle, Spacer, Text, TextEditor, TextField } from '@mun/core/compat'
-import { Component } from '@mun/vue'
+// The post form's header and footer toolbars as native islands. The Vue shell
+// keeps the editor, state and handlers; these views only render the controls,
+// emit their actions, and register anchor elements through `services.slot`.
+// `inputs.c` holds the shell's CSS module class names.
 
 const cls = (...names) => names.filter(Boolean).join(' ')
-// Apply a modifier only when a condition holds.
-const when = (condition, node, modify) => condition ? modify(node) : node
-const accent = 'var(--MI_THEME-accent)'
-const danger = '#ff2a2a'
+const icon = className => Element('i', { className, 'aria-hidden': 'true' })
+const visibilityIcons = { public: 'ti ti-world', home: 'ti ti-home', followers: 'ti ti-lock', specified: 'ti ti-mail' }
 
-export function postFormView(ctx) {
-  const { c, components: C, d, labels: t } = ctx
-  const directed = (directives, node) => Component(C.MunDirectives, { directives }, node)
-  const tip = (title, node) => directed([d.tooltip(title)], node)
-  const icon = className => Text('').className(className)
-  const footerButton = (title, className, onClick, iconClass, active) => tip(title,
-    when(active, Button(action: onClick, label: () => [icon(iconClass)]).cornerRadius(6).className(className), node => node.foregroundStyle(accent)))
+export function postFormHeaderView(inputs, emit, services) {
+  const { c, t } = inputs
+  const send = name => event => emit(name, event)
 
-  const visibilityIcons = { public: 'ti ti-world', home: 'ti ti-home', followers: 'ti ti-lock', specified: 'ti ti-mail' }
+  const left = Element('div', { className: c.headerLeft },
+    inputs.fixed ? null : Element('button', { type: 'button', className: cls('_button', c.cancel), 'aria-label': t.cancel, onClick: send('cancel') }, icon('ti ti-x')),
+    Element('button', { type: 'button', className: '_button', 'aria-label': t.account, onClick: send('account'), ref: services.slot('account', t.account, true) },
+      Element('img', { className: c.avatar, src: inputs.avatarUrl, alt: '', style: { borderRadius: '100%' } })),
+  )
 
-  // Gaps come from the stylesheet: they change in its container queries.
-  const headerLeft = HStack({ alignment: 'center', spacing: 6 },
-    !ctx.fixed ? Button(action: ctx.cancel, label: () => [icon('ti ti-x')]).padding(8).className('_button') : null,
-    directed([d.clickAnime(), d.tooltip(t.account)],
-      Button(action: ctx.openAccountMenu, label: () => [
-        // An Image keeps its intrinsic size inside a frame; scaledToFill fills it.
-        Image(ctx.account.avatarUrl, { alt: '' }).scaledToFill().cornerRadius('100%').frame({ width: 28, height: 28 }).margin('auto'),
-      ]).className('_button').elementRef(ctx.refs.accountMenuEl)),
-    Spacer(),
-  ).padding({ leading: 12 }).className(c.headerLeft)
+  const visibility = inputs.channelName == null
+    ? Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), onClick: send('visibility'), ref: services.slot('visibility', t.visibility) },
+      Element('span', null, icon(visibilityIcons[inputs.visibility])),
+      Element('span', { className: c.headerRightButtonText }, inputs.visibilityName))
+    : Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), disabled: true },
+      Element('span', null, icon('ti ti-device-tv')),
+      Element('span', { className: c.headerRightButtonText }, inputs.channelName))
 
-  const headerItem = node => node.padding(8).cornerRadius(6)
-  const buttonText = value => Text(value).padding({ leading: 6 }).className(c.headerRightButtonText)
-  const visibilityButton = () => ctx.targetChannel == null
-    ? tip(t.visibility,
-      headerItem(Button(action: ctx.setVisibility, label: () => [
-        icon(visibilityIcons[ctx.visibility]),
-        buttonText(t.visibilityName).opacity(0.8),
-      ])).className(cls('_button', c.headerRightItem, c.visibility)).elementRef(ctx.refs.visibilityButton))
-    : headerItem(Button(action: () => {}, label: () => [
-      icon('ti ti-device-tv'),
-      buttonText(ctx.targetChannel.name),
-    ])).className(cls('_button', c.headerRightItem, c.visibility)).withProps({ disabled: true })
+  const submitLabel = inputs.posted ? null
+    : inputs.posting ? Element('span', null, ...[0, 1, 2].map(() => Element('span', { className: c.ellipsisDot }, '.')))
+      : inputs.submitText
 
-  const headerRight = HStack({ alignment: 'center' },
-    !(ctx.targetChannel != null && ctx.fixed) ? visibilityButton() : null,
-    ctx.visibility !== 'specified'
-      ? tip(t.disableFederation,
-        when(ctx.localOnly, headerItem(Button(action: ctx.toggleLocalOnly, label: () => [icon(ctx.localOnly ? 'ti ti-rocket-off' : 'ti ti-rocket')])), node => node.foregroundStyle(danger))
-          .className(cls('_button', c.headerRightItem))
-          .withProps({ disabled: ctx.targetChannel != null }))
-      : null,
-    tip(t.other,
-      headerItem(Button(action: ctx.showOtherSettings, label: () => [icon('ti ti-dots')]))
-        .className(cls('_button', c.headerRightItem)).elementRef(ctx.refs.otherSettingsButton)),
-    directed([d.clickAnime()],
-      Button(action: ctx.post, label: () => [
-        Box(
-          ctx.posted ? null : ctx.posting ? Component(C.MkEllipsis) : Text(ctx.submitText),
-          icon(ctx.submitIcon).style({ marginLeft: '6px' }),
-        ).padding({ leading: 12, trailing: 12 }).fontWeight('bold').cornerRadius(6).foregroundStyle('var(--MI_THEME-fgOnAccent)').className(c.submitInner),
-      ]).className(cls('_button', c.submit)).withProps({ disabled: !ctx.canPost, 'data-testid': 'post-form-submit' }).elementRef(ctx.refs.submitButtonEl)),
-  ).fixedSize(true, false).padding({ leading: 4 }).className(c.headerRight)
+  const right = Element('div', { className: c.headerRight },
+    inputs.channelName != null && inputs.fixed ? null : visibility,
+    inputs.visibility === 'specified' ? null : Element('button', {
+      type: 'button',
+      className: cls('_button', c.headerRightItem, inputs.localOnly && c.danger),
+      'aria-label': t.disableFederation,
+      'aria-pressed': inputs.localOnly ? 'true' : 'false',
+      disabled: inputs.channelName != null,
+      onClick: send('localOnly'),
+      ref: services.slot('localOnly', t.disableFederation),
+    }, icon(inputs.localOnly ? 'ti ti-rocket-off' : 'ti ti-rocket')),
+    Element('button', { type: 'button', className: cls('_button', c.headerRightItem), 'aria-label': t.other, onClick: send('other'), ref: services.slot('other', t.other) }, icon('ti ti-dots')),
+    Element('button', { type: 'button', className: cls('_button', c.submit), disabled: !inputs.canPost, 'data-testid': 'post-form-submit', onClick: send('post'), ref: services.slot('submit', null, true) },
+      Element('div', { className: c.submitInner }, submitLabel, Element('i', { className: inputs.submitIcon, style: { marginLeft: '6px' }, 'aria-hidden': 'true' }))),
+  )
 
-  const toSpecified = ctx.visibility === 'specified'
-    ? Box(
-      Text(t.recipient).style({ marginRight: '8px' }),
-      Box(
-        ...ctx.visibleUsers.map(u => Box(
-          Component(C.MkAcct, { user: u }),
-          Button(action: () => ctx.removeVisibleUser(u.id), label: () => [icon('ti ti-x')]).padding({ top: 4, bottom: 4, leading: 8, trailing: 8 }).className('_button'),
-        ).padding({ top: 8, bottom: 8, leading: 8 }).cornerRadius(8).background('light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1))').className(c.visibleUser).keyed(u.id)),
-        Button(action: ctx.addVisibleUser, label: () => [icon('ti ti-plus ti-fw')]).padding(4).cornerRadius(8).className('_buttonPrimary'),
-      ).fontSize(14).className(c.visibleUsers),
-    ).className(c.toSpecified)
-    : null
+  return [left, right]
+}
 
-  const counter = (remaining, over, className, vertical) => Text(String(remaining))
-    .padding({ top: vertical, bottom: vertical, leading: 6, trailing: 6 })
-    .fontSize('.9em')
-    .foregroundStyle(over ? danger : 'var(--MI_THEME-warn)')
-    .cornerRadius(6)
-    .multilineTextAlignment('center')
-    .className(cls('_acrylic', className))
-  const textInput = (field, input) => field.className(input.className)
-    .withProps(input.props)
-    .elementRef(input.ref)
+export function postFormFooterView(inputs, emit, services) {
+  const { c } = inputs
+  const button = item => Element('button', {
+    type: 'button',
+    className: cls('_button', c.footerButton, item.active && c.footerButtonActive),
+    'aria-label': item.text,
+    'aria-pressed': item.active == null ? undefined : item.active ? 'true' : 'false',
+    onClick: event => emit(item.key, event),
+    ref: services.slot(item.key, item.text),
+  }, icon(item.icon)).keyed(item.key)
 
   return [
-    HStack({ alignment: 'stretch', spacing: 4 }, headerLeft, headerRight).zIndex(1000).className(c.header),
-    ctx.replyTargetNote ? Component(C.MkNoteSimple, { note: ctx.replyTargetNote }).padding({ top: 0, bottom: 16, leading: 20, trailing: 20 }) : null,
-    ctx.renoteTargetNote ? Component(C.MkNoteSimple, { note: ctx.renoteTargetNote }).padding({ top: 0, bottom: 16, leading: 20, trailing: 20 }) : null,
-    ctx.quoteId
-      ? Box(icon('ti ti-quote'), Text(` ${t.quoteAttached}`), Button(action: ctx.removeQuote, label: () => [icon('ti ti-x')])).foregroundStyle(accent).className(c.withQuote)
-      : null,
-    toSpecified,
-    ctx.showTip
-      ? Component(C.MkInfo, { class: c.showHowToUse, closable: '', onClose: ctx.closePostFormTip },
-        Button(action: ctx.showTour, label: () => [Text(t.showHowToUse)]).className('_textButton'))
-      : null,
-    ctx.scheduledAt != null
-      ? Component(C.MkInfo, { class: c.scheduledAt },
-        Component(C.I18n, { src: t.scheduleToPostOnX, tag: 'span', slots: {
-          x: () => Component(C.MkTime, { time: ctx.scheduledAt, mode: 'detail', style: 'font-weight: bold;' }),
-        } }),
-        Text(' - '),
-        Button(action: ctx.cancelSchedule, label: () => [Text(t.cancel)]).className('_textButton'))
-      : null,
-    ctx.hasNotSpecifiedMentions
-      ? Component(C.MkInfo, { warn: '', class: c.hasNotSpecifiedMentions },
-        Text(`${t.notSpecifiedMentionWarning} - `),
-        Button(action: ctx.addMissingMention, label: () => [Text(t.add)]).className('_textButton'))
-      : null,
-    // Shown with display only, like v-show: the field keeps its autocomplete.
-    Box(
-      textInput(TextField(ctx.inputs.cw.binding, t.annotation), ctx.inputs.cw),
-      ctx.maxCwTextLength - ctx.cwTextLength < 20
-        ? counter(ctx.maxCwTextLength - ctx.cwTextLength, ctx.cwTextLength > ctx.maxCwTextLength, c.cwTextCount, 2)
-        : null,
-    ).className(c.cwOuter).style({ display: ctx.useCw ? undefined : 'none' }),
-    Box(
-      ctx.targetChannel ? Rectangle().background(ctx.targetChannel.color).cornerRadius(999).allowsHitTesting(false).className(c.colorBar) : null,
-      textInput(TextEditor(ctx.inputs.text.binding, ctx.placeholder), ctx.inputs.text),
-      ctx.maxTextLength - ctx.textLength < 100
-        ? counter(ctx.maxTextLength - ctx.textLength, ctx.textLength > ctx.maxTextLength, c.textCount, 4)
-        : null,
-    ).padding({ top: ctx.useCw ? 8 : 0 }).className(c.textOuter),
-    textInput(TextField(ctx.inputs.hashtags.binding, t.hashtags), ctx.inputs.hashtags)
-      .style({ display: ctx.withHashtags ? undefined : 'none' }),
-    Component(C.XPostFormAttaches, { modelValue: ctx.files, 'onUpdate:modelValue': ctx.setFiles, onDetach: ctx.detachFile, onChangeSensitive: ctx.updateFileSensitive, onChangeName: ctx.updateFileName }),
-    ctx.uploaderItems.length > 0
-      ? Box(
-        Component(C.MkTip, { k: 'postFormUploader' }, Text(t.uploaderTip)),
-        Component(C.MkUploaderItems, { items: ctx.uploaderItems, onShowMenu: ctx.showPerUploadItemMenu, onShowMenuViaContextmenu: ctx.showPerUploadItemMenuViaContextmenu }),
-      ).padding(12)
-      : null,
-    ctx.poll ? Component(C.MkPollEditor, { modelValue: ctx.poll, 'onUpdate:modelValue': ctx.setPoll, onDestroyed: ctx.clearPoll }) : null,
-    ctx.showPreview
-      ? Component(C.MkNotePreview, { class: c.preview, text: ctx.text, files: ctx.files, poll: ctx.poll ?? undefined, useCw: ctx.useCw, cw: ctx.cw, user: ctx.account })
-      : null,
-    ctx.showingOptions ? Box().padding(8) : null,
-    HStack({ alignment: 'stretch' },
-      Grid(
-        footerButton(t.attachFromPc, cls('_button', c.footerButton), ctx.chooseFileFromPc, 'ti ti-photo-plus'),
-        footerButton(t.attachFromDrive, cls('_button', c.footerButton), ctx.chooseFileFromDrive, 'ti ti-cloud-download'),
-        footerButton(t.poll, cls('_button', c.footerButton), ctx.togglePoll, 'ti ti-chart-arrows', !!ctx.poll),
-        footerButton(t.useCw, cls('_button', c.footerButton), ctx.toggleCw, 'ti ti-eye-off', ctx.useCw),
-        footerButton(t.hashtags, cls('_button', c.footerButton), ctx.toggleHashtags, 'ti ti-hash', ctx.withHashtags),
-        footerButton(t.mention, cls('_button', c.footerButton), ctx.insertMention, 'ti ti-at'),
-        ctx.showAddMfmFunction ? footerButton(t.addMfmFunction, cls('_button', c.footerButton), ctx.insertMfmFunction, 'ti ti-palette') : null,
-        ctx.hasPostFormActions ? footerButton(t.plugins, cls('_button', c.footerButton), ctx.showActions, 'ti ti-plug') : null,
-      ).className(c.footerLeft),
-      Grid(
-        footerButton(t.emoji, cls('_button', c.footerButton), ctx.insertEmoji, 'ti ti-mood-happy'),
-      ).className(c.footerRight),
-    ).elementRef(ctx.refs.footerEl).className(c.footer),
-    // Mün has no datalist view; this feeds the hashtag field's suggestions.
-    Element('datalist', { id: 'hashtags' },
-      ...ctx.recentHashtags.map(hashtag => Element('option', { key: hashtag, value: hashtag }))),
+    Element('div', { className: c.footerLeft }, ...inputs.left.map(button)),
+    Element('div', { className: c.footerRight }, ...inputs.right.map(button)),
   ]
 }
