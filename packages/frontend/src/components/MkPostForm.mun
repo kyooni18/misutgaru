@@ -4,6 +4,8 @@
  */
 
 import { Element } from '@mun-ui/core'
+import { mfmView } from './MkNote.mfm.mun'
+import { Avatar } from './MkNote.parts.mun'
 
 // The post form's header and footer toolbars as native islands. The Vue shell
 // keeps the editor, state and handlers; these views only render the controls,
@@ -127,5 +129,194 @@ export function postFormEditorView(inputs, emit, services) {
       ref: services.slot('hashtagsInput', null),
     }),
     Element('datalist', { id: inputs.datalistId }, ...inputs.recentHashtags.map(tag => Element('option', { value: tag }).keyed(tag))),
+  ]
+}
+
+// A rounded "show more" toggle like MkCwButton.
+function cwButton(c, t, shown, summary, onClick) {
+  return Element('button', { type: 'button', className: cls('_button', c.cwButton), onClick },
+    Element('b', null, shown ? t.cwHide : t.cwShow),
+    shown || !summary ? null : Element('span', { style: { marginLeft: '4px' } }, `(${summary})`))
+}
+
+// The reply and renote targets, like MkNoteSimple. `target.showContent` is
+// the shell's CW state for that note.
+export function postFormTargetNoteView(target, c, t, emit, services, settings) {
+  if (target.note == null) return Element('div', { className: cls(c.targetNote, c.deletedNote) }, t.deletedNote)
+  const note = target.note
+  const mfm = (text, extra) => mfmView({ text, author: note.user, emojiUrls: note.emojis, services, settings, ...extra })
+  return Element('div', { className: cls(c.targetNote, c.simpleNote) },
+    Element('div', { className: c.simpleAvatar }, Avatar(user: note.user, size: 40, services: services, settings: settings)),
+    Element('div', { className: c.simpleMain },
+      Element('div', { className: c.simpleHeader },
+        Element('span', { className: c.simpleName }, mfmView({ text: note.user.name || note.user.username, plain: true, nowrap: true, author: note.user, emojiUrls: note.user.emojis, services, settings })),
+        Element('span', { className: c.simpleAcct }, `@${services.acct(note.user)}`),
+        Element('span', { className: c.simpleTime }, services.relativeTime(Date.parse(note.createdAt), Date.now()))),
+      note.cw == null ? null : Element('p', { className: c.simpleCw },
+        note.cw === '' ? null : Element('span', { style: { marginRight: '8px' } }, mfm(note.cw)),
+        cwButton(c, t, target.showContent, target.summary, () => emit('toggleTargetCw', note.id))),
+      note.cw != null && !target.showContent ? null : Element('div', { className: c.simpleText },
+        note.replyId == null ? null : Element('i', { className: 'ti ti-arrow-back-up', style: { marginRight: '6px', opacity: 0.7 }, 'aria-hidden': 'true' }),
+        mfm(note.text),
+        note.renoteId == null ? null : Element('span', { style: { marginLeft: '6px', opacity: 0.7, fontStyle: 'oblique' } }, 'RN: ...'),
+        target.extra == null ? null : Element('div', { style: { opacity: 0.7, fontSize: '90%' } }, target.extra))))
+}
+
+// Closable info banners, like MkInfo.
+function infoBanner(c, className, warn, ...children) {
+  return Element('div', { className: cls(c.info, warn && c.infoWarn, className) },
+    icon(warn ? 'ti ti-alert-triangle ' + c.infoIcon : 'ti ti-info-circle ' + c.infoIcon), ...children)
+}
+const textButton = (label, onClick) => Element('button', { type: 'button', className: '_textButton', onClick }, label)
+
+export function postFormBannersView(inputs, emit) {
+  const { c, t, banners } = inputs
+  return [
+    banners.howToUse ? infoBanner(c, c.showHowToUse, false,
+      Element('span', null, textButton(t.showHowToUse, () => emit('showTour'))),
+      Element('button', { type: 'button', className: cls('_button', c.infoClose), 'aria-label': t.close, onClick: () => emit('closeHowToUse') }, icon('ti ti-x'))).keyed('howToUse') : null,
+    banners.scheduled == null ? null : infoBanner(c, c.scheduledAt, false,
+      Element('span', null, banners.scheduled.before, Element('b', null, banners.scheduled.time), banners.scheduled.after, ' - ',
+        textButton(t.cancel, () => emit('cancelSchedule')))).keyed('scheduled'),
+    banners.missingMention ? infoBanner(c, c.hasNotSpecifiedMentions, true,
+      Element('span', null, t.notSpecifiedMentionWarning, ' - ', textButton(t.add, () => emit('addMissingMention')))).keyed('mention') : null,
+  ]
+}
+
+const FILE_DRAG = 'application/x-misutgaru-post-form-file'
+
+// The attached drive files, like MkPostFormAttaches. Sorting uses native drag
+// and drop; the shell owns the file list and every menu action.
+export function postFormAttachesView(inputs, emit) {
+  const { c, files } = inputs
+  if (files.length === 0) return null
+  const onDrop = to => event => {
+    const from = event.dataTransfer?.getData(FILE_DRAG)
+    if (!from) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (from !== to) emit('sortFiles', { from, to })
+  }
+  const allowDrop = event => {
+    if (!event.dataTransfer?.types.includes(FILE_DRAG)) return
+    event.preventDefault()
+    event.stopPropagation()
+    event.dataTransfer.dropEffect = 'move'
+  }
+  const menu = id => event => { event.preventDefault(); event.stopPropagation(); emit('fileMenu', { id, event }) }
+  return Element('div', { className: c.attaches },
+    Element('div', { className: c.attachFiles },
+      ...files.map(file => Element('div', {
+        className: c.attachFile, role: 'button', tabIndex: 0, draggable: true, title: file.name,
+        onClick: menu(file.id), onContextmenu: menu(file.id),
+        onKeydown: event => { if (event.key === 'Enter' || event.key === ' ') menu(file.id)(event) },
+        onDragstart: event => { event.dataTransfer?.setData(FILE_DRAG, file.id); event.stopPropagation() },
+        onDragover: allowDrop, onDragenter: allowDrop, onDrop: onDrop(file.id),
+      },
+        file.thumbnailUrl
+          ? Element('img', { className: c.attachThumbnail, src: file.thumbnailUrl, alt: file.comment ?? '', draggable: false, decoding: 'async' })
+          : Element('div', { className: c.attachThumbnail }, icon(file.icon + ' ' + c.attachIcon)),
+        file.isSensitive ? Element('div', { className: c.attachSensitive }, icon('ti ti-eye-exclamation')) : null).keyed(file.id))),
+    Element('p', { className: cls(c.attachRemain, files.length > 16 && c.attachExceeded) }, `${files.length}/16`))
+}
+
+// Pending uploads with the uploader tip, like MkTip and MkUploaderItems.
+export function postFormUploaderView(inputs, emit) {
+  const { c, t, uploader } = inputs
+  if (uploader.items.length === 0) return null
+  return Element('div', { style: { padding: '12px' } },
+    uploader.tip ? Element('div', { className: cls(c.tip, '_selectable', '_gaps_s') },
+      Element('div', { style: { fontWeight: 'bold' } }, icon('ti ti-bulb'), ` ${t.tip}:`),
+      Element('div', null, t.uploaderTip),
+      Element('div', null,
+        Element('button', { type: 'button', className: cls('_buttonPrimary', c.tipGotIt), onClick: () => emit('closeUploaderTip') }, icon('ti ti-check'), ` ${t.gotIt}`),
+        Element('button', { type: 'button', className: '_button', style: { padding: '8px', marginLeft: '4px' }, 'aria-label': t.other, onClick: event => emit('tipMenu', event) }, icon('ti ti-dots')))) : null,
+    Element('div', { className: cls(c.uploaderItems, '_gaps_s') },
+      ...uploader.items.map(item => Element('div', {
+        className: cls(c.uploaderItem, item.preprocessing && c.uploaderItemWaiting, item.uploaded && c.uploaderItemCompleted, item.failed && c.uploaderItemFailed),
+        style: { '--p': item.progress, '--pp': item.preprocessProgress },
+        onContextmenu: event => { event.preventDefault(); event.stopPropagation(); emit('uploaderContextmenu', { id: item.id, event }) },
+      },
+        Element('div', { className: c.uploaderItemInner },
+          Element('div', { className: c.uploaderItemAction },
+            Element('button', { type: 'button', className: cls('_button', c.uploaderMenuButton), 'aria-label': t.other, onClick: event => emit('uploaderMenu', { id: item.id, event }) }, icon('ti ti-dots'))),
+          Element('div', { className: c.uploaderThumbnail, style: { backgroundImage: item.thumbnail ? `url(${item.thumbnail})` : 'none' }, onClick: () => emit('uploaderThumbnail', item.id) }),
+          Element('div', { className: c.uploaderBody },
+            Element('div', { className: c.uploaderName },
+              item.isSensitive ? Element('i', { className: 'ti ti-eye-exclamation', style: { color: 'var(--MI_THEME-warn)', marginRight: '0.5em' }, 'aria-hidden': 'true' }) : null,
+              Element('span', null, item.baseName),
+              item.extension == null ? null : Element('span', { style: { opacity: 0.5 } }, item.extension)),
+            Element('div', { className: c.uploaderInfo },
+              Element('span', null, item.type),
+              Element('span', null, item.size),
+              item.preprocessing ? Element('span', null, t.preprocessing, icon('ti ti-loader-2 ' + c.spin)) : null)),
+          Element('div', { className: c.uploaderStatus },
+            item.uploading ? icon('ti ti-loader-2 ' + c.spin)
+              : item.uploaded ? icon('ti ti-circle-check ' + c.uploaderSuccess)
+                : item.failed ? icon('ti ti-circle-x ' + c.uploaderError) : null))).keyed(item.id))))
+}
+
+// The poll editor, like MkPollEditor. The shell keeps the poll and its
+// expiration fields; every control emits a `poll` patch.
+export function postFormPollView(inputs, emit) {
+  const { c, t, poll } = inputs
+  if (poll == null) return null
+  const patch = (field, value) => emit('poll', { field, value })
+  const field = (label, control) => Element('label', { className: c.pollField }, Element('span', { className: c.pollLabel }, label), control)
+  const select = (value, options, onChange) => Element('select', { className: c.pollInput, value, onChange: event => onChange(event.currentTarget.value) },
+    ...options.map(option => Element('option', { value: option.value }, option.label).keyed(option.value)))
+  return Element('div', { className: c.poll },
+    poll.choices.length < 2 ? Element('p', { className: c.pollCaution }, icon('ti ti-alert-triangle'), t.pollNoOnlyOneChoice) : null,
+    Element('ul', { className: c.pollChoices },
+      ...poll.choices.map((choice, i) => Element('li', null,
+        Element('input', { className: c.pollInput, value: choice, placeholder: poll.placeholders[i], onInput: event => { if (!event.isComposing) patch('choice', { i, value: event.currentTarget.value }) }, onCompositionend: event => patch('choice', { i, value: event.currentTarget.value }) }),
+        Element('button', { type: 'button', className: '_button', 'aria-label': t.remove, onClick: () => patch('remove', i) }, icon('ti ti-x'))).keyed(i))),
+    Element('button', { type: 'button', className: cls('_button', c.pollAdd), disabled: poll.choices.length >= 10, onClick: () => patch('add', null) },
+      poll.choices.length < 10 ? t.add : t.pollNoMore),
+    Element('label', { className: c.pollSwitch },
+      Element('input', { type: 'checkbox', checked: poll.multiple, onChange: event => patch('multiple', event.currentTarget.checked) }),
+      Element('span', null, t.pollCanMultipleVote)),
+    Element('div', { className: c.pollExpiration },
+      field(t.pollExpiration, select(poll.expiration, poll.expirationOptions, value => patch('expiration', value))),
+      poll.expiration === 'at' ? Element('div', { className: c.pollExpirationDetail },
+        field(t.pollDeadlineDate, Element('input', { className: c.pollInput, type: 'date', value: poll.atDate, onChange: event => patch('atDate', event.currentTarget.value) })),
+        field(t.pollDeadlineTime, Element('input', { className: c.pollInput, type: 'time', value: poll.atTime, onChange: event => patch('atTime', event.currentTarget.value) }))).keyed('at')
+        : poll.expiration === 'after' ? Element('div', { className: c.pollExpirationDetail },
+          field(t.pollDuration, Element('input', { className: c.pollInput, type: 'number', min: 1, value: String(poll.after), onInput: event => patch('after', Number(event.currentTarget.value) || 0) })),
+          field(' ', select(poll.unit, poll.unitOptions, value => patch('unit', value)))).keyed('after') : null))
+}
+
+// The note preview, like MkNotePreview.
+export function postFormPreviewView(inputs, emit, services) {
+  const { c, t, preview, settings } = inputs
+  if (preview == null) return null
+  const user = preview.user
+  const mfm = text => mfmView({ text, author: user, emojiUrls: user.emojis, services, settings })
+  return Element('div', { className: cls(c.preview, c.simpleNote) },
+    Element('div', { className: c.simpleAvatar }, Avatar(user: user, size: 40, link: false, preview: false, services: services, settings: settings)),
+    Element('div', { className: c.simpleMain },
+      Element('div', { className: c.simpleHeader },
+        Element('span', { className: c.simpleName }, mfmView({ text: user.name || user.username, plain: true, nowrap: true, author: user, emojiUrls: user.emojis, services, settings }))),
+      preview.useCw ? Element('p', { className: c.simpleCw },
+        preview.cw ? Element('span', { style: { marginRight: '8px' } }, mfm(preview.cw)) : null,
+        cwButton(c, t, preview.showContent, preview.summary, () => emit('togglePreviewCw'))) : null,
+      preview.useCw && !preview.showContent ? null : Element('div', null, mfm(preview.text))))
+}
+
+// The whole post form as one island: the shell keeps state, drafts, drag and
+// drop of new files, and every handler.
+export function postFormView(inputs, emit, services) {
+  const { c } = inputs
+  return [
+    Element('div', { className: c.header }, ...postFormHeaderView({ ...inputs.header, c, t: inputs.t }, emit, services)).keyed('header'),
+    ...inputs.targets.notes.map(target => postFormTargetNoteView(target, c, inputs.t, emit, services, inputs.settings).keyed(target.key)),
+    ...postFormTargetsView({ ...inputs.targets, c, t: inputs.t }, emit),
+    ...postFormBannersView(inputs, emit),
+    ...postFormEditorView({ ...inputs.editor, c, t: inputs.t }, emit, services),
+    postFormAttachesView(inputs, emit),
+    postFormUploaderView(inputs, emit),
+    postFormPollView(inputs, emit),
+    postFormPreviewView(inputs, emit, services),
+    Element('div', { className: c.footer, ref: services.slot('footer', null) }, ...postFormFooterView({ ...inputs.footer, c }, emit, services)).keyed('footer'),
   ]
 }

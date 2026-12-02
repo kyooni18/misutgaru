@@ -11,55 +11,23 @@ SPDX-License-Identifier: AGPL-3.0-only
 	@dragleave="onDragleave"
 	@drop.stop="onDrop"
 >
-	<MunIsland ref="headerIsland" :class="$style.header" :load="loadHeader" :inputs="headerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
-	<MkNoteSimple v-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote"/>
-	<MkNoteSimple v-if="renoteTargetNote" :class="$style.targetNote" :note="renoteTargetNote"/>
-	<MunIsland v-if="quoteId || visibility === 'specified'" :load="loadTargets" :inputs="targetsInputs" @event="onBodyEvent" @error="reportIslandError"/>
-	<MkInfo v-if="!store.r.tips.value.postForm" :class="$style.showHowToUse" closable @close="closeTip('postForm')">
-		<button class="_textButton" @click="showTour">{{ i18n.ts._postForm.showHowToUse }}</button>
-	</MkInfo>
-	<MkInfo v-if="scheduledAt != null" :class="$style.scheduledAt">
-		<I18n :src="i18n.ts.scheduleToPostOnX" tag="span">
-			<template #x>
-				<MkTime :time="scheduledAt" :mode="'detail'" style="font-weight: bold;"/>
-			</template>
-		</I18n> - <button class="_textButton" @click="cancelSchedule()">{{ i18n.ts.cancel }}</button>
-	</MkInfo>
-	<MkInfo v-if="hasNotSpecifiedMentions" warn :class="$style.hasNotSpecifiedMentions">{{ i18n.ts.notSpecifiedMentionWarning }} - <button class="_textButton" @click="addMissingMention()">{{ i18n.ts.add }}</button></MkInfo>
-	<MunIsland :load="loadEditor" :inputs="editorInputs" :services="islandServices" @event="onBodyEvent" @error="reportIslandError"/>
-	<XPostFormAttaches v-model="files" @detach="detachFile" @changeSensitive="updateFileSensitive" @changeName="updateFileName"/>
-	<div v-if="uploader.items.value.length > 0" style="padding: 12px;">
-		<MkTip k="postFormUploader">
-			{{ i18n.ts._postForm.uploaderTip }}
-		</MkTip>
-		<MkUploaderItems :items="uploader.items.value" @showMenu="(item, ev) => showPerUploadItemMenu(item, ev)" @showMenuViaContextmenu="(item, ev) => showPerUploadItemMenuViaContextmenu(item, ev)"/>
-	</div>
-	<MkPollEditor v-if="poll" v-model="poll" @destroyed="poll = null"/>
-	<MkNotePreview v-if="showPreview" :class="$style.preview" :text="text" :files="files" :poll="poll ?? undefined" :useCw="useCw" :cw="cw" :user="postAccount ?? $i"/>
-	<div v-if="showingOptions" style="padding: 8px 16px;">
-	</div>
-	<MunIsland ref="footerEl" :class="$style.footer" :load="loadFooter" :inputs="footerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
+	<MunIsland :load="loadPostForm" :inputs="islandInputs" :services="islandServices" @event="onIslandEvent" @error="reportIslandError"/>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, ref, computed, useTemplateRef, onUnmounted, onBeforeUnmount, useCssModule } from 'vue';
+import { watch, nextTick, onMounted, defineAsyncComponent, provide, inject, shallowRef, ref, computed, toRaw, useTemplateRef, onUnmounted, onBeforeUnmount, useCssModule } from 'vue';
 import * as mfm from 'mfm-js';
 import * as Misskey from 'misskey-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
 import { toASCII, toUnicode } from 'punycode.js';
 import { host, url } from '@@/js/config.js';
-import MkUploaderItems from './MkUploaderItems.vue';
 import type { DirectiveBinding, ObjectDirective, ShallowRef } from 'vue';
 import type { PostFormProps } from '@/types/post-form.js';
 import type { MenuItem } from '@/types/menu.js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.types.js';
 import type { UploaderItem } from '@/composables/use-uploader.js';
-import MkNotePreview from '@/components/MkNotePreview.vue';
-import XPostFormAttaches from '@/components/MkPostFormAttaches.vue';
 import XTextCounter from '@/components/MkPostForm.TextCounter.vue';
-import MkPollEditor from '@/components/MkPollEditor.vue';
-import MkNoteSimple from '@/components/MkNoteSimple.vue';
 import { erase, unique } from '@/utility/array.js';
 import { extractMentions } from '@/utility/extract-mentions.js';
 import { formatTimeString } from '@/utility/format-time-string.js';
@@ -68,7 +36,6 @@ import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { chooseDriveFile } from '@/utility/drive.js';
 import { store } from '@/store.js';
-import MkInfo from '@/components/MkInfo.vue';
 import { i18n } from '@/i18n.js';
 import { instance } from '@/instance.js';
 import { ensureSignin, notesCount, incNotesCount } from '@/i.js';
@@ -90,7 +57,23 @@ import { closeTip } from '@/tips.js';
 import MunIsland from '@/components/MunIsland.vue';
 import { attachTooltip } from '@/directives/tooltip.js';
 import { clickAnimeDirective } from '@/directives/click-anime.js';
-import type { PostFormEditorInputs, PostFormFooterInputs, PostFormHeaderInputs, PostFormServices, PostFormTargetsInputs } from '@/hybrid/post-form.js';
+import type { PostFormEditorInputs, PostFormFooterInputs, PostFormFullServices, PostFormHeaderInputs, PostFormInputs, PostFormPollInputs, PostFormServices, PostFormTargetNote, PostFormTargetsInputs } from '@/hybrid/post-form.js';
+import type { NoteActionServices } from '@/utility/note-native-services.js';
+import type { MkABehavior } from '@/components/global/MkA.vue';
+import { createNoteServices, noteSettings } from '@/utility/note-native-services.js';
+import { createSnapshotChannel } from '@/hybrid/contracts.js';
+import { useRouter } from '@/router.js';
+import { showAttachMenu } from '@/utility/post-form-attach-menu.js';
+import { getUploadName } from '@/composables/use-uploader.js';
+import { hideAllTips } from '@/tips.js';
+import { formatDateTimeString } from '@/utility/format-time-string.js';
+import { addTime } from '@/utility/time.js';
+import bytes from '@/filters/bytes.js';
+import { isPreviewable, getType } from '@/utility/lightbox.js';
+import type { Content } from '@/components/MkLightbox.types.js';
+import { dateTimeFormat } from '@@/js/intl-const.js';
+import { formatRelativeTime } from '@@/js/relative-time.js';
+import { useLowresTime } from '@@/js/use-lowres-time.js';
 
 const $i = ensureSignin();
 
@@ -127,8 +110,7 @@ const visibilityButton = computed(() => islandElements.value.visibility ?? null)
 const otherSettingsButton = computed(() => islandElements.value.other ?? null);
 const accountMenuEl = computed(() => islandElements.value.account ?? null);
 const submitButtonEl = computed(() => islandElements.value.submit ?? null);
-const footerIsland = useTemplateRef<{ $el: HTMLElement }>('footerEl');
-const footerEl = computed(() => (footerIsland.value?.$el as HTMLElement | undefined) ?? null);
+const footerEl = computed(() => islandElements.value.footer ?? null);
 
 const posting = ref(false);
 const posted = ref(false);
@@ -1402,7 +1384,7 @@ async function schedule() {
 
 //#region native toolbars
 const classes = useCssModule();
-const islandServices: PostFormServices = Object.freeze({
+const slotServices: PostFormServices = Object.freeze({
 	slot: (() => {
 		const slots = new Map<string, (element: HTMLElement | null) => void>();
 		return (key: string, tooltip: string | null, clickAnime = false) => {
@@ -1430,9 +1412,26 @@ const islandServices: PostFormServices = Object.freeze({
 		};
 	})(),
 });
-const loadHeader = () => import('@/hybrid/post-form.js').then(module => module.postFormHeader);
-const loadFooter = () => import('@/hybrid/post-form.js').then(module => module.postFormFooter);
-const reportIslandError = (error: unknown) => console.error('Post form toolbar island failed', error);
+// MFM, avatars and links in the target notes and preview use the note services.
+const noop = () => {};
+const islandServices: PostFormFullServices = Object.freeze({
+	...createNoteServices({
+		router: useRouter(),
+		linkBehavior: inject<MkABehavior>('linkNavigationBehavior', null),
+		inWindow: inject<boolean>('inWindow', false),
+		actions: {
+			ref: () => noop,
+			reply: noop, renote: noop, toggleReact: noop, reactViaMfmEmoji: noop, showMenu: noop, clip: noop,
+			showRenoteMenu: noop, openThread: noop, onPostClick: noop, onContextmenu: noop, setShowContent: noop,
+			setCollapsed: noop, expandRenote: noop, unmute: noop, updateReaction: noop, registerGallery: noop,
+			motion: createSnapshotChannel(true),
+			live: createSnapshotChannel({ reactions: {}, reactionEmojis: {}, myReaction: null, reactionCount: 0, pollChoices: [] }),
+		} satisfies NoteActionServices,
+	}),
+	slot: slotServices.slot,
+});
+const loadPostForm = () => import('@/hybrid/post-form.js').then(module => module.postForm);
+const reportIslandError = (error: unknown) => console.error('Post form island failed', error);
 
 const toolbarClasses = Object.freeze({ ...classes });
 const headerInputs = computed<PostFormHeaderInputs>(() => Object.freeze({
@@ -1455,9 +1454,9 @@ const footerInputs = computed<PostFormFooterInputs>(() => Object.freeze({
 	left: Object.freeze([
 		{ key: 'uploadFile', text: i18n.ts.attachFile + ' (' + i18n.ts.upload + ')', icon: 'ti ti-photo-plus' },
 		{ key: 'driveFile', text: i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')', icon: 'ti ti-cloud-download' },
-		{ key: 'poll', text: i18n.ts.poll, icon: 'ti ti-chart-arrows', active: poll.value != null },
-		{ key: 'cw', text: i18n.ts.useCw, icon: 'ti ti-eye-off', active: useCw.value },
-		{ key: 'hashtags', text: i18n.ts.hashtags, icon: 'ti ti-hash', active: withHashtags.value },
+		{ key: 'togglePoll', text: i18n.ts.poll, icon: 'ti ti-chart-arrows', active: poll.value != null },
+		{ key: 'toggleCw', text: i18n.ts.useCw, icon: 'ti ti-eye-off', active: useCw.value },
+		{ key: 'toggleHashtags', text: i18n.ts.hashtags, icon: 'ti ti-hash', active: withHashtags.value },
 		{ key: 'mention', text: i18n.ts.mention, icon: 'ti ti-at' },
 		...(showAddMfmFunction.value ? [{ key: 'mfmFunction', text: i18n.ts.addMfmFunction, icon: 'ti ti-palette' }] : []),
 		...(postFormActions.length > 0 ? [{ key: 'plugins', text: i18n.ts.plugins, icon: 'ti ti-plug' }] : []),
@@ -1465,8 +1464,6 @@ const footerInputs = computed<PostFormFooterInputs>(() => Object.freeze({
 	right: Object.freeze([{ key: 'emoji', text: i18n.ts.emoji, icon: 'ti ti-mood-happy' }]),
 }));
 
-const loadTargets = () => import('@/hybrid/post-form.js').then(module => module.postFormTargets);
-const loadEditor = () => import('@/hybrid/post-form.js').then(module => module.postFormEditor);
 const hashtagsListId = `postFormHashtags-${Math.random().toString(36).slice(2)}`;
 
 const targetsInputs = computed<PostFormTargetsInputs>(() => Object.freeze({
@@ -1552,14 +1549,264 @@ function onToolbarEvent(name: string, payload: unknown) {
 		case 'post': void post(ev); break;
 		case 'uploadFile': chooseFileFromPc(ev); break;
 		case 'driveFile': chooseFileFromDrive(ev); break;
-		case 'poll': togglePoll(); break;
-		case 'cw': useCw.value = !useCw.value; break;
-		case 'hashtags': withHashtags.value = !withHashtags.value; break;
+		case 'togglePoll': togglePoll(); break;
+		case 'toggleCw': useCw.value = !useCw.value; break;
+		case 'toggleHashtags': withHashtags.value = !withHashtags.value; break;
 		case 'mention': insertMention(); break;
 		case 'mfmFunction': void insertMfmFunction(ev); break;
 		case 'plugins': showActions(ev); break;
 		case 'emoji': void insertEmoji(ev); break;
 	}
+}
+//#endregion
+
+//#region native body
+const targetShowContent = ref<Record<string, boolean>>({});
+const previewShowContent = ref(false);
+
+function cwSummary(text: string | null, files: readonly unknown[] | undefined, poll: unknown, quote = false): string {
+	return [
+		...(text ? [i18n.tsx._cw.chars({ count: text.length })] : []),
+		...(quote ? [i18n.ts.quote] : []),
+		...(files && files.length !== 0 ? [i18n.tsx._cw.files({ count: files.length })] : []),
+		...(poll != null ? [i18n.ts.poll] : []),
+	].join(' / ');
+}
+
+function targetNote(key: string, note: Misskey.entities.Note | null | undefined): PostFormTargetNote {
+	const raw = note ? toRaw(note) : null;
+	return Object.freeze({
+		key,
+		note: raw,
+		showContent: raw ? targetShowContent.value[raw.id] ?? false : false,
+		summary: raw ? cwSummary(raw.text, raw.files, raw.poll, raw.renoteId != null) : '',
+		extra: raw ? [
+			...(raw.files && raw.files.length > 0 ? [i18n.tsx._cw.files({ count: raw.files.length })] : []),
+			...(raw.poll ? [i18n.ts.poll] : []),
+		].join(' / ') || null : null,
+	});
+}
+
+// The poll editor's expiration fields, kept beside the poll like MkPollEditor did.
+const pollExpiration = ref({
+	mode: 'infinite' as PostFormPollInputs['expiration'],
+	atDate: formatDateTimeString(addTime(new Date(), 1, 'day'), 'yyyy-MM-dd'),
+	atTime: '00:00',
+	after: 0,
+	unit: 'second' as PostFormPollInputs['unit'],
+});
+watch(poll, (value, old) => {
+	if (value == null || old != null) return;
+	const state = pollExpiration.value;
+	if (value.expiresAt) {
+		const expiresAt = new Date(value.expiresAt);
+		pollExpiration.value = { ...state, mode: 'at', atDate: formatDateTimeString(expiresAt, 'yyyy-MM-dd'), atTime: formatDateTimeString(expiresAt, 'HH:mm') };
+	} else if (typeof value.expiredAfter === 'number') {
+		pollExpiration.value = { ...state, mode: 'after', after: value.expiredAfter / 1000, unit: 'second' };
+	} else {
+		pollExpiration.value = { ...state, mode: 'infinite' };
+	}
+}, { flush: 'sync' });
+
+const unitMs = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
+function updatePoll(field: string, value: unknown) {
+	const current = poll.value;
+	if (current == null) return;
+	let choices = current.choices;
+	let multiple = current.multiple;
+	const state = { ...pollExpiration.value };
+	switch (field) {
+		case 'choice': { const { i, value: text } = value as { i: number; value: string }; choices = choices.map((c, index) => index === i ? text : c); break; }
+		case 'remove': choices = choices.filter((_, index) => index !== value); break;
+		case 'add': if (choices.length < 10) choices = [...choices, '']; break;
+		case 'multiple': multiple = value as boolean; break;
+		case 'expiration': state.mode = value as PostFormPollInputs['expiration']; break;
+		case 'atDate': state.atDate = value as string; break;
+		case 'atTime': state.atTime = value as string; break;
+		case 'after': state.after = value as number; break;
+		case 'unit': state.unit = value as PostFormPollInputs['unit']; break;
+	}
+	pollExpiration.value = state;
+	poll.value = {
+		choices,
+		multiple,
+		expiresAt: state.mode === 'at' ? new Date(`${state.atDate} ${state.atTime}`).getTime() : null,
+		expiredAfter: state.mode === 'after' ? Math.floor(state.after) * unitMs[state.unit] : null,
+	};
+}
+
+const pollExpirationOptions = Object.freeze([
+	{ label: i18n.ts._poll.infinite, value: 'infinite' },
+	{ label: i18n.ts._poll.at, value: 'at' },
+	{ label: i18n.ts._poll.after, value: 'after' },
+]);
+const pollUnitOptions = Object.freeze([
+	{ label: i18n.ts._time.second, value: 'second' },
+	{ label: i18n.ts._time.minute, value: 'minute' },
+	{ label: i18n.ts._time.hour, value: 'hour' },
+	{ label: i18n.ts._time.day, value: 'day' },
+]);
+
+const lowresNow = useLowresTime();
+const relativeTimeLocale = { ago: i18n.tsx._ago, timeIn: i18n.tsx._timeIn, justNow: i18n.ts._ago.justNow };
+const scheduledBanner = computed(() => {
+	if (scheduledAt.value == null) return null;
+	const time = `${dateTimeFormat.format(scheduledAt.value)} (${formatRelativeTime((lowresNow.value - scheduledAt.value) / 1000, relativeTimeLocale)})`;
+	const [before, after] = i18n.ts.scheduleToPostOnX.split('{x}');
+	return Object.freeze({ before: before ?? '', time, after: after ?? '' });
+});
+
+function fileIcon(type: string): string {
+	if (type.startsWith('image/')) return 'ti ti-photo';
+	if (type.startsWith('video/')) return 'ti ti-video';
+	if (type.startsWith('audio/')) return 'ti ti-music';
+	return 'ti ti-file';
+}
+
+const islandStrings = Object.freeze({
+	cancel: i18n.ts.cancel, account: i18n.ts.account, visibility: i18n.ts.visibility, disableFederation: i18n.ts._visibility.disableFederation, other: i18n.ts.other,
+	quoteAttached: i18n.ts.quoteAttached, recipient: i18n.ts.recipient, remove: i18n.ts.remove, add: i18n.ts.add,
+	annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags,
+	cwShow: i18n.ts._cw.show, cwHide: i18n.ts._cw.hide, deletedNote: i18n.ts.deletedNote,
+	showHowToUse: i18n.ts._postForm.showHowToUse, close: i18n.ts.close, notSpecifiedMentionWarning: i18n.ts.notSpecifiedMentionWarning,
+	tip: i18n.ts.tip, gotIt: i18n.ts.gotIt, uploaderTip: i18n.ts._postForm.uploaderTip, preprocessing: i18n.ts.preprocessing,
+	pollNoOnlyOneChoice: i18n.ts._poll.noOnlyOneChoice, pollNoMore: i18n.ts._poll.noMore, pollCanMultipleVote: i18n.ts._poll.canMultipleVote,
+	pollExpiration: i18n.ts._poll.expiration, pollDeadlineDate: i18n.ts._poll.deadlineDate, pollDeadlineTime: i18n.ts._poll.deadlineTime, pollDuration: i18n.ts._poll.duration,
+});
+
+const islandInputs = computed<PostFormInputs>(() => {
+	const previewUser = postAccount.value ?? $i;
+	const currentPoll = poll.value;
+	return Object.freeze({
+		c: toolbarClasses,
+		t: islandStrings,
+		settings: noteSettings.value,
+		header: headerInputs.value,
+		targets: Object.freeze({
+			...targetsInputs.value,
+			notes: Object.freeze([
+				...(replyTargetNote.value ? [targetNote('reply', replyTargetNote.value)] : []),
+				...(renoteTargetNote.value ? [targetNote('renote', renoteTargetNote.value)] : []),
+			]),
+		}),
+		banners: Object.freeze({
+			howToUse: !store.r.tips.value.postForm,
+			scheduled: scheduledBanner.value,
+			missingMention: hasNotSpecifiedMentions.value,
+		}),
+		editor: editorInputs.value,
+		files: Object.freeze(files.value.map(file => Object.freeze({
+			id: file.id, name: file.name, comment: file.comment, thumbnailUrl: file.thumbnailUrl, icon: fileIcon(file.type), isSensitive: file.isSensitive,
+		}))),
+		uploader: Object.freeze({
+			tip: !store.r.tips.value.postFormUploader,
+			items: Object.freeze(uploader.items.value.map(item => {
+				const name = getUploadName(item);
+				const dot = name.lastIndexOf('.');
+				return Object.freeze({
+					id: item.id,
+					baseName: dot === -1 ? name : name.substring(0, dot),
+					extension: dot === -1 ? null : name.substring(dot),
+					type: item.file.type,
+					size: item.compressedSize
+						? `(${i18n.tsx._uploader.compressedToX({ x: bytes(item.compressedSize) })} = ${i18n.tsx._uploader.savedXPercent({ x: Math.round((1 - item.compressedSize / item.file.size) * 100) })})`
+						: bytes(item.file.size),
+					thumbnail: item.thumbnail,
+					isSensitive: item.isSensitive ?? false,
+					preprocessing: item.preprocessing,
+					uploading: item.uploading,
+					uploaded: item.uploaded != null,
+					failed: item.uploadFailed,
+					progress: item.progress != null ? `${item.progress.value / item.progress.max * 100}%` : '0%',
+					preprocessProgress: item.preprocessProgress != null ? `${item.preprocessProgress * 100}%` : '100%',
+				});
+			})),
+		}),
+		poll: currentPoll == null ? null : Object.freeze({
+			choices: Object.freeze([...currentPoll.choices]),
+			placeholders: Object.freeze(currentPoll.choices.map((_, i) => i18n.tsx._poll.choiceN({ n: i + 1 }))),
+			multiple: currentPoll.multiple,
+			expiration: pollExpiration.value.mode,
+			expirationOptions: pollExpirationOptions,
+			atDate: pollExpiration.value.atDate,
+			atTime: pollExpiration.value.atTime,
+			after: pollExpiration.value.after,
+			unit: pollExpiration.value.unit,
+			unitOptions: pollUnitOptions,
+		}),
+		preview: showPreview.value ? Object.freeze({
+			user: toRaw(previewUser),
+			text: text.value.trim(),
+			cw: cw.value,
+			useCw: useCw.value,
+			showContent: previewShowContent.value,
+			summary: cwSummary(text.value.trim(), files.value, currentPoll),
+		}) : null,
+	});
+});
+
+function onIslandEvent(name: string, payload: unknown) {
+	switch (name) {
+		case 'toggleTargetCw': {
+			const id = payload as string;
+			targetShowContent.value = { ...targetShowContent.value, [id]: !targetShowContent.value[id] };
+			return;
+		}
+		case 'togglePreviewCw': previewShowContent.value = !previewShowContent.value; return;
+		case 'showTour': showTour(); return;
+		case 'closeHowToUse': closeTip('postForm'); return;
+		case 'cancelSchedule': cancelSchedule(); return;
+		case 'addMissingMention': addMissingMention(); return;
+		case 'sortFiles': {
+			const { from, to } = payload as { from: string; to: string };
+			const list = [...files.value];
+			const fromIndex = list.findIndex(f => f.id === from);
+			const toIndex = list.findIndex(f => f.id === to);
+			if (fromIndex === -1 || toIndex === -1) return;
+			list.splice(toIndex, 0, ...list.splice(fromIndex, 1));
+			files.value = list;
+			return;
+		}
+		case 'fileMenu': {
+			const { id, event } = payload as { id: string; event: MouseEvent | KeyboardEvent };
+			const file = files.value.find(f => f.id === id);
+			if (file) showAttachMenu(file, files.value, event, { mock: props.mock, detach: detachFile, changeSensitive: updateFileSensitive, changeName: updateFileName });
+			return;
+		}
+		case 'closeUploaderTip': closeTip('postFormUploader'); return;
+		case 'tipMenu': {
+			const ev = payload as PointerEvent;
+			os.popupMenu([{ icon: 'ti ti-bulb-off', text: i18n.ts.hideAllTips, danger: true, action: () => { hideAllTips(); os.success(); } }], ev.currentTarget ?? ev.target);
+			return;
+		}
+		case 'uploaderMenu':
+		case 'uploaderContextmenu': {
+			const { id, event } = payload as { id: string; event: PointerEvent };
+			const item = uploader.items.value.find(i => i.id === id);
+			if (item == null) return;
+			if (name === 'uploaderMenu') showPerUploadItemMenu(item, event);
+			else if (window.getSelection()?.toString() === '') showPerUploadItemMenuViaContextmenu(item, event);
+			return;
+		}
+		case 'uploaderThumbnail': void openUploadPreview(payload as string); return;
+		case 'poll': { const { field, value } = payload as { field: string; value: unknown }; updatePoll(field, value); return; }
+	}
+	onBodyEvent(name, payload);
+	onToolbarEvent(name, payload);
+}
+
+async function openUploadPreview(id: string) {
+	const item = uploader.items.value.find(i => i.id === id);
+	if (item == null || !isPreviewable(item.file.type)) return;
+	const contents = uploader.items.value
+		.filter(i => isPreviewable(i.file.type))
+		.map<Content>(i => ({ id: i.id, type: getType(i.file.type), url: i.objectUrl, thumbnailUrl: i.thumbnail, filename: getUploadName(i) }));
+	const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkLightbox.vue').then(x => x.default), {
+		defaultIndex: contents.findIndex(content => content.id === id),
+		contents,
+	}, {
+		closed: () => dispose(),
+	});
 }
 //#endregion
 
@@ -2114,4 +2361,437 @@ html[data-color-scheme=light] .preview {
 	}
 
 }
+
+//#region native body
+.cwButton {
+	display: block;
+	width: 100%;
+	margin: 4px 0;
+	padding: 6px 12px;
+	border-radius: 999px;
+	font-size: 0.85em;
+	background: var(--MI_THEME-buttonBg);
+
+	&:hover {
+		background: var(--MI_THEME-buttonHoverBg);
+	}
+}
+
+.simpleNote {
+	display: flex;
+	font-size: 0.95em;
+}
+
+.simpleAvatar {
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	margin: 0 10px 0 0;
+}
+
+.simpleMain {
+	flex: 1;
+	min-width: 0;
+}
+
+.simpleHeader {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5em;
+	margin-bottom: 2px;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.simpleName {
+	font-weight: bold;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.simpleAcct {
+	opacity: 0.7;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.simpleTime {
+	margin-left: auto;
+	opacity: 0.7;
+	font-size: 0.9em;
+}
+
+.simpleCw {
+	cursor: default;
+	display: block;
+	margin: 0;
+	padding: 0;
+	overflow-wrap: break-word;
+}
+
+.simpleText {
+	cursor: default;
+	overflow-wrap: break-word;
+}
+
+.deletedNote {
+	text-align: center;
+	--color: light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15));
+	background-image: repeating-linear-gradient(135deg, transparent, transparent 10px, var(--color) 4px, var(--color) 14px);
+	border-radius: 8px;
+	margin: 0 20px 16px 20px;
+	padding: 8px;
+}
+
+.info {
+	display: flex;
+	align-items: center;
+	padding: 12px 14px;
+	font-size: 90%;
+	background: var(--MI_THEME-infoBg);
+	color: var(--MI_THEME-infoFg);
+	border-radius: var(--MI-radius);
+}
+
+.infoWarn {
+	background: var(--MI_THEME-infoWarnBg);
+	color: var(--MI_THEME-infoWarnFg);
+}
+
+.infoIcon {
+	margin-right: 4px;
+}
+
+.infoClose {
+	margin-left: auto;
+	padding: 4px;
+}
+
+.attaches {
+	padding: 8px 16px;
+	position: relative;
+}
+
+.attachFiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.attachFile {
+	position: relative;
+	width: 64px;
+	height: 64px;
+	border-radius: 4px;
+	overflow: hidden;
+	cursor: move;
+
+	&:focus-visible {
+		outline-offset: 4px;
+	}
+}
+
+.attachThumbnail {
+	display: flex;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	pointer-events: none;
+	background: var(--MI_THEME-panel);
+	color: var(--MI_THEME-fg);
+}
+
+.attachIcon {
+	margin: auto;
+	font-size: 1.5em;
+	opacity: 0.7;
+}
+
+.attachSensitive {
+	display: flex;
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+	background: rgba(17, 17, 17, .7);
+	color: #fff;
+
+	> i {
+		margin: auto;
+	}
+}
+
+.attachRemain {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	margin: 0;
+	font-size: 90%;
+}
+
+.attachExceeded {
+	color: var(--MI_THEME-error);
+}
+
+.tip {
+	margin-bottom: 8px;
+	padding: 12px 14px;
+	font-size: 90%;
+	background: var(--MI_THEME-infoBg);
+	color: var(--MI_THEME-infoFg);
+	border-radius: var(--MI-radius);
+}
+
+.tipGotIt {
+	padding: 4px 12px;
+	border-radius: 999px;
+	font-size: 0.9em;
+}
+
+@keyframes spin {
+	to { transform: rotate(360deg); }
+}
+
+.spin {
+	display: inline-block;
+	margin-left: 0.5em;
+	animation: spin 1s linear infinite;
+}
+
+.uploaderItem {
+	position: relative;
+	border-radius: 10px;
+	overflow: clip;
+	background: var(--MI_THEME-panel);
+
+	&::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: var(--p);
+		height: 100%;
+		background: color(from var(--MI_THEME-accent) srgb r g b / 0.5);
+		transition: width 0.2s ease, left 0.2s ease;
+	}
+}
+
+.uploaderItemWaiting::after {
+	--c: color(from var(--MI_THEME-accent) srgb r g b / 0.25);
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--pp, 100%);
+	height: 100%;
+	background: linear-gradient(-45deg, transparent 25%, var(--c) 25%, var(--c) 50%, transparent 50%, transparent 75%, var(--c) 75%, var(--c));
+	background-size: 25px 25px;
+	animation: stripe .8s infinite linear;
+}
+
+.uploaderItemCompleted {
+	&::before {
+		left: 100%;
+	}
+
+	.uploaderBody {
+		color: var(--MI_THEME-accent);
+	}
+}
+
+.uploaderItemFailed .uploaderBody {
+	color: var(--MI_THEME-error);
+}
+
+@keyframes stripe {
+	0% { background-position-x: 0; }
+	100% { background-position-x: -25px; }
+}
+
+.uploaderItemInner {
+	position: relative;
+	z-index: 1;
+	padding: 8px 16px;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.uploaderMenuButton {
+	width: 36px;
+	height: 36px;
+	border-radius: 999px;
+	background: var(--MI_THEME-buttonBg);
+}
+
+.uploaderThumbnail {
+	flex-shrink: 0;
+	width: 70px;
+	height: 70px;
+	background-color: var(--MI_THEME-bg);
+	background-size: contain;
+	background-position: center;
+	background-repeat: no-repeat;
+	border-radius: 6px;
+}
+
+.uploaderBody {
+	flex: 1;
+	min-width: 0;
+}
+
+.uploaderName {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.uploaderInfo {
+	opacity: 0.7;
+	margin-top: 4px;
+	font-size: 90%;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.uploaderStatus {
+	font-size: 28px;
+}
+
+.uploaderSuccess {
+	color: var(--MI_THEME-success);
+}
+
+.uploaderError {
+	color: var(--MI_THEME-error);
+}
+
+@container (max-width: 500px) {
+	.uploaderItemInner {
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.uploaderBody {
+		font-size: 90%;
+		text-align: center;
+		width: 100%;
+	}
+
+	.uploaderItemAction {
+		position: absolute;
+		top: 8px;
+		left: 8px;
+	}
+
+	.uploaderInfo {
+		justify-content: center;
+	}
+
+	.uploaderStatus {
+		position: absolute;
+		top: 8px;
+		right: 8px;
+	}
+}
+
+.poll {
+	padding: 8px 16px;
+}
+
+.pollCaution {
+	margin: 0 0 8px 0;
+	font-size: 0.8em;
+	color: #f00;
+
+	> i {
+		margin-right: 4px;
+	}
+}
+
+.pollChoices {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	> li {
+		display: flex;
+		margin: 8px 0;
+
+		> input {
+			flex: 1;
+		}
+
+		> button {
+			width: 32px;
+			padding: 4px 0;
+		}
+	}
+}
+
+.pollInput {
+	box-sizing: border-box;
+	min-width: 0;
+	height: 36px;
+	padding: 0 10px;
+	font: inherit;
+	font-size: 0.9em;
+	color: var(--MI_THEME-fg);
+	background: var(--MI_THEME-panel);
+	border: solid 1px var(--MI_THEME-divider);
+	border-radius: 6px;
+	outline: none;
+
+	&:focus {
+		border-color: var(--MI_THEME-accent);
+	}
+}
+
+.pollAdd {
+	margin: 8px 0;
+	padding: 8px 16px;
+	border-radius: 6px;
+	background: var(--MI_THEME-buttonBg);
+
+	&:disabled {
+		opacity: 0.5;
+	}
+}
+
+.pollSwitch {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0;
+}
+
+.pollExpiration {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin: 16px 8px 0;
+}
+
+.pollExpirationDetail {
+	display: flex;
+	flex-grow: 9999;
+	align-items: end;
+	gap: 4px;
+}
+
+.pollField {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.pollLabel {
+	font-size: 0.85em;
+	opacity: 0.8;
+}
+//#endregion
 </style>
