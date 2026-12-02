@@ -250,6 +250,10 @@ for the primary action and selection only.
 
 ## 6. Target layout
 
+> Superseded by [UI_DIRECTION-2026-12-03.md](UI_DIRECTION-2026-12-03.md), which
+> derives the target from Misutgaru's own tasks and its five page hosts instead
+> of the reference product's window grid. The findings above still stand.
+
 Named tiers, chosen from content pressure (LAYOUT-01). Width is the content
 container, not the device; input type is detected separately.
 
