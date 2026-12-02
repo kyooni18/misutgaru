@@ -71,3 +71,61 @@ export function postFormFooterView(inputs, emit, services) {
     Element('div', { className: c.footerRight }, ...inputs.right.map(button)),
   ]
 }
+
+// The quote and recipient rows, between the Vue target notes and info banners.
+export function postFormTargetsView(inputs, emit) {
+  const { c, t } = inputs
+  return [
+    inputs.quoted ? Element('div', { className: c.withQuote },
+      icon('ti ti-quote'), ` ${t.quoteAttached}`,
+      Element('button', { type: 'button', 'aria-label': t.cancel, onClick: () => emit('removeQuote') }, icon('ti ti-x'))) : null,
+    inputs.recipients == null ? null : Element('div', { className: c.toSpecified },
+      Element('span', { style: { marginRight: '8px' } }, t.recipient),
+      Element('div', { className: c.visibleUsers },
+        ...inputs.recipients.map(user => Element('span', { className: c.visibleUser },
+          Element('span', null,
+            Element('span', null, `@${user.username}`),
+            user.host == null ? null : Element('span', { style: { opacity: 0.5 } }, `@${user.host}`)),
+          Element('button', { type: 'button', className: '_button', style: { padding: '4px 8px' }, 'aria-label': t.remove, onClick: () => emit('removeRecipient', user.id) }, icon('ti ti-x'))).keyed(user.id)),
+        Element('button', { type: 'button', className: '_buttonPrimary', style: { padding: '4px', borderRadius: '8px' }, 'aria-label': t.add, onClick: () => emit('addRecipient') }, icon('ti ti-plus ti-fw')))),
+  ]
+}
+
+// The CW, text and hashtag fields. The Vue shell owns their values, like
+// v-model: input during IME composition is not committed until it ends, and
+// `services.slot` hands the elements to autocomplete, caret and focus code.
+export function postFormEditorView(inputs, emit, services) {
+  const { c, t } = inputs
+  const commit = name => event => { if (!event.isComposing) emit(name, event.currentTarget.value) }
+  const forward = name => event => emit(name, event)
+  const composeEnd = name => event => { emit('compositionend', event); emit(name, event.currentTarget.value) }
+  const counter = (remaining, over, className, overClass) => remaining == null ? null
+    : Element('div', { className: cls('_acrylic', className, over && overClass) }, String(remaining))
+
+  return [
+    Element('div', { className: c.cwOuter, style: { display: inputs.useCw ? '' : 'none' } },
+      Element('input', {
+        className: c.cw, value: inputs.cw, placeholder: t.annotation,
+        onInput: commit('cw'), onKeydown: forward('keydown'), onKeyup: forward('keyup'), onCompositionend: composeEnd('cw'),
+        ref: services.slot('cwInput', null),
+      }),
+      counter(inputs.cwRemaining, inputs.cwOver, c.cwTextCount, c.cwTextOver)),
+    Element('div', { className: cls(c.textOuter, inputs.useCw && c.withCw) },
+      inputs.channelColor == null ? null : Element('div', { className: c.colorBar, style: { background: inputs.channelColor } }),
+      Element('textarea', {
+        className: c.text, value: inputs.text, disabled: inputs.disabled, readOnly: inputs.readOnly, placeholder: inputs.placeholder,
+        'data-testid': 'post-form-text',
+        onInput: commit('text'), onKeydown: forward('keydown'), onKeyup: forward('keyup'), onPaste: forward('paste'),
+        onCompositionupdate: forward('compositionupdate'), onCompositionend: composeEnd('text'),
+        ref: services.slot('textarea', null),
+      }),
+      counter(inputs.textRemaining, inputs.textOver, c.textCount, c.textOver)),
+    Element('input', {
+      className: c.hashtags, value: inputs.hashtags, placeholder: t.hashtags, list: inputs.datalistId,
+      style: { display: inputs.withHashtags ? '' : 'none' },
+      onInput: commit('hashtags'), onCompositionend: composeEnd('hashtags'),
+      ref: services.slot('hashtagsInput', null),
+    }),
+    Element('datalist', { id: inputs.datalistId }, ...inputs.recentHashtags.map(tag => Element('option', { value: tag }).keyed(tag))),
+  ]
+}

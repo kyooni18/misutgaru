@@ -46,16 +46,21 @@ window.safeDrawer=()=>{
 window.changeActions=()=>actions.publish(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Changed',icon:'ti-test',highlighted:true,handler:()=>clicks+=2})]}));
 window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navPanel.remove()};`;
 const numberEntry = `import {createApp,h,ref} from 'vue'; import MkNumber from '/src/components/MkNumber.vue'; const value=ref(100),visible=ref(true); window.numberFixture={change:n=>value.value=n,hide:()=>visible.value=false}; createApp({render:()=>h('main',visible.value?[h(MkNumber,{value:value.value})]:[])}).mount('#app');`;
+const editorEntry = `import {postFormEditor} from '/src/hybrid/post-form.ts'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
+const base={c:{},t:{annotation:'CW',hashtags:'Tags'},cw:'',useCw:false,cwRemaining:null,cwOver:false,text:'',textRemaining:null,textOver:false,disabled:false,readOnly:false,placeholder:'',channelColor:null,withHashtags:false,hashtags:'',datalistId:'tags',recentHashtags:[]};
+const inputs=createSnapshotChannel(Object.freeze(base)); const events=[]; const elements={};
+window.editor={events,elements,set:patch=>inputs.publish(Object.freeze({...inputs.getSnapshot(),...patch}))};
+postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});`;
 function config() {
   return {
     root, configFile: false,
     define: { _DEV_: 'true', _LANGS_: '[]', _VERSION_: JSON.stringify('hybrid-test') },
     plugins: [
-      { name: 'hybrid-fixture', resolveId(id) { if (id === '/fixture.js' || id === '/native.js' || id === '/number.js') return '\0' + id; }, load(id) { if (id === '\0/fixture.js') return entry; if (id === '\0/native.js') return native; if (id === '\0/number.js') return numberEntry; },
+      { name: 'hybrid-fixture', resolveId(id) { if (id === '/fixture.js' || id === '/native.js' || id === '/number.js' || id === '/editor.js') return '\0' + id; }, load(id) { if (id === '\0/fixture.js') return entry; if (id === '\0/native.js') return native; if (id === '\0/number.js') return numberEntry; if (id === '\0/editor.js') return editorEntry; },
         configureServer(server) { server.middlewares.use((req, res, next) => {
-          if (!['/hybrid', '/native', '/number'].includes(req.url)) return next();
+          if (!['/hybrid', '/native', '/number', '/editor'].includes(req.url)) return next();
           res.setHeader('content-type', 'text/html');
-          res.end(`<div id="app"></div><script type="module" src="/@vite/client"></script><script type="module" src="${req.url === '/native' ? '/native.js' : req.url === '/number' ? '/number.js' : '/fixture.js'}"></script>`);
+          res.end(`<div id="app"></div><script type="module" src="/@vite/client"></script><script type="module" src="${req.url === '/native' ? '/native.js' : req.url === '/number' ? '/number.js' : req.url === '/editor' ? '/editor.js' : '/fixture.js'}"></script>`);
         }); } },
       munPlugin({ include: /\.mun$/ }), vue(),
     ],
@@ -475,6 +480,45 @@ test('live Vue popup preserves widgets, navigation, follow state and cancellatio
     await delayedPage.close();
   } finally {
     await writeFile(popupFixture, originalPopup);
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('native post form editor keeps the caret and defers IME input like v-model', { timeout: 60000 }, async () => {
+  const server = await createServer(config());
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/editor`);
+    const area = page.getByTestId('post-form-text');
+    await area.click();
+    await page.keyboard.type('hello world');
+    await page.keyboard.press('Home');
+    await page.keyboard.type('> ');
+    assert.equal(await area.inputValue(), '> hello world');
+    assert.equal(await area.evaluate(el => el.selectionStart), 2);
+    assert.deepEqual(await page.evaluate(() => window.editor.events.filter(([name]) => name === 'text').at(-1)), ['text', '> hello world']);
+    assert.ok(await page.evaluate(() => window.editor.elements.textarea instanceof HTMLTextAreaElement));
+
+    // Composition input reaches the shell only once, when it ends.
+    const before = await page.evaluate(() => window.editor.events.filter(([name]) => name === 'text').length);
+    await area.evaluate(el => {
+      el.dispatchEvent(new CompositionEvent('compositionstart'));
+      el.value += 'ㅎ';
+      el.dispatchEvent(new InputEvent('input', { isComposing: true }));
+      el.value = el.value.slice(0, -1) + '하';
+      el.dispatchEvent(new CompositionEvent('compositionend', { data: '하' }));
+    });
+    const texts = await page.evaluate(() => window.editor.events.filter(([name]) => name === 'text'));
+    assert.equal(texts.length, before + 1);
+    assert.deepEqual(texts.at(-1), ['text', '> hello world하']);
+
+    // Shell-driven values (a cleared draft) replace the field.
+    await page.evaluate(() => window.editor.set({ text: '' }));
+    await page.waitForFunction(() => document.querySelector('textarea').value === '');
+  } finally {
     await browser.close();
     await server.close();
   }

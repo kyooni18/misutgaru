@@ -14,17 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MunIsland ref="headerIsland" :class="$style.header" :load="loadHeader" :inputs="headerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
 	<MkNoteSimple v-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote"/>
 	<MkNoteSimple v-if="renoteTargetNote" :class="$style.targetNote" :note="renoteTargetNote"/>
-	<div v-if="quoteId" :class="$style.withQuote"><i class="ti ti-quote"></i> {{ i18n.ts.quoteAttached }}<button @click="quoteId = null; renoteTargetNote = null;"><i class="ti ti-x"></i></button></div>
-	<div v-if="visibility === 'specified'" :class="$style.toSpecified">
-		<span style="margin-right: 8px;">{{ i18n.ts.recipient }}</span>
-		<div :class="$style.visibleUsers">
-			<span v-for="u in visibleUsers" :key="u.id" :class="$style.visibleUser">
-				<MkAcct :user="u"/>
-				<button class="_button" style="padding: 4px 8px;" @click="removeVisibleUser(u.id)"><i class="ti ti-x"></i></button>
-			</span>
-			<button class="_buttonPrimary" style="padding: 4px; border-radius: 8px;" @click="addVisibleUser"><i class="ti ti-plus ti-fw"></i></button>
-		</div>
-	</div>
+	<MunIsland v-if="quoteId || visibility === 'specified'" :load="loadTargets" :inputs="targetsInputs" @event="onBodyEvent" @error="reportIslandError"/>
 	<MkInfo v-if="!store.r.tips.value.postForm" :class="$style.showHowToUse" closable @close="closeTip('postForm')">
 		<button class="_textButton" @click="showTour">{{ i18n.ts._postForm.showHowToUse }}</button>
 	</MkInfo>
@@ -36,16 +26,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</I18n> - <button class="_textButton" @click="cancelSchedule()">{{ i18n.ts.cancel }}</button>
 	</MkInfo>
 	<MkInfo v-if="hasNotSpecifiedMentions" warn :class="$style.hasNotSpecifiedMentions">{{ i18n.ts.notSpecifiedMentionWarning }} - <button class="_textButton" @click="addMissingMention()">{{ i18n.ts.add }}</button></MkInfo>
-	<div v-show="useCw" :class="$style.cwOuter">
-		<input ref="cwInputEl" v-model="cw" :class="$style.cw" :placeholder="i18n.ts.annotation" @keydown="onKeydown" @keyup="onKeyup" @compositionend="onCompositionEnd">
-		<div v-if="maxCwTextLength - cwTextLength < 20" :class="['_acrylic', $style.cwTextCount, { [$style.cwTextOver]: cwTextLength > maxCwTextLength }]">{{ maxCwTextLength - cwTextLength }}</div>
-	</div>
-	<div :class="[$style.textOuter, { [$style.withCw]: useCw }]">
-		<div v-if="targetChannel" :class="$style.colorBar" :style="{ background: targetChannel.color }"></div>
-		<textarea ref="textareaEl" v-model="text" :class="[$style.text]" :disabled="posting || posted" :readonly="textAreaReadOnly" :placeholder="placeholder" data-testid="post-form-text" @keydown="onKeydown" @keyup="onKeyup" @paste="onPaste" @compositionupdate="onCompositionUpdate" @compositionend="onCompositionEnd"></textarea>
-		<div v-if="maxTextLength - textLength < 100" :class="['_acrylic', $style.textCount, { [$style.textOver]: textLength > maxTextLength }]">{{ maxTextLength - textLength }}</div>
-	</div>
-	<input v-show="withHashtags" ref="hashtagsInputEl" v-model="hashtags" :class="$style.hashtags" :placeholder="i18n.ts.hashtags" list="hashtags">
+	<MunIsland :load="loadEditor" :inputs="editorInputs" :services="islandServices" @event="onBodyEvent" @error="reportIslandError"/>
 	<XPostFormAttaches v-model="files" @detach="detachFile" @changeSensitive="updateFileSensitive" @changeName="updateFileName"/>
 	<div v-if="uploader.items.value.length > 0" style="padding: 12px;">
 		<MkTip k="postFormUploader">
@@ -58,9 +39,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-if="showingOptions" style="padding: 8px 16px;">
 	</div>
 	<MunIsland ref="footerEl" :class="$style.footer" :load="loadFooter" :inputs="footerInputs" :services="islandServices" @event="onToolbarEvent" @error="reportIslandError"/>
-	<datalist id="hashtags">
-		<option v-for="hashtag in recentHashtags" :key="hashtag" :value="hashtag"></option>
-	</datalist>
 </div>
 </template>
 
@@ -69,7 +47,7 @@ import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, 
 import * as mfm from 'mfm-js';
 import * as Misskey from 'misskey-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
-import { toASCII } from 'punycode.js';
+import { toASCII, toUnicode } from 'punycode.js';
 import { host, url } from '@@/js/config.js';
 import MkUploaderItems from './MkUploaderItems.vue';
 import type { DirectiveBinding, ObjectDirective, ShallowRef } from 'vue';
@@ -112,7 +90,7 @@ import { closeTip } from '@/tips.js';
 import MunIsland from '@/components/MunIsland.vue';
 import { attachTooltip } from '@/directives/tooltip.js';
 import { clickAnimeDirective } from '@/directives/click-anime.js';
-import type { PostFormFooterInputs, PostFormHeaderInputs, PostFormServices } from '@/hybrid/post-form.js';
+import type { PostFormEditorInputs, PostFormFooterInputs, PostFormHeaderInputs, PostFormServices, PostFormTargetsInputs } from '@/hybrid/post-form.js';
 
 const $i = ensureSignin();
 
@@ -139,12 +117,12 @@ const emit = defineEmits<{
 	(ev: 'fileChangeSensitive', fileId: string, to: boolean): void;
 }>();
 
-const textareaEl = useTemplateRef('textareaEl');
-const cwInputEl = useTemplateRef('cwInputEl');
-const hashtagsInputEl = useTemplateRef('hashtagsInputEl');
 // The header and footer toolbars are native Mün islands; their anchor
 // elements register here through the island services.
 const islandElements = shallowRef<Record<string, HTMLElement | undefined>>({});
+const textareaEl = computed(() => (islandElements.value.textarea as HTMLTextAreaElement | undefined) ?? null);
+const cwInputEl = computed(() => (islandElements.value.cwInput as HTMLInputElement | undefined) ?? null);
+const hashtagsInputEl = computed(() => (islandElements.value.hashtagsInput as HTMLInputElement | undefined) ?? null);
 const visibilityButton = computed(() => islandElements.value.visibility ?? null);
 const otherSettingsButton = computed(() => islandElements.value.other ?? null);
 const accountMenuEl = computed(() => islandElements.value.account ?? null);
@@ -1487,6 +1465,82 @@ const footerInputs = computed<PostFormFooterInputs>(() => Object.freeze({
 	right: Object.freeze([{ key: 'emoji', text: i18n.ts.emoji, icon: 'ti ti-mood-happy' }]),
 }));
 
+const loadTargets = () => import('@/hybrid/post-form.js').then(module => module.postFormTargets);
+const loadEditor = () => import('@/hybrid/post-form.js').then(module => module.postFormEditor);
+const hashtagsListId = `postFormHashtags-${Math.random().toString(36).slice(2)}`;
+
+const targetsInputs = computed<PostFormTargetsInputs>(() => Object.freeze({
+	c: toolbarClasses,
+	t: Object.freeze({ quoteAttached: i18n.ts.quoteAttached, cancel: i18n.ts.cancel, recipient: i18n.ts.recipient, remove: i18n.ts.remove, add: i18n.ts.add }),
+	quoted: quoteId.value != null,
+	recipients: visibility.value === 'specified'
+		? Object.freeze(visibleUsers.value.map(u => Object.freeze({ id: u.id, username: u.username, host: u.host != null ? toUnicode(u.host) : null })))
+		: null,
+}));
+const editorInputs = computed<PostFormEditorInputs>(() => Object.freeze({
+	c: toolbarClasses,
+	t: Object.freeze({ annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags }),
+	cw: cw.value ?? '',
+	useCw: useCw.value,
+	cwRemaining: maxCwTextLength - cwTextLength.value < 20 ? maxCwTextLength - cwTextLength.value : null,
+	cwOver: cwTextLength.value > maxCwTextLength,
+	text: text.value,
+	textRemaining: maxTextLength.value - textLength.value < 100 ? maxTextLength.value - textLength.value : null,
+	textOver: textLength.value > maxTextLength.value,
+	disabled: posting.value || posted.value,
+	readOnly: textAreaReadOnly.value,
+	placeholder: placeholder.value,
+	channelColor: targetChannel.value?.color ?? null,
+	withHashtags: withHashtags.value,
+	hashtags: hashtags.value ?? '',
+	datalistId: hashtagsListId,
+	recentHashtags: Object.freeze([...recentHashtags.value]),
+}));
+
+// Like v-model, write programmatic value changes to the field immediately so
+// caret code (autocomplete, insertions) never races the island's next render.
+for (const [source, element] of [[text, textareaEl], [cw, cwInputEl], [hashtags, hashtagsInputEl]] as const) {
+	watch(source, value => {
+		const field = element.value;
+		if (field != null && field.value !== (value ?? '')) field.value = value ?? '';
+	}, { flush: 'sync' });
+}
+
+// The fields arrive with the editor island, after this component mounts.
+let autofocusPending = props.autofocus;
+watch(textareaEl, element => {
+	textAutocomplete?.detach();
+	textAutocomplete = element ? new Autocomplete(element, text) : null;
+	if (element && autofocusPending) {
+		autofocusPending = false;
+		focus();
+	}
+});
+watch(cwInputEl, element => {
+	cwAutocomplete?.detach();
+	cwAutocomplete = element ? new Autocomplete(element, cw) : null;
+});
+watch(hashtagsInputEl, element => {
+	hashtagAutocomplete?.detach();
+	hashtagAutocomplete = element ? new Autocomplete(element, hashtags) : null;
+});
+
+function onBodyEvent(name: string, payload: unknown) {
+	switch (name) {
+		case 'removeQuote': quoteId.value = null; renoteTargetNote.value = null; break;
+		case 'removeRecipient': removeVisibleUser(payload as string); break;
+		case 'addRecipient': addVisibleUser(); break;
+		case 'text': text.value = payload as string; break;
+		case 'cw': cw.value = payload as string; break;
+		case 'hashtags': hashtags.value = payload as string; break;
+		case 'keydown': onKeydown(payload as KeyboardEvent); break;
+		case 'keyup': onKeyup(payload as KeyboardEvent); break;
+		case 'paste': void onPaste(payload as ClipboardEvent); break;
+		case 'compositionupdate': onCompositionUpdate(payload as CompositionEvent); break;
+		case 'compositionend': onCompositionEnd(payload as CompositionEvent); break;
+	}
+}
+
 function onToolbarEvent(name: string, payload: unknown) {
 	const ev = payload as PointerEvent;
 	switch (name) {
@@ -1560,10 +1614,6 @@ onMounted(() => {
 			focus();
 		});
 	}
-
-	if (textareaEl.value) textAutocomplete = new Autocomplete(textareaEl.value, text);
-	if (cwInputEl.value) cwAutocomplete = new Autocomplete(cwInputEl.value, cw);
-	if (hashtagsInputEl.value) hashtagAutocomplete = new Autocomplete(hashtagsInputEl.value, hashtags);
 
 	nextTick(() => {
 		// 書きかけの投稿を復元

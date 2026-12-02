@@ -18,6 +18,8 @@ declare module '*.mun' {
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	export function navbarView(ctx: Record<string, any>): any;
 	export function postFormHeaderView(inputs: import('../hybrid/post-form.js').PostFormHeaderInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
+	export function postFormTargetsView(inputs: import('../hybrid/post-form.js').PostFormTargetsInputs, emit: (name: string, payload?: unknown) => void): ViewGraphValue;
+	export function postFormEditorView(inputs: import('../hybrid/post-form.js').PostFormEditorInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
 	export function postFormFooterView(inputs: import('../hybrid/post-form.js').PostFormFooterInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	export function pageHeaderView(ctx: Record<string, any>): any;
