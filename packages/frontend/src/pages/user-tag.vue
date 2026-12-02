@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader>
-	<div class="_spacer" style="--MI_SPACER-w: 1200px;">
+<PageWithHeader role="workspace">
+	<div class="_spacer">
 		<div class="_gaps_s">
 			<MkUserList :paginator="paginator"/>
 		</div>

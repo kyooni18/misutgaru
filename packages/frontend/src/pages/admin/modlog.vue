@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :actions="headerActions" :tabs="headerTabs">
-	<div class="_spacer" style="--MI_SPACER-w: 900px;">
+<PageWithHeader role="workspace" :actions="headerActions" :tabs="headerTabs">
+	<div class="_spacer">
 		<div class="_gaps">
 			<MkPaginationControl :paginator="paginator" canFilter>
 				<MkSelect v-model="type" :items="typeDef" style="margin: 0; flex: 1;">

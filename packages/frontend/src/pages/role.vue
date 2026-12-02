@@ -4,18 +4,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" :tabs="headerTabs">
-	<div v-if="error != null" class="_spacer" style="--MI_SPACER-w: 1200px;">
+<PageWithHeader v-model:tab="tab" :role="tab === 'users' ? 'workspace' : 'reading'" :tabs="headerTabs">
+	<div v-if="error != null" class="_spacer">
 		<MkResult type="error" :text="error"/>
 	</div>
-	<div v-else-if="tab === 'users'" class="_spacer" style="--MI_SPACER-w: 1200px;">
+	<div v-else-if="tab === 'users'" class="_spacer">
 		<div class="_gaps_s">
 			<div v-if="role">{{ role.description }}</div>
 			<MkUserList v-if="visible" :paginator="usersPaginator" :extractor="(item: any) => item.user"/>
 			<MkResult v-else-if="!visible" type="empty" :text="i18n.ts.nothing"/>
 		</div>
 	</div>
-	<div v-else-if="tab === 'timeline'" class="_spacer" style="--MI_SPACER-w: 700px;">
+	<div v-else-if="tab === 'timeline'" class="_spacer">
 		<MkStreamingNotesTimeline v-if="visible" ref="timeline" src="role" :role="props.roleId"/>
 		<MkResult v-else-if="!visible" type="empty" :text="i18n.ts.nothing"/>
 	</div>

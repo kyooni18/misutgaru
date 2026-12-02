@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader>
-	<div class="_spacer" style="--MI_SPACER-w: 800px;">
+<PageWithHeader role="reading">
+	<div class="_spacer">
 		<MkClickerGame/>
 	</div>
 </PageWithHeader>

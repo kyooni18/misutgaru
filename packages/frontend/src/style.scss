@@ -33,6 +33,11 @@
 	--MI-minBottomSpacingMobile: calc(72px + max(12px, env(safe-area-inset-bottom, 0px)));
 	--MI-minBottomSpacing: var(--MI-minBottomSpacingMobile);
 
+	// Misutgaru page roles (see PageWithHeader `role`). Content widths in rem so
+	// the frame follows the user's font size and text zoom. `workspace` is fluid.
+	--MI-pageFrame-reading: 40rem;
+	--MI-pageFrame-form: 45rem;
+
 	@media (max-width: 500px) {
 		--MI-margin: var(--MI-marginHalf);
 	}
@@ -193,9 +198,10 @@ rt {
 }
 
 /* TODO: 引数は現在CSS変数経由で受け取っているが、将来的にはattr()を使った方が綺麗そう */
+/* Without --MI_SPACER-w, a spacer takes the page role's frame (--MI-pageFrame, set by PageWithHeader). */
 ._spacer {
 	width: 100%;
-	max-width: min(var(--MI_SPACER-w, 100%), calc(100% - (var(--MI_SPACER-max, 24px) * 2)));
+	max-width: min(var(--MI_SPACER-w, var(--MI-pageFrame, 100%)), calc(100% - (var(--MI_SPACER-max, 24px) * 2)));
 
 	/* marginを使って余白を表現すると、margin特有の親突き抜け仕様などが厄介になってくるので上下はpaddingを使う */
 	padding: var(--MI_SPACER-max, 24px) 0;
@@ -211,13 +217,13 @@ rt {
 }
 
 ._forceShrinkSpacer ._spacer {
-	max-width: min(var(--MI_SPACER-w, 100%), calc(100% - (var(--MI_SPACER-min, 12px) * 2)));
+	max-width: min(var(--MI_SPACER-w, var(--MI-pageFrame, 100%)), calc(100% - (var(--MI_SPACER-min, 12px) * 2)));
 	padding: var(--MI_SPACER-min, 12px) 0;
 }
 
 @container (max-width: 450px) {
 	._spacer {
-		max-width: min(var(--MI_SPACER-w, 100%), calc(100% - (var(--MI_SPACER-min, 12px) * 2)));
+		max-width: min(var(--MI_SPACER-w, var(--MI-pageFrame, 100%)), calc(100% - (var(--MI_SPACER-min, 12px) * 2)));
 		padding: var(--MI_SPACER-min, 12px) 0;
 	}
 }

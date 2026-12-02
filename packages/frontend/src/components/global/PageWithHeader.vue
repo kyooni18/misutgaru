@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div ref="rootEl" :class="reversed ? '_pageScrollableReversed' : '_pageScrollable'">
+<div ref="rootEl" :class="reversed ? '_pageScrollableReversed' : '_pageScrollable'" :style="frameStyle">
 	<MkStickyContainer>
 		<template #header>
 			<MkPageHeader v-if="prefer.s.showPageTabBarBottom && (props.tabs?.length ?? 0) > 0" v-bind="pageHeaderPropsWithoutTabs"/>
@@ -27,9 +27,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, useTemplateRef } from 'vue';
+import { computed, inject, useTemplateRef } from 'vue';
 import { scrollInContainer } from '@@/js/scroll.js';
 import type { PageHeaderProps } from './MkPageHeader.vue';
+import type { PageRole } from '@/page.js';
+import { DI } from '@/di.js';
 import { useScrollPositionKeeper } from '@/composables/use-scroll-position-keeper.js';
 import MkSwiper from '@/components/MkSwiper.vue';
 import { useRouter } from '@/router.js';
@@ -39,18 +41,39 @@ import MkTabs from '@/components/MkTabs.vue';
 const props = withDefaults(defineProps<PageHeaderProps & {
 	reversed?: boolean;
 	swipable?: boolean;
+	/** Page frame: reading (40rem), form (45rem) or workspace (fluid). Falls back to the page metadata's role. */
+	role?: PageRole;
 }>(), {
 	reversed: false,
 	swipable: true,
+	role: undefined,
+});
+
+const pageMetadata = inject(DI.pageMetadata, null);
+
+// The frame is sized from the page container (via `_spacer` and max-inline-size),
+// not the window, so deck columns and page windows get the same frame.
+// --MI-pageFrame is the content width; --MI-pageFrameOuter adds the spacer padding
+// so the header row lines up with the content. Unframed pages reset both, so a
+// frame never leaks into a nested page.
+const frameStyle = computed(() => {
+	const role = props.role ?? pageMetadata?.value?.role;
+	if (role === 'reading' || role === 'form') {
+		return {
+			'--MI-pageFrame': `var(--MI-pageFrame-${role})`,
+			'--MI-pageFrameOuter': `calc(var(--MI-pageFrame-${role}) + 48px)`,
+		};
+	}
+	return { '--MI-pageFrame': 'initial', '--MI-pageFrameOuter': 'initial' };
 });
 
 const pageHeaderProps = computed(() => {
-	const { reversed, tab, ...rest } = props;
+	const { reversed, tab, role, ...rest } = props;
 	return rest;
 });
 
 const pageHeaderPropsWithoutTabs = computed(() => {
-	const { reversed, tabs, ...rest } = props;
+	const { reversed, tabs, role, ...rest } = props;
 	return rest;
 });
 
@@ -77,6 +100,11 @@ defineExpose({
 <style lang="scss" module>
 .body, .swiper {
 	min-height: calc(100cqh - (var(--MI-stickyTop, 0px) + var(--MI-stickyBottom, 0px)));
+}
+
+.body {
+	max-inline-size: var(--MI-pageFrameOuter, none);
+	margin-inline: auto;
 }
 
 .footerTabs {

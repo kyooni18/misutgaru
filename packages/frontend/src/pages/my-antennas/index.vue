@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :actions="headerActions" :tabs="headerTabs">
-	<div class="_spacer" style="--MI_SPACER-w: 700px;">
+<PageWithHeader role="form" :actions="headerActions" :tabs="headerTabs">
+	<div class="_spacer">
 		<div>
 			<MkResult v-if="antennas.length === 0" type="empty"/>
 

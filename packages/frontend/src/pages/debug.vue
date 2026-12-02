@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader>
-	<div class="_spacer" style="--MI_SPACER-w: 600px;">
+<PageWithHeader role="form">
+	<div class="_spacer">
 		<div class="_gaps_m">
 			<MkFolder>
 				<template #label>Icons</template>

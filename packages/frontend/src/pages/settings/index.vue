@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :tabs="headerTabs" :actions="headerActions">
-	<div class="_spacer" style="--MI_SPACER-w: 900px; --MI_SPACER-min: 20px; --MI_SPACER-max: 32px;">
+<PageWithHeader role="workspace" :tabs="headerTabs" :actions="headerActions">
+	<div class="_spacer" style="--MI_SPACER-min: 20px; --MI_SPACER-max: 32px;">
 		<div ref="el" class="vvcocwet" :class="{ wide: !narrow }">
 			<div class="body">
 				<div v-if="!narrow || currentPage?.route.name == null" class="nav">
@@ -235,7 +235,7 @@ provideMetadataReceiver((metadataGetter) => {
 		childInfo.value = null;
 	} else {
 		childInfo.value = info;
-		INFO.value.needWideArea = info.needWideArea ?? undefined;
+		INFO.value.role = info.role ?? undefined;
 	}
 });
 provideReactiveMetadata(INFO);
@@ -250,14 +250,22 @@ definePage(() => INFO.value);
 </script>
 
 <style lang="scss" scoped>
+/* Settings is a navigator: a menu beside one section. Each section is a form,
+   so the section column keeps the form frame and the menu sits at the start. */
 .vvcocwet {
+	&:not(.wide) {
+		max-inline-size: var(--MI-pageFrame-form);
+		margin-inline: auto;
+	}
+
 	&.wide {
 		> .body {
 			display: flex;
 			height: 100%;
 
 			> .nav {
-				width: 34%;
+				flex: 0 0 auto;
+				width: min(34%, 18rem);
 				padding-right: 32px;
 				box-sizing: border-box;
 			}
@@ -265,6 +273,7 @@ definePage(() => INFO.value);
 			> .main {
 				flex: 1;
 				min-width: 0;
+				max-inline-size: var(--MI-pageFrame-form);
 			}
 		}
 	}

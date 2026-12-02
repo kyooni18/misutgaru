@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true">
+<PageWithHeader v-model:tab="tab" :role="tab === 'users' ? 'workspace' : tab === 'roles' ? 'form' : 'reading'" :actions="headerActions" :tabs="headerTabs" :swipable="true">
 	<div v-if="tab === 'featured'">
 		<XFeatured/>
 	</div>

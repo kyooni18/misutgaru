@@ -37,7 +37,7 @@ const headerTabs = computed(() => [{
 definePage(computed(() => ({
 	title: i18n.ts.customEmojis,
 	icon: 'ti ti-icons',
-	needWideArea: true,
+	role: 'workspace',
 })));
 </script>
 

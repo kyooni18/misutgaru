@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader>
-	<div class="_spacer" style="--MI_SPACER-w: 700px;">
+<PageWithHeader role="reading">
+	<div class="_spacer">
 		<div v-if="initializing || message == null">
 			<MkLoading/>
 		</div>

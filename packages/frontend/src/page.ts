@@ -8,13 +8,22 @@ import { inject, isRef, onActivated, onBeforeUnmount, provide, ref, toValue, wat
 import { DI } from './di.js';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 
+/**
+ * Misutgaru page roles. `reading` and `form` centre the page in a text-sized
+ * frame; `workspace` uses the whole container. The frame comes from the page
+ * container, never the window, so a page keeps its role in deck columns and
+ * page windows.
+ */
+export type PageRole = 'reading' | 'form' | 'workspace';
+
 export type PageMetadata = {
 	title: string;
 	subtitle?: string;
 	icon?: string | null;
 	avatar?: Misskey.entities.User | null;
 	userName?: Misskey.entities.User | null;
-	needWideArea?: boolean;
+	/** Lets the shell see the page role (a `workspace` page hides the widget column). */
+	role?: PageRole;
 };
 
 type PageMetadataGetter = () => PageMetadata;

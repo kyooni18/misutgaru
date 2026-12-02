@@ -4,14 +4,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="src" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
-	<div v-if="mobileView === 'notifications'" class="_spacer" style="--MI_SPACER-w: 800px;">
+<PageWithHeader role="reading" v-model:tab="src" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
+	<div v-if="mobileView === 'notifications'" class="_spacer">
 		<MkMobileNotifications/>
 	</div>
-	<div v-else-if="mobileView === 'widgets'" class="_spacer" style="--MI_SPACER-w: 800px;">
+	<div v-else-if="mobileView === 'widgets'" class="_spacer">
 		<XWidgets/>
 	</div>
-	<div v-show="mobileView === 'timeline'" class="_spacer" style="--MI_SPACER-w: 800px;">
+	<div v-show="mobileView === 'timeline'" class="_spacer">
 		<MkTip v-if="isBasicTimeline(src)" :k="`tl.${src}`" style="margin-bottom: var(--MI-margin);">
 			{{ i18n.ts._timelineDescription[src] }}
 		</MkTip>

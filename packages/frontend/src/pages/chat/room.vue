@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" :reversed="tab === 'chat'" :tabs="headerTabs" :actions="headerActions">
-	<div v-if="tab === 'chat'" class="_spacer" style="--MI_SPACER-w: 700px;">
+<PageWithHeader role="reading" v-model:tab="tab" :reversed="tab === 'chat'" :tabs="headerTabs" :actions="headerActions">
+	<div v-if="tab === 'chat'" class="_spacer">
 		<div class="_gaps">
 			<div v-if="initializing">
 				<MkLoading/>
@@ -60,15 +60,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 	</div>
 
-	<div v-else-if="tab === 'search'" class="_spacer" style="--MI_SPACER-w: 700px;">
+	<div v-else-if="tab === 'search'" class="_spacer">
 		<XSearch :userId="userId" :roomId="roomId"/>
 	</div>
 
-	<div v-else-if="tab === 'members'" class="_spacer" style="--MI_SPACER-w: 700px;">
+	<div v-else-if="tab === 'members'" class="_spacer">
 		<XMembers v-if="room != null" :room="room" @inviteUser="inviteUser"/>
 	</div>
 
-	<div v-else-if="tab === 'info'" class="_spacer" style="--MI_SPACER-w: 700px;">
+	<div v-else-if="tab === 'info'" class="_spacer">
 		<XInfo v-if="room != null" :room="room"/>
 	</div>
 

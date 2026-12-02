@@ -354,7 +354,7 @@ const headerTabs = computed<{
 definePage(() => ({
 	title: i18n.ts.jobQueue,
 	icon: 'ti ti-clock-play',
-	needWideArea: true,
+	role: 'workspace',
 }));
 </script>
 

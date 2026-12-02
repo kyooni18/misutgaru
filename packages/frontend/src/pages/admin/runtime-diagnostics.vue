@@ -3,8 +3,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :actions="headerActions" :tabs="[]">
-	<div class="_spacer" style="--MI_SPACER-w: 900px; --MI_SPACER-min: 16px; --MI_SPACER-max: 32px;">
+<PageWithHeader role="workspace" :actions="headerActions" :tabs="[]">
+	<div class="_spacer" style="--MI_SPACER-min: 16px; --MI_SPACER-max: 32px;">
 		<div class="_gaps">
 			<div v-if="refreshError" class="_panel" :class="$style.errorPanel">
 				<i class="ti ti-alert-triangle"></i>

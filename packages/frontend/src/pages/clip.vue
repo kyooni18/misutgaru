@@ -4,8 +4,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader :actions="headerActions">
-	<div class="_spacer" style="--MI_SPACER-w: 800px;">
+<PageWithHeader role="reading" :actions="headerActions">
+	<div class="_spacer">
 		<div v-if="clip" class="_gaps">
 			<div class="_panel">
 				<div class="_gaps_s" :class="$style.description">

@@ -280,7 +280,7 @@ provideMetadataReceiver((metadataGetter) => {
 		childInfo.value = null;
 	} else {
 		childInfo.value = info;
-		INFO.value.needWideArea = info.needWideArea ?? undefined;
+		INFO.value.role = info.role ?? undefined;
 	}
 });
 provideReactiveMetadata(INFO);

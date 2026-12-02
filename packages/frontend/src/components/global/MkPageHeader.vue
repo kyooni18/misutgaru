@@ -229,6 +229,10 @@ onUnmounted(() => {
 .lower {
 	width: 100%;
 	background: transparent;
+	/* Line the header up with the page role's frame (set by PageWithHeader). */
+	max-inline-size: var(--MI-pageFrameOuter, none);
+	margin-inline: auto;
+	box-sizing: border-box;
 }
 
 .upper {

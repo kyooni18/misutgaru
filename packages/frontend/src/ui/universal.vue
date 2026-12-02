@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<XMobilePostButton v-if="isMobile"/>
 		</div>
 
-		<div v-if="showWidgetsSide && !pageMetadata?.needWideArea" :class="$style.widgets">
+		<div v-if="showWidgetsSide && pageMetadata?.role !== 'workspace'" :class="$style.widgets">
 			<XWidgets/>
 		</div>
 	</div>
