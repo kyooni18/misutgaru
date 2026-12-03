@@ -197,6 +197,7 @@ if ($i != null) {
 
 .drawer {
 	width: min(86vw, 320px);
+	background: transparent;
 }
 
 .headIsland, .listIsland {

@@ -271,7 +271,11 @@ if ($i) {
 	z-index: 1001;
 	height: 100dvh;
 	box-sizing: border-box;
-	background: var(--MI_THEME-navBg);
+	// The drawer is acrylic: the sidebar inside it is transparent.
+	background: var(--MI-material-acrylic-bg);
+	-webkit-backdrop-filter: var(--MI-material-acrylic-filter);
+	backdrop-filter: var(--MI-material-acrylic-filter);
+	box-shadow: var(--MI-material-shadow);
 }
 
 .widgetsDrawerBg {

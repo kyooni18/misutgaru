@@ -80,7 +80,7 @@ export function menuView(menu) {
     ref: menu.setItems,
     'data-pb-focus': `menu-${menu.id}`,
     tabIndex: 0,
-    className: `_popup _shadow ${c.menu}`,
+    className: `_popup ${c.menu}`,
     style: {
       width: input.width && !input.asDrawer ? `${input.width}px` : '',
       maxHeight: input.maxHeight ? `min(${input.maxHeight}px, var(--MI-popup-max-height, calc(100dvh - 32px)))` : 'var(--MI-popup-max-height, calc(100dvh - 32px))',

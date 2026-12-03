@@ -20,6 +20,12 @@
 	--MI-highlight: color-mix(in srgb, #fff 7%, transparent);
 	--MI-elev1: 0 0 0 1px var(--MI-hairline);
 	--MI-elev2: 0 0 0 1px var(--MI-hairline), 0 10px 28px -10px var(--MI_THEME-shadow);
+	// Acrylic material: one translucent, blurred surface with a floating shadow,
+	// shared by menus, popups and the mobile sidebar drawer. When the blur
+	// preference is off, boot/common.ts swaps in an opaque surface.
+	--MI-material-acrylic-bg: color-mix(in srgb, var(--MI_THEME-popup) 72%, transparent);
+	--MI-material-acrylic-filter: blur(24px) saturate(1.5);
+	--MI-material-shadow: 0 0 0 0.5px var(--MI-hairlineStrong), 0 2px 6px -2px var(--MI_THEME-shadow), 0 16px 40px -12px var(--MI_THEME-shadow);
 	--MI-easeOut: var(--MI-motion-ease-standard, cubic-bezier(.2,.8,.2,1));
 	--MI-durFast: var(--MI-motion-duration-feedback, 120ms);
 	--MI-dur: var(--MI-motion-duration-control, 180ms);
@@ -464,10 +470,21 @@ rt {
 	}
 }
 
+._material {
+	background: var(--MI-material-acrylic-bg);
+	-webkit-backdrop-filter: var(--MI-material-acrylic-filter);
+	backdrop-filter: var(--MI-material-acrylic-filter);
+	box-shadow: var(--MI-material-shadow);
+}
+
+// Popups that also carry ._shadow keep the material's shadow.
+._popup._shadow {
+	box-shadow: var(--MI-material-shadow) !important;
+}
+
 ._popup {
-	background: var(--MI_THEME-popup);
+	@extend ._material;
 	border-radius: var(--MI-radius);
-	box-shadow: var(--MI-elev2);
 	contain: content;
 }
 

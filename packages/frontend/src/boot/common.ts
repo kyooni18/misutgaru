@@ -201,8 +201,12 @@ export async function common(createVue: () => Promise<App<Element>>) {
 	watch(prefer.r.useBlurEffect, v => {
 		if (v) {
 			window.document.documentElement.style.removeProperty('--MI-blur');
+			window.document.documentElement.style.removeProperty('--MI-material-acrylic-bg');
+			window.document.documentElement.style.removeProperty('--MI-material-acrylic-filter');
 		} else {
 			window.document.documentElement.style.setProperty('--MI-blur', 'none');
+			window.document.documentElement.style.setProperty('--MI-material-acrylic-bg', 'var(--MI_THEME-popup)');
+			window.document.documentElement.style.setProperty('--MI-material-acrylic-filter', 'none');
 		}
 	}, { immediate: true });
 
