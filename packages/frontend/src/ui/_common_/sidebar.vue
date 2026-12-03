@@ -213,7 +213,7 @@ if ($i != null) {
 	height: 100%;
 	box-sizing: border-box;
 	// The bottom padding reserves the collapsed sheet so widgets never sit under it.
-	padding: env(safe-area-inset-top) 0 var(--sb-sheet-collapsed) env(safe-area-inset-left);
+	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
 	background: var(--MI_THEME-navBg);
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
 	overflow: hidden;
@@ -305,7 +305,7 @@ if ($i != null) {
 
 // End padding: the last widget must clear the collapsed sheet and the blur.
 .widgetsInner {
-	padding: 12px 0 56px;
+	padding: 12px 0 calc(var(--sb-sheet-collapsed) + 24px);
 }
 
 .edge {
