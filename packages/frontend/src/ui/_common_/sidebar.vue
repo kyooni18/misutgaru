@@ -305,7 +305,7 @@ if ($i != null) {
 
 // End padding: the last widget must clear the collapsed sheet and the blur.
 .widgetsInner {
-	padding: 12px 0 16px;
+	padding: 12px 0 56px;
 }
 
 .edge {
