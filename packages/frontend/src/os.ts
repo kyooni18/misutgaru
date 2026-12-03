@@ -256,6 +256,15 @@ export function pageWindow(path: string) {
 	});
 }
 
+/**
+ * Opens a sidebar destination over the timeline instead of navigating away.
+ * MkWindow decides its own form: a floating window, or a bottom sheet on the
+ * compact tier.
+ */
+export function openDestination(path: string) {
+	pageWindow(path);
+}
+
 export function threadWindow(note: Misskey.entities.Note) {
 	const { dispose } = popup(MkThreadWindow, {
 		note,

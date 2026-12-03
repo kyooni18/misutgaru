@@ -1,0 +1,214 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Styles for the Mün sidebar islands (sidebar.mun). Calm, borderless, and
+// built on theme variables so light themes keep working.
+
+.head {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas: "account search" "compose compose";
+	gap: 10px;
+	padding: 16px 0 10px;
+}
+
+.account {
+	grid-area: account;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 52px;
+	min-width: 0;
+	padding: 4px;
+	border-radius: 14px;
+	text-align: left;
+
+	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
+}
+
+.avatar {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
+}
+
+.accountText {
+	display: grid;
+	min-width: 0;
+	line-height: 1.25;
+
+	> span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.name { font-weight: 700; }
+.handle { font-size: 0.85em; opacity: 0.7; }
+.host { font-size: 0.75em; opacity: 0.5; }
+
+.search {
+	grid-area: search;
+	align-self: start;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 44px;
+	height: 44px;
+	border-radius: 22px;
+	font-size: 1.15em;
+
+	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.06); }
+}
+
+.searchLabeled {
+	padding: 0 14px;
+	font-size: 0.95em;
+	background: color(from var(--MI_THEME-fg) srgb r g b / 0.06);
+}
+
+.compose {
+	grid-area: compose;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	height: 48px;
+	border-radius: 24px;
+	font-weight: 700;
+	color: var(--MI_THEME-fgOnAccent);
+	background: var(--MI_THEME-accent);
+
+	&:hover { filter: brightness(1.08); }
+}
+
+.list {
+	display: grid;
+	gap: 2px;
+	padding: 4px 0 8px;
+}
+
+.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 48px;
+	padding: 0 14px;
+	border-radius: 14px;
+	text-align: left;
+	font-size: 0.95em;
+
+	> i { font-size: 1.25em; opacity: 0.85; }
+
+	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
+	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
+}
+
+.rowActive {
+	color: var(--MI_THEME-accent);
+	background: color(from var(--MI_THEME-accent) srgb r g b / 0.1);
+}
+
+.rowText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--MI_THEME-indicator);
+}
+
+// ---- Sheet ----
+.sheet {
+	position: relative;
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
+// The blur sits above the content behind and under the sheet's own controls;
+// it grows past the sheet top so the boundary is a gradient, not an edge.
+.sheetBlur {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: -36px;
+	bottom: 0;
+	pointer-events: none;
+	z-index: -1;
+}
+
+.grip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 28px;
+
+	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -4px; border-radius: 10px; }
+}
+
+.gripBar {
+	width: 36px;
+	height: 4px;
+	border-radius: 2px;
+	background: color(from var(--MI_THEME-fg) srgb r g b / 0.3);
+}
+
+.sheetList {
+	display: grid;
+	gap: 2px;
+	max-height: min(52dvh, 420px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 4px 14px 20px;
+}
+
+// ---- Fan dial ----
+// No background and no rectangular blur: a horizontal mask fades the fan edge.
+.dial {
+	position: relative;
+	height: 128px;
+	overflow: hidden;
+	touch-action: none;
+	mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
+	outline: none;
+
+	&:focus-visible .dialCurrent { outline: 2px solid var(--MI_THEME-focus); outline-offset: 4px; }
+
+	// Slots are positioned by FanLayout; glide between placements.
+	> [data-mun="Layout"] > div { transition: left .26s cubic-bezier(.2, .8, .2, 1), top .26s cubic-bezier(.2, .8, .2, 1); }
+}
+
+.dialItem {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	font-size: 1.5em;
+	transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .26s ease;
+
+	.dot { position: absolute; top: 6px; right: 6px; }
+}
+
+.dialCurrent { color: var(--MI_THEME-accent); font-size: 1.75em; }
+
+.dialLabel {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 8px;
+	text-align: center;
+	font-size: 0.85em;
+	font-weight: 600;
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dialItem, .dial > [data-mun="Layout"] > div { transition: none; }
+}

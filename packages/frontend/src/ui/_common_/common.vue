@@ -18,6 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		@click="drawerMenuShowing = false"
 		@touchstart.passive="drawerMenuShowing = false"
 	>
+		<MunIsland :class="$style.drawerBlur" :load="loadSidebarBlur" :inputs="drawerBlurInputs" aria-hidden="true"/>
 	</div>
 </Transition>
 
@@ -28,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:leaveToClass="prefer.s.animation ? $style.transition_menuDrawer_leaveTo : ''"
 >
 	<div v-if="drawerMenuShowing" :class="$style.menuDrawer">
-		<XNavbar style="height: 100%;" :asDrawer="true" :showWidgetButton="false"/>
+		<XSidebar style="height: 100%;" :asDrawer="true" @navigate="drawerMenuShowing = false"/>
 	</div>
 </Transition>
 
@@ -124,7 +125,11 @@ import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { globalEvents } from '@/events.js';
 import { store } from '@/store.js';
-import XNavbar from '@/ui/_common_/navbar.vue';
+import XSidebar from '@/ui/_common_/sidebar.vue';
+import MunIsland from '@/components/MunIsland.vue';
+// The outside of the sidebar drawer is blurred by the sidebar's own Mün blur.
+const loadSidebarBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
+const drawerBlurInputs = Object.freeze({ kind: 'backdrop' as const });
 import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
 
 const XStreamIndicator = defineAsyncComponent(() => import('./stream-indicator.vue'));
@@ -246,6 +251,13 @@ if ($i) {
 .transition_notification_leaveTo {
 	opacity: 0;
 	transform: translateX(calc(-1 * var(--notificationSlideOffset, 250px)));
+}
+
+.drawerBlur {
+	position: absolute;
+	inset: 0;
+	display: block;
+	pointer-events: none;
 }
 
 .menuDrawerBg {

@@ -8,6 +8,10 @@ declare module '*.mun' {
  export function menuView(menu: import('../hybrid/menu.js').NativeMenu): import('@mun-ui/core').ViewGraphValue;
  export function navbarScrollBlurView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
  export function navbarBlurView(drawer?: boolean, animated?: boolean): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarHeadView(inputs: import('../hybrid/sidebar.js').SidebarHeadInputs, services: import('../hybrid/sidebar.js').SidebarHeadServices): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarListView(inputs: import('../hybrid/sidebar.js').SidebarListInputs, services: import('../hybrid/sidebar.js').SidebarOpenServices): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarSheetView(inputs: import('../hybrid/sidebar.js').SidebarSheetInputs, services: import('../hybrid/sidebar.js').SidebarSheetServices, local: Record<string, unknown>): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarBlurView(inputs: import('../hybrid/sidebar.js').SidebarBlurInputs): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;

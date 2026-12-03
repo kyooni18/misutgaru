@@ -1,0 +1,203 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün chrome of the shared sidebar: the account/search/compose head, the
+// customizable destination list and the bottom sheet with its fan dial. The Vue
+// host keeps account, preferences and window services; it passes plain inputs
+// and callbacks. Vue-owned leaves (latest notification, widgets) live in
+// sibling containers, never inside these islands.
+
+import { Element, State } from '@mun-ui/core'
+import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+import c from './sidebar.module.scss'
+
+const cls = (...names) => names.filter(Boolean).join(' ')
+const icon = className => Element('i', { className: `${className} ti-fw`, 'aria-hidden': 'true' })
+const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const dot = () => Element('span', { className: c.dot, 'aria-hidden': 'true' })
+
+// ---- Fan dial geometry ---------------------------------------------------
+// Items ride the top arc of a large circle. A wide radius and a small step keep
+// the arc gentle and the icons close; beyond ±SPAN they leave the fan.
+const RADIUS = 440
+const STEP = 9.5 * Math.PI / 180
+const SPAN = 2.4
+
+struct FanLayout: Layout {
+  var current: Double = 0
+  var radius: Double = 440
+  var step: Double = 0.165
+  var height: Double = 112
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    return CGSize(width: proposal.width ?? 280, height: height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.forEach((subview, index) => {
+      const angle = (index - current) * step
+      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 34 + radius * (1 - Math.cos(angle))),
+                    anchor: .center, proposal: .unspecified)
+    })
+  }
+}
+
+// One controller per mounted sheet: it owns the selected index and the
+// gesture state, so a flick can only ever move one item.
+function dialController(count) {
+  const current = State(0)
+  let acc = 0, locked = false, idle = 0, lastNotch = 0, swipeX = null, moved = false
+  const move = dir => {
+    const next = Math.min(count() - 1, Math.max(0, current.value + dir))
+    if (next !== current.value) current.value = next
+  }
+  return {
+    current, move,
+    clamp() { if (current.value > count() - 1) current.value = Math.max(0, count() - 1) },
+    wheel(event) {
+      // Never let turning the dial scroll anything behind it.
+      event.preventDefault(); event.stopPropagation()
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      if (delta === 0) return
+      // A notched wheel sends large discrete deltas: step on each notch.
+      if (event.deltaMode !== 0 || (Number.isInteger(delta) && Math.abs(delta) >= 50 && event.deltaX === 0)) {
+        const now = performance.now()
+        if (now - lastNotch < 110) return
+        lastNotch = now
+        move(delta > 0 ? 1 : -1)
+        return
+      }
+      // Trackpad: step once, then stay locked until the momentum tail is quiet.
+      clearTimeout(idle)
+      idle = setTimeout(() => { locked = false; acc = 0 }, 180)
+      if (locked) return
+      acc += delta
+      if (Math.abs(acc) >= 18) { move(acc > 0 ? 1 : -1); locked = true; acc = 0 }
+    },
+    down(event) { if (event.pointerType !== 'mouse') { swipeX = event.clientX; moved = false } },
+    pointerMove(event) {
+      if (swipeX == null) return
+      const dx = event.clientX - swipeX
+      if (Math.abs(dx) >= 36) { move(dx < 0 ? 1 : -1); swipeX = event.clientX; moved = true }
+    },
+    up() { swipeX = null },
+    consumeDrag() { const was = moved; moved = false; return was },
+    dispose() { clearTimeout(idle) },
+  }
+}
+
+// ---- Head ----------------------------------------------------------------
+export function sidebarHeadView(inputs, services) {
+  const me = inputs.account
+  return Element('div', { className: c.head },
+    Element('button', { className: cls('_button', c.account), onClick: event => services.accountMenu(event.currentTarget), 'aria-label': inputs.text.account },
+      me.avatarUrl ? Element('img', { className: c.avatar, src: me.avatarUrl, alt: '', decoding: 'async' }) : Element('span', { className: c.avatar }),
+      Element('span', { className: c.accountText },
+        Element('span', { className: c.name }, me.name),
+        Element('span', { className: c.handle }, `@${me.username}`),
+        Element('span', { className: c.host }, inputs.host))),
+    Element('button', { className: cls('_button', c.search, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
+      icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null),
+    Element('button', { className: cls('_button', c.compose), onClick: event => services.compose(event.currentTarget) },
+      icon('ti ti-pencil'), Element('span', {}, inputs.text.note)))
+}
+
+// ---- Destination list ---------------------------------------------------
+const row = (item, services) => Element('button', {
+  className: cls('_button', c.row, item.active && c.rowActive),
+  'aria-current': item.active ? 'page' : undefined,
+  onClick: event => services.open(item.key, event.currentTarget),
+}, icon(item.icon), Element('span', { className: c.rowText }, item.title), item.indicated ? dot() : null).keyed(item.key)
+
+export function sidebarListView(inputs, services) {
+  return Element('nav', { className: c.list, 'aria-label': inputs.label }, ...inputs.items.map(item => row(item, services)))
+}
+
+// ---- Edge blurs ----------------------------------------------------------
+// Scroll edges, the widget area and the sheet boundary share one view; the
+// host positions the box. `veil` is the uniform notification hover veil.
+export function sidebarBlurView(inputs) {
+  const fadeMs = inputs.animated === false || reduced() ? 0 : 260
+  const amount = inputs.amount ?? 1
+  if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.uniform(), { radius: 7, amount, fadeMs })
+  if (inputs.kind === 'backdrop') return ProgressiveBlur(BlurProfile.linear({ from: 'leading', to: 'trailing' }).easing('easeOut'), { radius: 14, amount, fadeMs })
+  if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'bottom', to: 'top' }).easing('smooth'), { radius: 22, amount, fadeMs })
+  const profile = BlurProfile.linear(inputs.kind === 'top' ? { from: 'top', to: 'bottom' } : { from: 'bottom', to: 'top' }).easing('smooth')
+  return ProgressiveBlur(profile, { radius: 16, amount, fadeMs })
+}
+
+// ---- Bottom sheet ---------------------------------------------------------
+function expandedList(inputs, services) {
+  return Element('div', { className: c.sheetList, role: 'list' },
+    ...inputs.items.map(item => Element('button', {
+      role: 'listitem', className: cls('_button', c.row),
+      onClick: event => services.open(item.key, event.currentTarget),
+    }, icon(item.icon), Element('span', { className: c.rowText }, item.title), item.indicated ? dot() : null).keyed(item.key)))
+}
+
+function fan(inputs, services, dial, id) {
+  const items = inputs.items
+  const now = dial.current.value
+  const selected = items[now]
+  let el = null
+  const listen = node => {
+    if (el === node) return
+    el?.removeEventListener('wheel', dial.wheel)
+    el = node
+    el?.addEventListener('wheel', dial.wheel, { passive: false })
+  }
+  const keydown = event => {
+    const keys = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
+    if (keys[event.key]) { event.preventDefault(); dial.move(keys[event.key]) }
+    else if (event.key === 'Home') { event.preventDefault(); dial.current.value = 0 }
+    else if (event.key === 'End') { event.preventDefault(); dial.current.value = items.length - 1 }
+    else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); services.open(selected.key, event.currentTarget) }
+  }
+  return Element('div', {
+    ref: listen, className: c.dial, role: 'listbox', tabIndex: 0,
+    'aria-label': inputs.text.more, 'aria-activedescendant': `${id}-${selected?.key}`,
+    onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
+    onPointerup: dial.up, onPointercancel: dial.up,
+  },
+    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 112 },
+      ...items.map((item, index) => {
+        const d = Math.abs(index - now)
+        const gone = d > SPAN
+        return Element('button', {
+          id: `${id}-${item.key}`, role: 'option', 'aria-selected': String(index === now), tabIndex: -1,
+          className: cls('_button', c.dialItem, index === now && c.dialCurrent),
+          'aria-label': item.title, 'aria-hidden': gone ? 'true' : undefined,
+          style: {
+            transform: `rotate(${(index - now) * STEP}rad) scale(${Math.max(0.45, 1 - 0.2 * d)})`,
+            opacity: gone ? 0 : Math.max(0, 1 - 0.36 * d),
+            zIndex: String(100 - Math.round(d * 10)),
+            pointerEvents: gone ? 'none' : undefined,
+          },
+          onClick: event => {
+            if (dial.consumeDrag()) return
+            dial.current.value = index
+            services.open(item.key, event.currentTarget)
+          },
+        }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)
+      })),
+    Element('div', { className: c.dialLabel, 'aria-hidden': 'true' }, selected?.title ?? ''))
+}
+
+let sheetSeq = 0
+export function sidebarSheetView(inputs, services, local) {
+  local.dial ??= dialController(() => local.count)
+  local.id ??= `mk-sidebar-dial-${sheetSeq++}`
+  local.count = inputs.items.length
+  local.dial.clamp()
+  const expanded = inputs.expanded
+  return Element('div', { className: cls(c.sheet, expanded && c.sheetExpanded) },
+    Element('div', { className: c.sheetBlur, 'aria-hidden': 'true' }, sidebarBlurView({ kind: 'sheet', animated: inputs.animated })),
+    Element('button', {
+      className: cls('_button', c.grip), 'aria-expanded': String(expanded),
+      'aria-label': expanded ? inputs.text.collapse : inputs.text.expand,
+      onClick: () => services.toggle(),
+    }, Element('span', { className: c.gripBar, 'aria-hidden': 'true' })),
+    expanded ? expandedList(inputs, services).keyed('list') : fan(inputs, services, local.dial, local.id).keyed('dial'))
+}

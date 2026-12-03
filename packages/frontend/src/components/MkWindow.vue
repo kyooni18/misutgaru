@@ -7,12 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 <Transition
 	:enterActiveClass="prefer.s.animation ? $style.transition_window_enterActive : ''"
 	:leaveActiveClass="prefer.s.animation ? $style.transition_window_leaveActive : ''"
-	:enterFromClass="prefer.s.animation ? $style.transition_window_enterFrom : ''"
-	:leaveToClass="prefer.s.animation ? $style.transition_window_leaveTo : ''"
+	:enterFromClass="prefer.s.animation ? (asSheet ? $style.transition_sheet_enterFrom : $style.transition_window_enterFrom) : ''"
+	:leaveToClass="prefer.s.animation ? (asSheet ? $style.transition_sheet_enterFrom : $style.transition_window_leaveTo) : ''"
 	appear
 	@afterLeave="emit('closed')"
 >
-	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized }]">
+	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized, [$style.sheet]: asSheet }]">
 		<div :class="$style.body" class="_shadow" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
 			<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu">
 				<span :class="$style.headerLeft">
@@ -27,10 +27,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<template v-if="!minimized">
 						<button v-for="button in buttonsRight" v-tooltip="button.title" class="_button" :class="[$style.headerButton, { [$style.highlighted]: button.highlighted }]" @click="button.onClick"><i :class="button.icon"></i></button>
 					</template>
-					<button v-if="canResize && minimized" v-tooltip="i18n.ts.windowRestore" class="_button" :class="$style.headerButton" @click="unMinimize()"><i class="ti ti-maximize"></i></button>
+					<template v-if="!asSheet"><button v-if="canResize && minimized" v-tooltip="i18n.ts.windowRestore" class="_button" :class="$style.headerButton" @click="unMinimize()"><i class="ti ti-maximize"></i></button>
 					<button v-else-if="canResize && !maximized" v-tooltip="i18n.ts.windowMinimize" class="_button" :class="$style.headerButton" @click="minimize()"><i class="ti ti-minimize"></i></button>
 					<button v-if="canResize && maximized" v-tooltip="i18n.ts.windowRestore" class="_button" :class="$style.headerButton" @click="unMaximize()"><i class="ti ti-picture-in-picture"></i></button>
-					<button v-else-if="canResize && !maximized && !minimized" v-tooltip="i18n.ts.windowMaximize" class="_button" :class="$style.headerButton" @click="maximize()"><i class="ti ti-rectangle"></i></button>
+					<button v-else-if="canResize && !maximized && !minimized" v-tooltip="i18n.ts.windowMaximize" class="_button" :class="$style.headerButton" @click="maximize()"><i class="ti ti-rectangle"></i></button></template>
 					<button v-if="closeButton" v-tooltip="i18n.ts.close" class="_button" :class="$style.headerButton" @click="close()"><i class="ti ti-x"></i></button>
 				</span>
 			</div>
@@ -38,7 +38,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<slot></slot>
 			</div>
 		</div>
-		<template v-if="canResize && !minimized">
+		<template v-if="canResize && !minimized && !asSheet">
 			<div :class="$style.handleTop" @pointerdown.prevent="onTopHandlePointerdown"></div>
 			<div :class="$style.handleRight" @pointerdown.prevent="onRightHandlePointerdown"></div>
 			<div :class="$style.handleBottom" @pointerdown.prevent="onBottomHandlePointerdown"></div>
@@ -59,6 +59,7 @@ import { elementContains } from '@/utility/element-contains.js';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
+import { shellTier } from '@/utility/shell-tier.js';
 
 type WindowButton = {
 	title: string;
@@ -130,6 +131,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
 	(ev: 'closed'): void;
 }>();
+
+// On the compact tier a window is a sheet rising from the bottom, fixed in place.
+const asSheet = shellTier.value === 'compact';
 
 const INITIAL_WINDOW_WIDTH_RATIO = 0.5;
 const INITIAL_WINDOW_HEIGHT_RATIO = 0.75;
@@ -243,6 +247,7 @@ function getPositionY(event: PointerEvent) {
 }
 
 function onHeaderPointerdown(evt: PointerEvent) {
+	if (asSheet) return;
 	capturePointer(evt);
 
 	// 右クリックはコンテキストメニューを開こうとした可能性が高いため無視
@@ -479,6 +484,7 @@ function applyTransformLeft(left: number) {
 }
 
 function onBrowserResize() {
+	if (asSheet) return;
 	const main = rootEl.value;
 	if (main == null) return;
 
@@ -494,6 +500,11 @@ function onBrowserResize() {
 }
 
 onMounted(() => {
+	if (asSheet) {
+		top();
+		window.addEventListener('resize', onBrowserResize);
+		return;
+	}
 	let initialWidth = props.initialWidth;
 	let initialHeight = props.initialHeight;
 
@@ -533,6 +544,36 @@ defineExpose({
 	pointer-events: none;
 	opacity: 0;
 	transform: scale(0.9);
+}
+
+.transition_sheet_enterFrom {
+	pointer-events: none;
+	transform: translateY(100%);
+}
+
+.root.sheet {
+	top: auto !important;
+	left: 0 !important;
+	right: 0;
+	bottom: 0;
+	width: 100% !important;
+	height: calc(100dvh - 48px - env(safe-area-inset-top, 0px)) !important;
+
+	&.transition_window_enterActive, &.transition_window_leaveActive {
+		transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+	}
+
+	> .body {
+		border-radius: 20px 20px 0 0;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+		box-sizing: border-box;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&.transition_window_enterActive, &.transition_window_leaveActive {
+			transition: none !important;
+		}
+	}
 }
 
 .root {

@@ -1,0 +1,307 @@
+<!--
+SPDX-FileCopyrightText: Misutgaru contributors
+SPDX-License-Identifier: AGPL-3.0-only
+-->
+
+<!--
+Shared sidebar for desktop and the mobile drawer. Vue only composes sibling
+containers: the Mün islands own the head, the destination list, every blur and
+the bottom sheet/dial; Vue keeps the latest notification and the widgets, which
+are existing Vue components.
+-->
+<template>
+<div :class="[$style.root, { [$style.drawer]: props.asDrawer }]">
+	<MunIsland :class="$style.headIsland" :load="loadHead" :inputs="headInputs" :services="headServices" @error="report"/>
+
+	<button
+		v-if="latest"
+		class="_button"
+		:class="$style.notification"
+		:aria-label="OPEN_NOTIFICATIONS"
+		@click="openNotifications"
+	>
+		<div :class="$style.notificationBody" inert>
+			<MkNotification :notification="latest" :withTime="true" :full="false"/>
+		</div>
+		<MunIsland :class="$style.veil" :load="loadBlur" :inputs="veilInputs" aria-hidden="true" @error="report"/>
+		<span :class="$style.notificationLabel"><i class="ti ti-bell"></i>{{ OPEN_NOTIFICATIONS }}</span>
+	</button>
+	<button v-else class="_button" :class="$style.notificationEmpty" @click="openNotifications">
+		<i class="ti ti-bell"></i>{{ i18n.ts.notifications }}
+	</button>
+
+	<MunIsland :class="$style.listIsland" :load="loadList" :inputs="listInputs" :services="openServices" @error="report"/>
+
+	<div :class="$style.widgets">
+		<div :class="$style.widgetsScroll">
+			<XWidgets :class="$style.widgetsInner"/>
+		</div>
+		<MunIsland :class="[$style.edge, $style.edgeTop]" :load="loadBlur" :inputs="topInputs" aria-hidden="true" @error="report"/>
+		<MunIsland :class="[$style.edge, $style.edgeBottom]" :load="loadBlur" :inputs="bottomInputs" aria-hidden="true" @error="report"/>
+	</div>
+
+	<MunIsland :class="$style.sheetIsland" :load="loadSheet" :inputs="sheetInputs" :services="sheetServices" @error="report"/>
+</div>
+</template>
+
+<script lang="ts" setup>
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import * as Misskey from 'misskey-js';
+import type { SidebarHeadServices, SidebarItem, SidebarSheetServices, SidebarOpenServices } from '@/hybrid/sidebar.js';
+import MunIsland from '@/components/MunIsland.vue';
+import MkNotification from '@/components/MkNotification.vue';
+import XWidgets from '@/ui/_common_/widgets.vue';
+import * as os from '@/os.js';
+import { getSidebarListKeys, navbarItemDef, sidebarSheetKeys } from '@/navbar.js';
+import { i18n } from '@/i18n.js';
+import { host } from '@@/js/config.js';
+import { prefer } from '@/preferences.js';
+import { $i } from '@/i.js';
+import { getAccountMenu } from '@/accounts.js';
+import { misskeyApi } from '@/utility/misskey-api.js';
+import { useStream } from '@/stream.js';
+import { shellTier } from '@/utility/shell-tier.js';
+import { useRouter } from '@/router.js';
+
+const props = defineProps<{ asDrawer?: boolean }>();
+const emit = defineEmits<{ (ev: 'navigate'): void }>();
+
+// TODO(i18n): move into locales/ja-JP.yml once a key is agreed.
+const OPEN_NOTIFICATIONS = '알림 열기';
+
+const router = useRouter();
+const compact = computed(() => props.asDrawer === true || shellTier.value === 'compact');
+const report = (error: unknown) => console.error('Sidebar island failed', error);
+
+const loadHead = () => import('@/hybrid/sidebar.js').then(m => m.sidebarHead);
+const loadList = () => import('@/hybrid/sidebar.js').then(m => m.sidebarList);
+const loadSheet = () => import('@/hybrid/sidebar.js').then(m => m.sidebarSheet);
+const loadBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
+
+const animated = computed(() => prefer.s.animation);
+const veilInputs = computed(() => Object.freeze({ kind: 'veil' as const, animated: animated.value }));
+const topInputs = computed(() => Object.freeze({ kind: 'top' as const, animated: animated.value }));
+const bottomInputs = computed(() => Object.freeze({ kind: 'bottom' as const, animated: animated.value }));
+
+// ---- Destinations ----
+// Everything except the timeline opens as a window (a bottom sheet on phones),
+// so the timeline below always stays in place.
+const special: Record<string, { title: string; icon: string; to?: string; show?: () => boolean; run?: (anchor: HTMLElement) => void }> = {
+	settings: { title: i18n.ts.settings, icon: 'ti ti-settings', to: '/settings' },
+	controlPanel: { title: i18n.ts.controlPanel, icon: 'ti ti-dashboard', to: '/admin', show: () => $i != null && ($i.isAdmin || $i.isModerator) },
+	more: {
+		title: i18n.ts.more, icon: 'ti ti-grid-dots',
+		run: async anchor => {
+			const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkLaunchPad.vue').then(x => x.default), { anchorElement: anchor }, {
+				closed: () => dispose(),
+			});
+		},
+	},
+};
+
+function describe(key: string): SidebarItem | null {
+	const s = special[key];
+	if (s) return s.show && !s.show() ? null : { key, title: s.title, icon: s.icon };
+	const def = navbarItemDef[key];
+	if (def == null || (def.show && !def.show.value)) return null;
+	return { key, title: def.title, icon: def.icon, indicated: def.indicated?.value ?? false, active: def.to != null && router.currentRoute.value.path === def.to };
+}
+
+// navbarItemDef actions anchor their popups to ev.currentTarget.
+function open(key: string, anchor: HTMLElement) {
+	const s = special[key];
+	const def = navbarItemDef[key];
+	if (s?.run) { s.run(anchor); return; }
+	const to = s?.to ?? def?.to;
+	if (to != null) {
+		os.openDestination(to);
+		emit('navigate');
+		return;
+	}
+	def?.action?.({ currentTarget: anchor, target: anchor } as unknown as PointerEvent);
+}
+
+const openServices: SidebarOpenServices = { open };
+
+const headServices: SidebarHeadServices = {
+	...openServices,
+	async accountMenu(anchor) {
+		const items = await getAccountMenu({ withExtraOperation: true });
+		os.popupMenu(items, anchor);
+	},
+	compose() { void os.post(); emit('navigate'); },
+};
+
+const headInputs = computed(() => Object.freeze({
+	account: Object.freeze({ name: $i?.name ?? $i?.username ?? '', username: $i?.username ?? '', avatarUrl: $i?.avatarUrl ?? null }),
+	host,
+	compact: compact.value,
+	text: Object.freeze({ account: i18n.ts.accounts, search: i18n.ts.search, note: i18n.ts.note }),
+}));
+
+const listKeys = getSidebarListKeys();
+const listInputs = computed(() => Object.freeze({
+	label: i18n.ts.navbar,
+	items: Object.freeze(listKeys.map(describe).filter((x): x is SidebarItem => x != null)),
+}));
+
+// ---- Bottom sheet ----
+const expanded = ref(false);
+const sheetServices: SidebarSheetServices = {
+	...openServices,
+	toggle() { expanded.value = !expanded.value; },
+};
+const sheetInputs = computed(() => Object.freeze({
+	items: Object.freeze(sidebarSheetKeys.map(describe).filter((x): x is SidebarItem => x != null)),
+	expanded: expanded.value,
+	animated: animated.value,
+	text: Object.freeze({ more: i18n.ts.more, expand: i18n.ts.showMore, collapse: i18n.ts.showLess }),
+}));
+
+// ---- Latest notification ----
+const latest = shallowRef<Misskey.entities.Notification | null>(null);
+function openNotifications() {
+	os.openDestination('/my/notifications');
+	emit('navigate');
+}
+onMounted(async () => {
+	if ($i == null) return;
+	const list = await misskeyApi('i/notifications', { limit: 1 }).catch(() => []);
+	latest.value = list[0] ?? null;
+});
+if ($i != null) {
+	const connection = useStream().useChannel('main');
+	connection.on('notification', n => { latest.value = n; });
+	onUnmounted(() => connection.dispose());
+}
+</script>
+
+<style lang="scss" module>
+.root {
+	--sb-pad: 14px;
+	--sb-sheet-collapsed: 156px;
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template-rows: auto auto auto minmax(0, 1fr);
+	width: 300px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
+	background: var(--MI_THEME-navBg);
+	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
+	overflow: hidden;
+}
+
+.drawer {
+	width: min(86vw, 320px);
+}
+
+.headIsland, .listIsland {
+	display: block;
+	padding: 0 var(--sb-pad);
+}
+
+.notification, .notificationEmpty {
+	position: relative;
+	display: block;
+	margin: 4px var(--sb-pad) 8px;
+	min-height: 48px;
+	border-radius: 16px;
+	overflow: hidden;
+	text-align: left;
+	background: color(from var(--MI_THEME-fg) srgb r g b / 0.04);
+}
+
+.notificationEmpty {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 14px;
+	opacity: 0.7;
+}
+
+.notificationBody {
+	pointer-events: none;
+	font-size: 0.85em;
+	max-height: 120px;
+	overflow: hidden;
+}
+
+.veil, .notificationLabel {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity .22s ease;
+}
+
+.veil { display: block; }
+
+.notificationLabel {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	font-weight: 600;
+}
+
+@media (hover: hover) {
+	.notification:hover, .notification:focus-visible {
+		.veil, .notificationLabel { opacity: 1; }
+	}
+}
+
+// Without hover (phones, the drawer) the action is a visible label instead.
+@media (hover: none) {
+	.notificationLabel {
+		position: static;
+		opacity: 1;
+		justify-content: flex-start;
+		padding: 0 14px 10px;
+		font-size: 0.85em;
+		color: var(--MI_THEME-accent);
+	}
+}
+
+.widgets {
+	position: relative;
+	min-height: 0;
+}
+
+.widgetsScroll {
+	height: 100%;
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+}
+
+// End padding: the last widget must clear the collapsed sheet and the blur.
+.widgetsInner {
+	padding: 20px var(--sb-pad) calc(var(--sb-sheet-collapsed) + 40px);
+}
+
+.edge {
+	position: absolute;
+	left: 0;
+	right: 0;
+	pointer-events: none;
+	z-index: 1;
+}
+
+.edgeTop { top: 0; height: 28px; }
+.edgeBottom { bottom: 0; height: calc(var(--sb-sheet-collapsed) + 36px); }
+
+.sheetIsland {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 2;
+	display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.veil, .notificationLabel { transition: none; }
+}
+</style>
