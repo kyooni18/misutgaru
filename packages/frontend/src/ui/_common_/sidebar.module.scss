@@ -175,6 +175,8 @@
 	height: 104px;
 	overflow: hidden;
 	touch-action: none;
+	cursor: grab;
+	user-select: none;
 	mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
 	outline: none;
 
@@ -209,6 +211,13 @@
 	font-size: 0.85em;
 	font-weight: 600;
 	pointer-events: none;
+}
+
+// Follow the finger exactly while dragging; glide only on snap.
+.dialDragging {
+	cursor: grabbing;
+
+	.dialItem, > [data-mun="Layout"] > div { transition: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

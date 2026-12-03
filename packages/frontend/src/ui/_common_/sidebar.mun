@@ -44,47 +44,50 @@ struct FanLayout: Layout {
   }
 }
 
-// One controller per mounted sheet: it owns the selected index and the
-// gesture state, so a flick can only ever move one item.
+// One controller per mounted sheet. `current` is continuous while the dial is
+// dragged or wheeled and snaps to the nearest item once the gesture ends.
+const PX_PER_ITEM = 44
 function dialController(count) {
   const current = State(0)
-  let acc = 0, locked = false, idle = 0, lastNotch = 0, swipeX = null, moved = false
-  const move = dir => {
-    const next = Math.min(count() - 1, Math.max(0, current.value + dir))
-    if (next !== current.value) current.value = next
-  }
+  const dragging = State(false)
+  let snapTimer = 0, drag = null, moved = false
+  const clampTo = v => Math.min(count() - 1, Math.max(0, v))
+  const snap = () => { dragging.value = false; current.value = clampTo(Math.round(current.value)) }
+  const move = dir => { current.value = clampTo(Math.round(current.value) + dir) }
   return {
-    current, move,
+    current, dragging, move,
     clamp() { if (current.value > count() - 1) current.value = Math.max(0, count() - 1) },
     wheel(event) {
       // Never let turning the dial scroll anything behind it.
       event.preventDefault(); event.stopPropagation()
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
       if (delta === 0) return
-      // A notched wheel sends large discrete deltas: step on each notch.
-      if (event.deltaMode !== 0 || (Number.isInteger(delta) && Math.abs(delta) >= 50 && event.deltaX === 0)) {
-        const now = performance.now()
-        if (now - lastNotch < 110) return
-        lastNotch = now
-        move(delta > 0 ? 1 : -1)
-        return
-      }
-      // Trackpad: step once, then stay locked until the momentum tail is quiet.
-      clearTimeout(idle)
-      idle = setTimeout(() => { locked = false; acc = 0 }, 180)
-      if (locked) return
-      acc += delta
-      if (Math.abs(acc) >= 18) { move(acc > 0 ? 1 : -1); locked = true; acc = 0 }
+      const px = event.deltaMode === 1 ? delta * 16 : event.deltaMode === 2 ? delta * 200 : delta
+      dragging.value = true
+      current.value = clampTo(current.value + px / PX_PER_ITEM)
+      clearTimeout(snapTimer)
+      snapTimer = setTimeout(snap, 140)
     },
-    down(event) { if (event.pointerType !== 'mouse') { swipeX = event.clientX; moved = false } },
+    down(event) {
+      if (event.button !== 0) return
+      drag = { x: event.clientX, from: current.value, id: event.pointerId, el: event.currentTarget }
+      moved = false
+    },
     pointerMove(event) {
-      if (swipeX == null) return
-      const dx = event.clientX - swipeX
-      if (Math.abs(dx) >= 36) { move(dx < 0 ? 1 : -1); swipeX = event.clientX; moved = true }
+      if (drag == null || event.pointerId !== drag.id) return
+      const dx = event.clientX - drag.x
+      if (!moved) {
+        if (Math.abs(dx) < 5) return
+        // Capture only once it is a drag, so plain clicks still reach the item.
+        moved = true
+        dragging.value = true
+        drag.el.setPointerCapture?.(drag.id)
+      }
+      current.value = clampTo(drag.from - dx / PX_PER_ITEM)
     },
-    up() { swipeX = null },
+    up() { if (drag == null) return; drag = null; if (moved) snap() },
     consumeDrag() { const was = moved; moved = false; return was },
-    dispose() { clearTimeout(idle) },
+    dispose() { clearTimeout(snapTimer) },
   }
 }
 
@@ -140,7 +143,8 @@ function expandedList(inputs, services) {
 function fan(inputs, services, dial, id) {
   const items = inputs.items
   const now = dial.current.value
-  const selected = items[now]
+  const near = Math.round(now)
+  const selected = items[near]
   let el = null
   const listen = node => {
     if (el === node) return
@@ -156,7 +160,7 @@ function fan(inputs, services, dial, id) {
     else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); services.open(selected.key, event.currentTarget) }
   }
   return Element('div', {
-    ref: listen, className: c.dial, role: 'listbox', tabIndex: 0,
+    ref: listen, className: cls(c.dial, dial.dragging.value && c.dialDragging), role: 'listbox', tabIndex: 0,
     'aria-label': inputs.text.more, 'aria-activedescendant': `${id}-${selected?.key}`,
     onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
     onPointerup: dial.up, onPointercancel: dial.up,
@@ -166,8 +170,8 @@ function fan(inputs, services, dial, id) {
         const d = Math.abs(index - now)
         const gone = d > SPAN
         return Element('button', {
-          id: `${id}-${item.key}`, role: 'option', 'aria-selected': String(index === now), tabIndex: -1,
-          className: cls('_button', c.dialItem, index === now && c.dialCurrent),
+          id: `${id}-${item.key}`, role: 'option', 'aria-selected': String(index === near), tabIndex: -1,
+          className: cls('_button', c.dialItem, index === near && c.dialCurrent),
           'aria-label': item.title, 'aria-hidden': gone ? 'true' : undefined,
           style: {
             transform: `rotate(${(index - now) * STEP}rad) scale(${Math.max(0.45, 1 - 0.2 * d)})`,

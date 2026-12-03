@@ -188,7 +188,8 @@ if ($i != null) {
 	width: 300px;
 	height: 100%;
 	box-sizing: border-box;
-	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
+	// The bottom padding reserves the collapsed sheet so widgets never sit under it.
+	padding: env(safe-area-inset-top) 0 calc(var(--sb-sheet-collapsed) + 12px) env(safe-area-inset-left);
 	background: var(--MI_THEME-navBg);
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
 	overflow: hidden;
@@ -207,7 +208,7 @@ if ($i != null) {
 	position: relative;
 	display: block;
 	margin: 2px var(--sb-pad) 4px;
-	min-height: 40px;
+	min-height: 36px;
 	border-radius: 12px;
 	overflow: hidden;
 	text-align: left;
@@ -224,9 +225,11 @@ if ($i != null) {
 
 .notificationBody {
 	pointer-events: none;
-	font-size: 0.85em;
-	max-height: 84px;
+	// A glance, not the full card: shrink it and clip to two lines' worth.
+	zoom: 0.8;
+	max-height: 64px;
 	overflow: hidden;
+	mask-image: linear-gradient(to bottom, #000 70%, transparent);
 }
 
 .veil, .notificationLabel {
