@@ -283,11 +283,8 @@ if ($i != null) {
 	}
 }
 
-// Without hover (phones, the drawer) the blurred label stays visible.
-@media (hover: none) {
-	.veil, .notificationLabel { opacity: 1; }
-	.notificationLabel { color: var(--MI_THEME-accent); }
-}
+// Without hover (phones, the drawer) there is no veil: the card stays legible
+// and tapping it opens notifications.
 
 .widgets {
 	position: relative;
@@ -325,6 +322,9 @@ if ($i != null) {
 
 .sheetIsland {
 	position: absolute;
+	// On the translucent drawer, blurred content behind would show through as
+	// colour blobs around the dial; settle the sheet onto the nav colour.
+	background: linear-gradient(to bottom, transparent, var(--MI_THEME-navBg) 36px);
 	left: 0;
 	right: 0;
 	bottom: 0;
