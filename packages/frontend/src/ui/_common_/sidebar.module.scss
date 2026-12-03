@@ -46,24 +46,18 @@
 .tabs {
 	position: relative;
 	display: grid;
-	padding: 4px;
-	border-radius: 999px;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.06);
-	box-shadow: inset 0 0 0 0.5px color(from var(--MI_THEME-fg) srgb r g b / 0.08);
 	grid-template-columns: repeat(var(--sb-slots), minmax(0, 1fr));
 	align-items: center;
 }
 
-// The selected segment: a raised capsule inside the track.
 .tabPill {
 	position: absolute;
-	left: 4px;
-	top: 4px;
-	bottom: 4px;
-	width: calc((100% - 8px) / var(--sb-slots));
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: calc(100% / var(--sb-slots));
 	border-radius: 999px;
-	background: var(--MI_THEME-panel);
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px color(from var(--MI_THEME-fg) srgb r g b / 0.06);
+	background: color(from var(--MI_THEME-accent) srgb r g b / 0.14);
 	transition: transform .28s cubic-bezier(.2, .8, .2, 1);
 	pointer-events: none;
 }
@@ -72,10 +66,9 @@
 	position: relative;
 	display: grid;
 	place-items: center;
-	height: 40px;
+	height: 44px;
 	border-radius: 999px;
-	font-size: 1.3em;
-	background: none;
+	font-size: 1.35em;
 
 	> i { opacity: 0.8; }
 	&:hover > i { opacity: 1; }
@@ -169,7 +162,6 @@
 // ---- Sheet ----
 .sheet {
 	position: relative;
-	background: none;
 	padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -229,7 +221,6 @@
 // No background and no rectangular blur: a horizontal mask fades the fan edge.
 .dial {
 	position: relative;
-	background: none;
 	height: 92px;
 	overflow: hidden;
 	touch-action: none;
@@ -254,7 +245,6 @@
 	height: 32px;
 	border-radius: 10px;
 	font-size: 1.1em;
-	background: none !important;
 	transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .26s ease;
 
 	.dot { position: absolute; top: 3px; right: 3px; }

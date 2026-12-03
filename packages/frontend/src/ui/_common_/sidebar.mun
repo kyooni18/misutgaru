@@ -107,21 +107,20 @@ function tabBar(inputs, services) {
     buttons[(at + step + buttons.length) % buttons.length]?.focus()
   }
   const me = inputs.account
-  return Element('div', {
-    className: c.tabs, role: 'tablist', 'aria-label': inputs.text.tabs, onKeydown: keydown,
+  return Element('nav', {
+    className: c.tabs, 'aria-label': inputs.text.tabs, onKeydown: keydown,
     style: { '--sb-slots': String(slots) },
     onContextmenu: event => { event.preventDefault(); services.editTabs(event.currentTarget) },
   },
     active >= 0 ? Element('span', { className: c.tabPill, 'aria-hidden': 'true', style: { transform: `translateX(${active * 100}%)` } }).keyed('pill') : null,
     ...tabs.map(tab => Element('button', {
-      className: cls('_button', c.tab, tab.active && c.tabActive), role: 'tab', 'aria-selected': String(!!tab.active),
-      tabIndex: tab.active || (active < 0 && tab === tabs[0]) ? 0 : -1,
-      'aria-label': tab.title, title: tab.title,
+      className: cls('_button', c.tab, tab.active && c.tabActive),
+      'aria-label': tab.title, title: tab.title, 'aria-current': tab.active ? 'page' : undefined,
       onClick: event => services.open(tab.key, event.currentTarget),
     }, icon(tab.icon),
       tab.badge ? Element('span', { className: c.badge, 'aria-hidden': 'true' }, tab.badge) : tab.indicated ? dot() : null).keyed(tab.key)),
     Element('button', {
-      className: cls('_button', c.tab), role: 'tab', 'aria-selected': 'false', tabIndex: -1, 'aria-label': inputs.text.account, title: `@${me.username}`, 'aria-haspopup': 'menu',
+      className: cls('_button', c.tab), 'aria-label': inputs.text.account, title: `@${me.username}`, 'aria-haspopup': 'menu',
       onClick: event => services.accountMenu(event.currentTarget),
     }, me.avatarUrl ? Element('img', { className: c.tabAvatar, src: me.avatarUrl, alt: '', decoding: 'async' }) : Element('span', { className: c.tabAvatar })).keyed('account'))
 }
