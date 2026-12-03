@@ -250,11 +250,8 @@ if ($i != null) {
 
 .notificationBody {
 	pointer-events: none;
-	// A glance, not the full card: shrink it and clip to two lines' worth.
+	// Compact but complete: shrink the card, never clip it.
 	zoom: 0.8;
-	max-height: 64px;
-	overflow: hidden;
-	mask-image: linear-gradient(to bottom, #000 70%, transparent);
 }
 
 .veil, .notificationLabel {
