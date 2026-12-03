@@ -198,7 +198,8 @@ export function sidebarSheetView(inputs, services, local) {
   local.dial.clamp()
   const expanded = inputs.expanded
   return Element('div', { className: cls(c.sheet, expanded && c.sheetExpanded) },
-    Element('div', { className: c.sheetBlur, 'aria-hidden': 'true' }, sidebarBlurView({ kind: 'sheet', animated: inputs.animated })),
+    // Collapsed, the dial floats with no background; only the expanded list gets a surface.
+    expanded ? Element('div', { className: c.sheetBlur, 'aria-hidden': 'true' }, sidebarBlurView({ kind: 'sheet', animated: inputs.animated })).keyed('blur') : null,
     Element('button', {
       className: cls('_button', c.grip), 'aria-expanded': String(expanded),
       'aria-label': expanded ? inputs.text.collapse : inputs.text.expand,
