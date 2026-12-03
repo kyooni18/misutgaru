@@ -66,8 +66,7 @@ import { useRouter } from '@/router.js';
 const props = defineProps<{ asDrawer?: boolean }>();
 const emit = defineEmits<{ (ev: 'navigate'): void }>();
 
-// TODO(i18n): move into locales/ja-JP.yml once a key is agreed.
-const OPEN_NOTIFICATIONS = '알림 열기';
+const OPEN_NOTIFICATIONS = i18n.ts.openNotifications;
 
 const router = useRouter();
 const compact = computed(() => props.asDrawer === true || shellTier.value === 'compact');

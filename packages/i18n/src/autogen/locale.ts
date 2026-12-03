@@ -125,6 +125,10 @@ export interface Locale extends ILocale {
      */
     "openInWindow": string;
     /**
+     * 通知を開く
+     */
+    "openNotifications": string;
+    /**
      * プロフィール
      */
     "profile": string;
