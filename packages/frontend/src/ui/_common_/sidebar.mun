@@ -38,7 +38,7 @@ struct FanLayout: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.forEach((subview, index) => {
       const angle = (index - current) * step
-      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 34 + radius * (1 - Math.cos(angle))),
+      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 26 + radius * (1 - Math.cos(angle))),
                     anchor: .center, proposal: .unspecified)
     })
   }
@@ -117,14 +117,14 @@ export function sidebarListView(inputs, services) {
 
 // ---- Edge blurs ----------------------------------------------------------
 // Scroll edges, the widget area and the sheet boundary share one view; the
-// host positions the box. `veil` is the uniform notification hover veil.
+// host positions the box. A linear profile ramps from 0 at `from` to full at `to`. `veil` is the uniform notification hover veil.
 export function sidebarBlurView(inputs) {
   const fadeMs = inputs.animated === false || reduced() ? 0 : 260
   const amount = inputs.amount ?? 1
   if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.uniform(), { radius: 7, amount, fadeMs })
   if (inputs.kind === 'backdrop') return ProgressiveBlur(BlurProfile.linear({ from: 'leading', to: 'trailing' }).easing('easeOut'), { radius: 14, amount, fadeMs })
-  if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'bottom', to: 'top' }).easing('smooth'), { radius: 22, amount, fadeMs })
-  const profile = BlurProfile.linear(inputs.kind === 'top' ? { from: 'top', to: 'bottom' } : { from: 'bottom', to: 'top' }).easing('smooth')
+  if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 22, amount, fadeMs })
+  const profile = BlurProfile.linear(inputs.kind === 'top' ? { from: 'bottom', to: 'top' } : { from: 'top', to: 'bottom' }).easing('smooth')
   return ProgressiveBlur(profile, { radius: 16, amount, fadeMs })
 }
 
@@ -161,7 +161,7 @@ function fan(inputs, services, dial, id) {
     onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
     onPointerup: dial.up, onPointercancel: dial.up,
   },
-    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 112 },
+    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 84 },
       ...items.map((item, index) => {
         const d = Math.abs(index - now)
         const gone = d > SPAN

@@ -11,19 +11,19 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	grid-template-areas: "account search" "compose compose";
-	gap: 10px;
-	padding: 16px 0 10px;
+	gap: 8px;
+	padding: 12px 0 8px;
 }
 
 .account {
 	grid-area: account;
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	min-height: 52px;
+	gap: 10px;
+	min-height: 44px;
 	min-width: 0;
 	padding: 4px;
-	border-radius: 14px;
+	border-radius: 12px;
 	text-align: left;
 
 	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
@@ -31,8 +31,8 @@
 
 .avatar {
 	flex: none;
-	width: 44px;
-	height: 44px;
+	width: 36px;
+	height: 36px;
 	border-radius: 50%;
 	object-fit: cover;
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
@@ -57,10 +57,10 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	min-width: 44px;
-	height: 44px;
-	border-radius: 22px;
-	font-size: 1.15em;
+	min-width: 40px;
+	height: 40px;
+	border-radius: 20px;
+	font-size: 1.1em;
 
 	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.06); }
 }
@@ -75,10 +75,11 @@
 	grid-area: compose;
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	height: 48px;
-	border-radius: 24px;
+	justify-content: flex-start;
+	gap: 10px;
+	height: 40px;
+	padding: 0 14px;
+	border-radius: 12px;
 	font-weight: 700;
 	color: var(--MI_THEME-fgOnAccent);
 	background: var(--MI_THEME-accent);
@@ -88,22 +89,22 @@
 
 .list {
 	display: grid;
-	gap: 2px;
-	padding: 4px 0 8px;
+	gap: 0;
+	padding: 2px 0 4px;
 }
 
 .row {
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 14px;
-	min-height: 48px;
-	padding: 0 14px;
-	border-radius: 14px;
+	gap: 12px;
+	min-height: 40px;
+	padding: 0 12px;
+	border-radius: 10px;
 	text-align: left;
 	font-size: 0.95em;
 
-	> i { font-size: 1.25em; opacity: 0.85; }
+	> i { font-size: 1.15em; opacity: 0.85; }
 
 	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
 	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
@@ -146,7 +147,7 @@
 	align-items: center;
 	justify-content: center;
 	width: 100%;
-	height: 28px;
+	height: 20px;
 
 	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -4px; border-radius: 10px; }
 }
@@ -164,20 +165,20 @@
 	max-height: min(52dvh, 420px);
 	overflow: auto;
 	overscroll-behavior: contain;
-	padding: 4px 14px 20px;
+	padding: 2px 14px 14px;
 }
 
 // ---- Fan dial ----
 // No background and no rectangular blur: a horizontal mask fades the fan edge.
 .dial {
 	position: relative;
-	height: 128px;
+	height: 104px;
 	overflow: hidden;
 	touch-action: none;
 	mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
 	outline: none;
 
-	&:focus-visible .dialCurrent { outline: 2px solid var(--MI_THEME-focus); outline-offset: 4px; }
+	&:focus-visible .dialCurrent { outline: 2px solid var(--MI_THEME-focus); outline-offset: 2px; }
 
 	// Slots are positioned by FanLayout; glide between placements.
 	> [data-mun="Layout"] > div { transition: left .26s cubic-bezier(.2, .8, .2, 1), top .26s cubic-bezier(.2, .8, .2, 1); }
@@ -188,21 +189,22 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 48px;
-	height: 48px;
-	font-size: 1.5em;
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	font-size: 1.3em;
 	transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .26s ease;
 
 	.dot { position: absolute; top: 6px; right: 6px; }
 }
 
-.dialCurrent { color: var(--MI_THEME-accent); font-size: 1.75em; }
+.dialCurrent { color: var(--MI_THEME-accent); font-size: 1.5em; }
 
 .dialLabel {
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 8px;
+	bottom: 6px;
 	text-align: center;
 	font-size: 0.85em;
 	font-weight: 600;

@@ -45,7 +45,7 @@ are existing Vue components.
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef, unref } from 'vue';
 import * as Misskey from 'misskey-js';
 import type { SidebarHeadServices, SidebarItem, SidebarSheetServices, SidebarOpenServices } from '@/hybrid/sidebar.js';
 import MunIsland from '@/components/MunIsland.vue';
@@ -102,8 +102,9 @@ function describe(key: string): SidebarItem | null {
 	const s = special[key];
 	if (s) return s.show && !s.show() ? null : { key, title: s.title, icon: s.icon };
 	const def = navbarItemDef[key];
-	if (def == null || (def.show && !def.show.value)) return null;
-	return { key, title: def.title, icon: def.icon, indicated: def.indicated?.value ?? false, active: def.to != null && router.currentRoute.value.path === def.to };
+	// navbarItemDef is reactive, so its computed refs arrive already unwrapped.
+	if (def == null || unref(def.show) === false) return null;
+	return { key, title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, active: def.to != null && router.currentRoute.value.path === def.to };
 }
 
 // navbarItemDef actions anchor their popups to ev.currentTarget.
@@ -178,11 +179,12 @@ if ($i != null) {
 <style lang="scss" module>
 .root {
 	--sb-pad: 14px;
-	--sb-sheet-collapsed: 156px;
+	--sb-sheet-collapsed: 124px;
 	position: relative;
 	isolation: isolate;
 	display: grid;
-	grid-template-rows: auto auto auto minmax(0, 1fr);
+	grid-template-rows: auto auto auto auto 1fr;
+	align-content: start;
 	width: 300px;
 	height: 100%;
 	box-sizing: border-box;
@@ -204,9 +206,9 @@ if ($i != null) {
 .notification, .notificationEmpty {
 	position: relative;
 	display: block;
-	margin: 4px var(--sb-pad) 8px;
-	min-height: 48px;
-	border-radius: 16px;
+	margin: 2px var(--sb-pad) 4px;
+	min-height: 40px;
+	border-radius: 12px;
 	overflow: hidden;
 	text-align: left;
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.04);
@@ -223,7 +225,7 @@ if ($i != null) {
 .notificationBody {
 	pointer-events: none;
 	font-size: 0.85em;
-	max-height: 120px;
+	max-height: 84px;
 	overflow: hidden;
 }
 
@@ -257,7 +259,7 @@ if ($i != null) {
 		position: static;
 		opacity: 1;
 		justify-content: flex-start;
-		padding: 0 14px 10px;
+		padding: 0 12px 8px;
 		font-size: 0.85em;
 		color: var(--MI_THEME-accent);
 	}
@@ -266,6 +268,11 @@ if ($i != null) {
 .widgets {
 	position: relative;
 	min-height: 0;
+	// Height-limited: widgets are a glance, not a second column.
+	max-height: min(38dvh, 320px);
+	margin: 4px var(--sb-pad) 0;
+	border-radius: 12px;
+	overflow: hidden;
 }
 
 .widgetsScroll {
@@ -273,11 +280,12 @@ if ($i != null) {
 	overflow: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: none;
+	mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 24px), transparent);
 }
 
 // End padding: the last widget must clear the collapsed sheet and the blur.
 .widgetsInner {
-	padding: 20px var(--sb-pad) calc(var(--sb-sheet-collapsed) + 40px);
+	padding: 12px 0 24px;
 }
 
 .edge {
@@ -288,8 +296,8 @@ if ($i != null) {
 	z-index: 1;
 }
 
-.edgeTop { top: 0; height: 28px; }
-.edgeBottom { bottom: 0; height: calc(var(--sb-sheet-collapsed) + 36px); }
+.edgeTop { top: 0; height: 20px; }
+.edgeBottom { bottom: 0; height: 28px; }
 
 .sheetIsland {
 	position: absolute;
