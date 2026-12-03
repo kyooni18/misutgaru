@@ -92,17 +92,48 @@ function dialController(count) {
 }
 
 // ---- Head ----------------------------------------------------------------
-export function sidebarHeadView(inputs, services) {
+// Instance name, then the tab bar (customizable slots plus the fixed avatar
+// slot), then compose. The active tab sits in a pill that glides between slots.
+function tabBar(inputs, services) {
+  const tabs = inputs.tabs
+  const slots = tabs.length + 1
+  const active = tabs.findIndex(tab => tab.active)
+  const keydown = event => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!step) return
+    const buttons = [...event.currentTarget.querySelectorAll('button')]
+    const at = buttons.indexOf(document.activeElement)
+    event.preventDefault()
+    buttons[(at + step + buttons.length) % buttons.length]?.focus()
+  }
   const me = inputs.account
+  return Element('nav', {
+    className: c.tabs, 'aria-label': inputs.text.tabs, onKeydown: keydown,
+    style: { '--sb-slots': String(slots) },
+    onContextmenu: event => { event.preventDefault(); services.editTabs(event.currentTarget) },
+  },
+    active >= 0 ? Element('span', { className: c.tabPill, 'aria-hidden': 'true', style: { transform: `translateX(${active * 100}%)` } }).keyed('pill') : null,
+    ...tabs.map(tab => Element('button', {
+      className: cls('_button', c.tab, tab.active && c.tabActive),
+      'aria-label': tab.title, title: tab.title, 'aria-current': tab.active ? 'page' : undefined,
+      onClick: event => services.open(tab.key, event.currentTarget),
+    }, icon(tab.icon),
+      tab.badge ? Element('span', { className: c.badge, 'aria-hidden': 'true' }, tab.badge) : tab.indicated ? dot() : null).keyed(tab.key)),
+    Element('button', {
+      className: cls('_button', c.tab), 'aria-label': inputs.text.account, title: `@${me.username}`, 'aria-haspopup': 'menu',
+      onClick: event => services.accountMenu(event.currentTarget),
+    }, me.avatarUrl ? Element('img', { className: c.tabAvatar, src: me.avatarUrl, alt: '', decoding: 'async' }) : Element('span', { className: c.tabAvatar })).keyed('account'))
+}
+
+export function sidebarHeadView(inputs, services) {
   return Element('div', { className: c.head },
-    Element('button', { className: cls('_button', c.account), onClick: event => services.accountMenu(event.currentTarget), 'aria-label': inputs.text.account },
-      me.avatarUrl ? Element('img', { className: c.avatar, src: me.avatarUrl, alt: '', decoding: 'async' }) : Element('span', { className: c.avatar }),
-      Element('span', { className: c.accountText },
-        Element('span', { className: c.name }, me.name),
-        Element('span', { className: c.handle }, `@${me.username}`),
-        Element('span', { className: c.host }, inputs.host))),
-    Element('button', { className: cls('_button', c.search, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
-      icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null),
+    Element('div', { className: c.instance },
+      Element('span', { className: c.instanceName }, inputs.instanceName),
+      Element('button', {
+        className: cls('_button', c.edit), 'aria-label': inputs.text.edit, title: inputs.text.edit,
+        onClick: event => services.editTabs(event.currentTarget),
+      }, icon('ti ti-adjustments-horizontal'))),
+    tabBar(inputs, services),
     Element('button', { className: cls('_button', c.compose), onClick: event => services.compose(event.currentTarget) },
       icon('ti ti-pencil'), Element('span', {}, inputs.text.note)))
 }

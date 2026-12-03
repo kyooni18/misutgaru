@@ -7,72 +7,107 @@
 // built on theme variables so light themes keep working.
 
 .head {
-	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "account search" "compose compose";
-	gap: 8px;
+	gap: 10px;
 	padding: 12px 0 8px;
 }
 
-.account {
-	grid-area: account;
+.instance {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	min-width: 0;
-	padding: 4px;
-	border-radius: 12px;
-	text-align: left;
-
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
+	gap: 8px;
+	min-height: 28px;
+	padding-left: 4px;
 }
 
-.avatar {
+.instanceName {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 800;
+	font-size: 1.05em;
+}
+
+.edit {
 	flex: none;
-	width: 36px;
-	height: 36px;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	opacity: 0.6;
+
+	&:hover { opacity: 1; background: color(from var(--MI_THEME-fg) srgb r g b / 0.06); }
+}
+
+// Equal slots; the pill is one slot wide and slides by whole slots.
+.tabs {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--sb-slots), minmax(0, 1fr));
+	align-items: center;
+}
+
+.tabPill {
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: calc(100% / var(--sb-slots));
+	border-radius: 999px;
+	background: color(from var(--MI_THEME-accent) srgb r g b / 0.14);
+	transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+	pointer-events: none;
+}
+
+.tab {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 44px;
+	border-radius: 999px;
+	font-size: 1.35em;
+
+	> i { opacity: 0.8; }
+	&:hover > i { opacity: 1; }
+	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
+}
+
+.tabActive {
+	color: var(--MI_THEME-accent);
+	> i { opacity: 1; }
+}
+
+.tabAvatar {
+	width: 28px;
+	height: 28px;
 	border-radius: 50%;
 	object-fit: cover;
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
 }
 
-.accountText {
-	display: grid;
-	min-width: 0;
-	line-height: 1.25;
-
-	> span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge {
+	position: absolute;
+	top: 4px;
+	left: calc(50% + 4px);
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	text-align: center;
+	color: var(--MI_THEME-fgOnAccent);
+	background: var(--MI_THEME-accent);
 }
 
-.name { font-weight: 700; }
-.handle { font-size: 0.85em; opacity: 0.7; }
-.host { font-size: 0.75em; opacity: 0.5; }
-
-.search {
-	grid-area: search;
-	align-self: start;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	min-width: 40px;
-	height: 40px;
-	border-radius: 20px;
-	font-size: 1.1em;
-
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.06); }
-}
-
-.searchLabeled {
-	padding: 0 14px;
-	font-size: 0.95em;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.06);
-}
+.tab > .dot { position: absolute; top: 8px; left: calc(50% + 7px); }
 
 .compose {
-	grid-area: compose;
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
@@ -236,6 +271,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.tabPill { transition: none; }
 	.sheetList, .dial { animation: none; }
 	.dialItem, .dial > [data-mun="Layout"] > div { transition: none; }
 }

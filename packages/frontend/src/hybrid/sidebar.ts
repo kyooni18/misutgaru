@@ -12,18 +12,22 @@ export interface SidebarItem {
 	readonly icon: string;
 	readonly indicated?: boolean;
 	readonly active?: boolean;
+	/** A count shown as a badge (already capped, e.g. "99+"). */
+	readonly badge?: string;
 }
 export interface SidebarOpenServices {
 	open(key: string, anchor: HTMLElement): void;
 }
 export interface SidebarHeadInputs extends Record<string, unknown> {
 	readonly account: { readonly name: string; readonly username: string; readonly avatarUrl: string | null };
+	readonly instanceName: string;
 	readonly host: string;
-	readonly compact: boolean;
-	readonly text: { readonly account: string; readonly search: string; readonly note: string };
+	readonly tabs: readonly SidebarItem[];
+	readonly text: { readonly account: string; readonly tabs: string; readonly edit: string; readonly note: string };
 }
 export interface SidebarHeadServices extends SidebarOpenServices {
 	accountMenu(anchor: HTMLElement): void;
+	editTabs(anchor: HTMLElement): void;
 	compose(anchor: HTMLElement): void;
 }
 export interface SidebarListInputs extends Record<string, unknown> {
