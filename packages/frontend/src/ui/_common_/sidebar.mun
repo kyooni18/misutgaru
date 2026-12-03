@@ -38,7 +38,7 @@ struct FanLayout: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.forEach((subview, index) => {
       const angle = (index - current) * step
-      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 18 + radius * (1 - Math.cos(angle))),
+      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 36 + radius * (1 - Math.cos(angle))),
                     anchor: .center, proposal: .unspecified)
     })
   }
@@ -166,7 +166,8 @@ function fan(inputs, services, dial, id) {
     onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
     onPointerup: dial.up, onPointercancel: dial.up,
   },
-    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 60 },
+    Element('div', { className: c.dialLabel, 'aria-hidden': 'true' }, selected?.title ?? ''),
+    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 76 },
       ...items.map((item, index) => {
         const d = Math.abs(index - now)
         const gone = d > SPAN
@@ -186,8 +187,7 @@ function fan(inputs, services, dial, id) {
             services.open(item.key, event.currentTarget)
           },
         }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)
-      })),
-    Element('div', { className: c.dialLabel, 'aria-hidden': 'true' }, selected?.title ?? ''))
+      })))
 }
 
 let sheetSeq = 0
@@ -203,6 +203,6 @@ export function sidebarSheetView(inputs, services, local) {
       className: cls('_button', c.grip), 'aria-expanded': String(expanded),
       'aria-label': expanded ? inputs.text.collapse : inputs.text.expand,
       onClick: () => services.toggle(),
-    }, Element('span', { className: c.gripBar, 'aria-hidden': 'true' })),
+    }, icon(expanded ? 'ti ti-chevron-down' : 'ti ti-chevron-up')),
     expanded ? expandedList(inputs, services).keyed('list') : fan(inputs, services, local.dial, local.id).keyed('dial'))
 }

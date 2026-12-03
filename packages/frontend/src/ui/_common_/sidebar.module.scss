@@ -152,11 +152,24 @@
 	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -4px; border-radius: 10px; }
 }
 
-.gripBar {
-	width: 36px;
-	height: 4px;
-	border-radius: 2px;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.3);
+.grip > i {
+	font-size: 1.05em;
+	opacity: 0.55;
+	transition: opacity .15s ease;
+}
+
+.grip:hover > i { opacity: 1; }
+
+// Expanding and collapsing swap the dial and the list; each enters with a
+// short rise so the change reads as one sheet growing or settling.
+@keyframes sbSheetIn {
+	from { opacity: 0; transform: translateY(14px); clip-path: inset(30% 0 0 0); }
+	to { opacity: 1; transform: none; clip-path: inset(0); }
+}
+
+@keyframes sbDialIn {
+	from { opacity: 0; transform: translateY(-10px); }
+	to { opacity: 1; transform: none; }
 }
 
 .sheetList {
@@ -166,16 +179,18 @@
 	overflow: auto;
 	overscroll-behavior: contain;
 	padding: 2px 14px 14px;
+	animation: sbSheetIn .3s cubic-bezier(.2, .8, .2, 1);
 }
 
 // ---- Fan dial ----
 // No background and no rectangular blur: a horizontal mask fades the fan edge.
 .dial {
 	position: relative;
-	height: 76px;
+	height: 92px;
 	overflow: hidden;
 	touch-action: none;
 	cursor: grab;
+	animation: sbDialIn .26s cubic-bezier(.2, .8, .2, 1);
 	user-select: none;
 	mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
 	outline: none;
@@ -206,7 +221,7 @@
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 4px;
+	top: 2px;
 	text-align: center;
 	font-size: 0.8em;
 	font-weight: 600;
@@ -221,5 +236,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.sheetList, .dial { animation: none; }
 	.dialItem, .dial > [data-mun="Layout"] > div { transition: none; }
 }

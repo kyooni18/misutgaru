@@ -179,7 +179,7 @@ if ($i != null) {
 <style lang="scss" module>
 .root {
 	--sb-pad: 14px;
-	--sb-sheet-collapsed: 96px;
+	--sb-sheet-collapsed: 112px;
 	position: relative;
 	isolation: isolate;
 	display: grid;

@@ -1,0 +1,34 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// The acrylic material as a native Mün View and content modifier: one
+// translucent, blurred surface with a floating shadow for menus, popups and
+// sheets. Values are the global tokens in style.scss, so the blur preference
+// (boot/common.ts) and theme changes reach every Mün surface without a rerender.
+import { Element } from '@mun-ui/core'
+
+export const acrylic = Object.freeze({
+  background: 'var(--MI-material-acrylic-bg)',
+  backdropFilter: 'var(--MI-material-acrylic-filter)',
+  WebkitBackdropFilter: 'var(--MI-material-acrylic-filter)',
+  boxShadow: 'var(--MI-material-shadow)',
+})
+
+/** Applies the material to any view: `view.modifier(material({ radius: 12 }))`. */
+export function material(options = {}) {
+  const radius = options.radius ?? 'var(--MI-radius)'
+  return content => content.style({ ...acrylic, borderRadius: typeof radius === 'number' ? `${radius}px` : radius })
+}
+
+/** A material surface wrapping its content. */
+export struct Material: View {
+  let content
+  let radius = null
+  let className = ''
+  var body: some View {
+    Element('div', { className }) { content }
+      .modifier(material({ radius: radius ?? 'var(--MI-radius)' }))
+  }
+}

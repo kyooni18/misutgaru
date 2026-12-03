@@ -5,6 +5,7 @@
 import { Element, viewHost } from '@mun-ui/core'
 import { BlurProfile, ProgressiveBlur, focus } from '@mun-ui/progressive-blur'
 import c from './MkMenu.module.scss'
+import { material } from './MkMaterial.mun'
 
 const cls = (...values) => values.filter(Boolean).join(' ')
 const div = (className, ...children) => Element('div', { className }, ...children)
@@ -80,8 +81,9 @@ export function menuView(menu) {
     ref: menu.setItems,
     'data-pb-focus': `menu-${menu.id}`,
     tabIndex: 0,
-    className: `_popup ${c.menu}`,
+    className: c.menu,
     style: {
+      contain: 'content',
       width: input.width && !input.asDrawer ? `${input.width}px` : '',
       maxHeight: input.maxHeight ? `min(${input.maxHeight}px, var(--MI-popup-max-height, calc(100dvh - 32px)))` : 'var(--MI-popup-max-height, calc(100dvh - 32px))',
       transformOrigin: input.asDrawer ? 'center bottom' : 'var(--menu-origin, var(--transformOrigin, left top))',
@@ -95,7 +97,7 @@ export function menuView(menu) {
       className: cls(c.guard, input.debugShowPredictionCone && c.showGuard),
       style: { top: `${guard.top}px`, clipPath: guard.enabled ? guard.polygon : 'polygon(0 0, 0 0, 0 0)' },
       onMousemove: event => event.stopPropagation(),
-    }))
+    })).modifier(material())
 
   // Keep the original rectangular edge fade independent of aspect ratio. The
   // mask belongs on Mün's filter layer, not an ancestor/backdrop root.
