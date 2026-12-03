@@ -213,7 +213,7 @@ if ($i != null) {
 	height: 100%;
 	box-sizing: border-box;
 	// The bottom padding reserves the collapsed sheet so widgets never sit under it.
-	padding: env(safe-area-inset-top) 0 calc(var(--sb-sheet-collapsed) + 12px) env(safe-area-inset-left);
+	padding: env(safe-area-inset-top) 0 var(--sb-sheet-collapsed) env(safe-area-inset-left);
 	background: var(--MI_THEME-navBg);
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
 	overflow: hidden;
@@ -289,8 +289,7 @@ if ($i != null) {
 .widgets {
 	position: relative;
 	min-height: 0;
-	// Height-limited: widgets are a glance, not a second column.
-	max-height: min(38dvh, 320px);
+	// Fills down to the collapsed sheet; scrolls inside.
 	margin: 4px var(--sb-pad) 0;
 	border-radius: 12px;
 	overflow: hidden;
@@ -306,7 +305,7 @@ if ($i != null) {
 
 // End padding: the last widget must clear the collapsed sheet and the blur.
 .widgetsInner {
-	padding: 12px 0 24px;
+	padding: 12px 0 16px;
 }
 
 .edge {
