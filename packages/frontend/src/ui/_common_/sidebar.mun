@@ -21,8 +21,8 @@ const dot = () => Element('span', { className: c.dot, 'aria-hidden': 'true' })
 // ---- Fan dial geometry ---------------------------------------------------
 // Items ride the top arc of a large circle. A wide radius and a small step keep
 // the arc gentle and the icons close; beyond ±SPAN they leave the fan.
-const RADIUS = 440
-const STEP = 9.5 * Math.PI / 180
+const RADIUS = 360
+const STEP = 8 * Math.PI / 180
 const SPAN = 2.4
 
 struct FanLayout: Layout {
@@ -38,7 +38,7 @@ struct FanLayout: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.forEach((subview, index) => {
       const angle = (index - current) * step
-      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 26 + radius * (1 - Math.cos(angle))),
+      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 18 + radius * (1 - Math.cos(angle))),
                     anchor: .center, proposal: .unspecified)
     })
   }
@@ -46,7 +46,7 @@ struct FanLayout: Layout {
 
 // One controller per mounted sheet. `current` is continuous while the dial is
 // dragged or wheeled and snaps to the nearest item once the gesture ends.
-const PX_PER_ITEM = 44
+const PX_PER_ITEM = 36
 function dialController(count) {
   const current = State(0)
   const dragging = State(false)
@@ -166,7 +166,7 @@ function fan(inputs, services, dial, id) {
     onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
     onPointerup: dial.up, onPointercancel: dial.up,
   },
-    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 84 },
+    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 60 },
       ...items.map((item, index) => {
         const d = Math.abs(index - now)
         const gone = d > SPAN
