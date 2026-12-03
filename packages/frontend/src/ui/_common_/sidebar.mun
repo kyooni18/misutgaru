@@ -124,7 +124,8 @@ export function sidebarListView(inputs, services) {
 export function sidebarBlurView(inputs) {
   const fadeMs = inputs.animated === false || reduced() ? 0 : 260
   const amount = inputs.amount ?? 1
-  if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.uniform(), { radius: 7, amount, fadeMs })
+  // The veil ramps in from the top so the notification stays legible above the label.
+  if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 20, amount, fadeMs })
   if (inputs.kind === 'backdrop') return ProgressiveBlur(BlurProfile.linear({ from: 'leading', to: 'trailing' }).easing('easeOut'), { radius: 14, amount, fadeMs })
   if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 22, amount, fadeMs })
   const profile = BlurProfile.linear(inputs.kind === 'top' ? { from: 'bottom', to: 'top' } : { from: 'top', to: 'bottom' }).easing('smooth')

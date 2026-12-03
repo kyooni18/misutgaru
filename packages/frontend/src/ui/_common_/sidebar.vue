@@ -244,9 +244,11 @@ if ($i != null) {
 
 .notificationLabel {
 	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
+	align-items: flex-end;
+	justify-content: flex-start;
+	gap: 6px;
+	padding: 0 12px 8px;
+	font-size: 0.85em;
 	font-weight: 600;
 }
 
@@ -256,16 +258,10 @@ if ($i != null) {
 	}
 }
 
-// Without hover (phones, the drawer) the action is a visible label instead.
+// Without hover (phones, the drawer) the blurred label stays visible.
 @media (hover: none) {
-	.notificationLabel {
-		position: static;
-		opacity: 1;
-		justify-content: flex-start;
-		padding: 0 12px 8px;
-		font-size: 0.85em;
-		color: var(--MI_THEME-accent);
-	}
+	.veil, .notificationLabel { opacity: 1; }
+	.notificationLabel { color: var(--MI_THEME-accent); }
 }
 
 .widgets {
