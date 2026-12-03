@@ -325,6 +325,7 @@ if ($i != null) {
 
 .sheetIsland {
 	position: absolute;
+	background: none;
 	left: 0;
 	right: 0;
 	bottom: 0;
