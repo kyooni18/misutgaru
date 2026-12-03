@@ -103,8 +103,28 @@ export function sidebarHeadView(inputs, services) {
         Element('span', { className: c.host }, inputs.host))),
     Element('button', { className: cls('_button', c.search, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
       icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null),
+    slots(inputs, services),
     Element('button', { className: cls('_button', c.compose), onClick: event => services.compose(event.currentTarget) },
       icon('ti ti-pencil'), Element('span', {}, inputs.text.note)))
+}
+
+// Four customizable destination slots as an icon row; right-click edits them.
+function slots(inputs, services) {
+  const keydown = event => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!step) return
+    const buttons = [...event.currentTarget.querySelectorAll('button')]
+    event.preventDefault()
+    buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length]?.focus()
+  }
+  return Element('nav', {
+    className: c.slots, 'aria-label': inputs.text.slots, onKeydown: keydown,
+    onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },
+  }, ...inputs.slots.map(item => Element('button', {
+    className: cls('_button', c.slot, item.active && c.slotActive),
+    'aria-label': item.title, title: item.title, 'aria-current': item.active ? 'page' : undefined,
+    onClick: event => services.open(item.key, event.currentTarget),
+  }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)))
 }
 
 // ---- Destination list ---------------------------------------------------

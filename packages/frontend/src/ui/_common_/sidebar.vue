@@ -30,7 +30,6 @@ are existing Vue components.
 		<i class="ti ti-bell"></i>{{ i18n.ts.notifications }}
 	</button>
 
-	<MunIsland :class="$style.listIsland" :load="loadList" :inputs="listInputs" :services="openServices" @error="report"/>
 
 	<div :class="$style.widgets">
 		<div :class="$style.widgetsScroll">
@@ -52,6 +51,7 @@ import MunIsland from '@/components/MunIsland.vue';
 import MkNotification from '@/components/MkNotification.vue';
 import XWidgets from '@/ui/_common_/widgets.vue';
 import * as os from '@/os.js';
+import { miLocalStorage } from '@/local-storage.js';
 import { getSidebarListKeys, navbarItemDef, sidebarSheetKeys } from '@/navbar.js';
 import { i18n } from '@/i18n.js';
 import { host } from '@@/js/config.js';
@@ -73,7 +73,6 @@ const compact = computed(() => props.asDrawer === true || shellTier.value === 'c
 const report = (error: unknown) => console.error('Sidebar island failed', error);
 
 const loadHead = () => import('@/hybrid/sidebar.js').then(m => m.sidebarHead);
-const loadList = () => import('@/hybrid/sidebar.js').then(m => m.sidebarList);
 const loadSheet = () => import('@/hybrid/sidebar.js').then(m => m.sidebarSheet);
 const loadBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
 
@@ -130,20 +129,45 @@ const headServices: SidebarHeadServices = {
 		os.popupMenu(items, anchor);
 	},
 	compose() { void os.post(); emit('navigate'); },
+	editSlots,
 };
 
 const headInputs = computed(() => Object.freeze({
 	account: Object.freeze({ name: $i?.name ?? $i?.username ?? '', username: $i?.username ?? '', avatarUrl: $i?.avatarUrl ?? null }),
 	host,
 	compact: compact.value,
-	text: Object.freeze({ account: i18n.ts.accounts, search: i18n.ts.search, note: i18n.ts.note }),
+	slots: Object.freeze(slotKeys.value.map(describe).filter((x): x is SidebarItem => x != null)),
+	text: Object.freeze({ account: i18n.ts.accounts, search: i18n.ts.search, note: i18n.ts.note, slots: i18n.ts.navbar }),
 }));
 
-const listKeys = getSidebarListKeys();
-const listInputs = computed(() => Object.freeze({
-	label: i18n.ts.navbar,
-	items: Object.freeze(listKeys.map(describe).filter((x): x is SidebarItem => x != null)),
-}));
+// ---- Slots: four customizable destinations, stored per device ----
+const SLOTS_KEY = 'miux:sidebarSlots' as const;
+const SLOT_COUNT = 4;
+const readSlots = (): string[] | null => { try { return JSON.parse(miLocalStorage.getItem(SLOTS_KEY) ?? 'null'); } catch { return null; } };
+const slotKeys = ref(getSidebarListKeys(readSlots()).slice(0, SLOT_COUNT));
+function setSlots(keys: string[]) {
+	slotKeys.value = getSidebarListKeys(keys).slice(0, SLOT_COUNT);
+	miLocalStorage.setItem(SLOTS_KEY, JSON.stringify(slotKeys.value));
+}
+function editSlots(anchor: HTMLElement) {
+	const candidates = Object.keys(navbarItemDef).filter(key => describe(key) != null);
+	os.popupMenu([
+		{ type: 'label', text: i18n.ts.editNavbar },
+		...candidates.map(key => {
+			const item = describe(key)!;
+			const on = slotKeys.value.includes(key);
+			return {
+				type: 'button' as const, icon: item.icon, text: item.title, active: on,
+				action: () => {
+					if (on) setSlots(slotKeys.value.filter(k => k !== key));
+					else setSlots(slotKeys.value.length < SLOT_COUNT ? [...slotKeys.value, key] : [...slotKeys.value.slice(0, -1), key]);
+				},
+			};
+		}),
+		{ type: 'divider' },
+		{ type: 'button', icon: 'ti ti-reload', text: i18n.ts.default, action: () => setSlots([]) },
+	], anchor);
+}
 
 // ---- Bottom sheet ----
 const expanded = ref(false);
@@ -183,7 +207,7 @@ if ($i != null) {
 	position: relative;
 	isolation: isolate;
 	display: grid;
-	grid-template-rows: auto auto auto auto 1fr;
+	grid-template-rows: auto auto auto 1fr;
 	align-content: start;
 	width: 300px;
 	height: 100%;
@@ -200,7 +224,7 @@ if ($i != null) {
 	background: transparent;
 }
 
-.headIsland, .listIsland {
+.headIsland {
 	display: block;
 	padding: 0 var(--sb-pad);
 }

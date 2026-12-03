@@ -10,7 +10,7 @@
 	position: relative;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "account search" "compose compose";
+	grid-template-areas: "account search" "slots slots" "compose compose";
 	gap: 8px;
 	padding: 12px 0 8px;
 }
@@ -70,6 +70,28 @@
 	font-size: 0.95em;
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.06);
 }
+
+.slots {
+	grid-area: slots;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.slot {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 40px;
+	border-radius: 12px;
+	font-size: 1.25em;
+
+	> i { opacity: 0.8; }
+	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); > i { opacity: 1; } }
+	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
+	> .dot { position: absolute; top: 8px; left: calc(50% + 7px); }
+}
+
+.slotActive { color: var(--MI_THEME-accent); > i { opacity: 1; } }
 
 .compose {
 	grid-area: compose;
@@ -186,6 +208,7 @@
 // No background and no rectangular blur: a horizontal mask fades the fan edge.
 .dial {
 	position: relative;
+	background: none;
 	height: 92px;
 	overflow: hidden;
 	touch-action: none;
@@ -210,6 +233,7 @@
 	height: 32px;
 	border-radius: 10px;
 	font-size: 1.1em;
+	background: none !important;
 	transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .26s ease;
 
 	.dot { position: absolute; top: 3px; right: 3px; }
