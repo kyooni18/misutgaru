@@ -600,48 +600,55 @@ defineExpose({
 	width: 100%;
 	height: 100%;
 	border-radius: var(--MI-radius);
+	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 
 .header {
-	--height: 39px;
+	// A simple frame: a slim strip in the panel colour, no blurred title bar.
+	--height: 30px;
 
 	display: flex;
+	align-items: center;
 	position: relative;
 	z-index: 1;
 	flex-shrink: 0;
 	user-select: none;
 	height: var(--height);
-	background: var(--MI_THEME-windowHeader);
-	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
-	backdrop-filter: var(--MI-blur, blur(15px));
-	//border-bottom: solid 1px var(--MI_THEME-divider);
-	font-size: 90%;
-	font-weight: bold;
+	padding: 0 4px;
+	background: var(--MI_THEME-panel);
+	border-bottom: solid 0.5px var(--MI_THEME-divider);
+	font-size: 0.8em;
+	font-weight: 600;
 
 	&.mini {
-		--height: 32px;
+		--height: 26px;
 	}
 }
 
 .headerButton {
-	height: var(--height);
-	width: var(--height);
+	height: calc(var(--height) - 6px);
+	width: calc(var(--height) - 6px);
+	border-radius: 6px;
+	opacity: 0.6;
 
 	&:hover {
-		color: var(--MI_THEME-fgHighlighted);
+		opacity: 1;
+		background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
 	}
 
 	&.highlighted {
+		opacity: 1;
 		color: var(--MI_THEME-accent);
 	}
 }
 
 .headerLeft {
-	margin-right: 16px;
+	margin-right: 8px;
 }
 
 .headerRight {
-	min-width: 16px;
+	display: flex;
+	min-width: 8px;
 }
 
 .headerTitle {
