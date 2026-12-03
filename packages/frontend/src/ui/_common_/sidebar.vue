@@ -14,7 +14,7 @@ are existing Vue components.
 	<MunIsland :class="$style.headIsland" :load="loadHead" :inputs="headInputs" :services="headServices" @error="report"/>
 
 	<button
-		v-if="latest && unread"
+		v-if="latest"
 		class="_button"
 		:class="$style.notification"
 		:aria-label="OPEN_NOTIFICATIONS"
@@ -26,7 +26,10 @@ are existing Vue components.
 		<MunIsland :class="$style.veil" :load="loadBlur" :inputs="veilInputs" aria-hidden="true" @error="report"/>
 		<span :class="$style.notificationLabel"><i class="ti ti-bell"></i>{{ OPEN_NOTIFICATIONS }}</span>
 	</button>
-	
+	<button v-else class="_button" :class="$style.notificationEmpty" @click="openNotifications">
+		<i class="ti ti-bell"></i>{{ i18n.ts.notifications }}
+	</button>
+
 	<MunIsland :class="$style.listIsland" :load="loadList" :inputs="listInputs" :services="openServices" @error="report"/>
 
 	<div :class="$style.widgets">
@@ -49,9 +52,7 @@ import MunIsland from '@/components/MunIsland.vue';
 import MkNotification from '@/components/MkNotification.vue';
 import XWidgets from '@/ui/_common_/widgets.vue';
 import * as os from '@/os.js';
-import { getSidebarListKeys, getSidebarTabKeys, navbarItemDef, sidebarSheetKeys, sidebarTabSlots } from '@/navbar.js';
-import { miLocalStorage } from '@/local-storage.js';
-import { instance } from '@/instance.js';
+import { getSidebarListKeys, navbarItemDef, sidebarSheetKeys } from '@/navbar.js';
 import { i18n } from '@/i18n.js';
 import { host } from '@@/js/config.js';
 import { prefer } from '@/preferences.js';
@@ -59,6 +60,7 @@ import { $i } from '@/i.js';
 import { getAccountMenu } from '@/accounts.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { useStream } from '@/stream.js';
+import { shellTier } from '@/utility/shell-tier.js';
 import { useRouter } from '@/router.js';
 
 const props = defineProps<{ asDrawer?: boolean }>();
@@ -67,6 +69,7 @@ const emit = defineEmits<{ (ev: 'navigate'): void }>();
 const OPEN_NOTIFICATIONS = i18n.ts.openNotifications;
 
 const router = useRouter();
+const compact = computed(() => props.asDrawer === true || shellTier.value === 'compact');
 const report = (error: unknown) => console.error('Sidebar island failed', error);
 
 const loadHead = () => import('@/hybrid/sidebar.js').then(m => m.sidebarHead);
@@ -83,7 +86,6 @@ const bottomInputs = computed(() => Object.freeze({ kind: 'bottom' as const, ani
 // Everything except the timeline opens as a window (a bottom sheet on phones),
 // so the timeline below always stays in place.
 const special: Record<string, { title: string; icon: string; to?: string; show?: () => boolean; run?: (anchor: HTMLElement) => void }> = {
-	home: { title: i18n.ts.timeline, icon: 'ti ti-home', run: () => { router.push('/'); emit('navigate'); } },
 	settings: { title: i18n.ts.settings, icon: 'ti ti-settings', to: '/settings' },
 	controlPanel: { title: i18n.ts.controlPanel, icon: 'ti ti-dashboard', to: '/admin', show: () => $i != null && ($i.isAdmin || $i.isModerator) },
 	more: {
@@ -98,11 +100,11 @@ const special: Record<string, { title: string; icon: string; to?: string; show?:
 
 function describe(key: string): SidebarItem | null {
 	const s = special[key];
-	if (s) return s.show && !s.show() ? null : { key, title: s.title, icon: s.icon, active: key === 'home' && router.currentRoute.value.path === '/' };
+	if (s) return s.show && !s.show() ? null : { key, title: s.title, icon: s.icon };
 	const def = navbarItemDef[key];
 	// navbarItemDef is reactive, so its computed refs arrive already unwrapped.
 	if (def == null || unref(def.show) === false) return null;
-	return { key, title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, badge: unref(def.indicateValue) || undefined, active: def.to != null && router.currentRoute.value.path === def.to };
+	return { key, title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, active: def.to != null && router.currentRoute.value.path === def.to };
 }
 
 // navbarItemDef actions anchor their popups to ev.currentTarget.
@@ -128,44 +130,13 @@ const headServices: SidebarHeadServices = {
 		os.popupMenu(items, anchor);
 	},
 	compose() { void os.post(); emit('navigate'); },
-	editTabs,
 };
-
-// ---- Tab bar (customizable, per device) ----
-const TABS_KEY = 'miux:sidebarTabs' as const;
-const readTabs = (): string[] | null => { try { return JSON.parse(miLocalStorage.getItem(TABS_KEY) ?? 'null'); } catch { return null; } };
-const tabKeys = ref(getSidebarTabKeys(readTabs()));
-function setTabs(keys: string[]) {
-	tabKeys.value = getSidebarTabKeys(keys);
-	miLocalStorage.setItem(TABS_KEY, JSON.stringify(tabKeys.value));
-}
-function editTabs(anchor: HTMLElement) {
-	const candidates = ['home', ...Object.keys(navbarItemDef)].filter(key => describe(key) != null);
-	os.popupMenu([
-		{ type: 'label', text: i18n.ts.editNavbar },
-		...candidates.map(key => {
-			const item = describe(key)!;
-			const on = tabKeys.value.includes(key);
-			return {
-				type: 'button' as const, icon: item.icon, text: item.title, active: on,
-				action: () => {
-					if (on) setTabs(tabKeys.value.filter(k => k !== key));
-					else if (tabKeys.value.length < sidebarTabSlots) setTabs([...tabKeys.value, key]);
-					else setTabs([...tabKeys.value.slice(0, -1), key]);
-				},
-			};
-		}),
-		{ type: 'divider' },
-		{ type: 'button', icon: 'ti ti-reload', text: i18n.ts.default, action: () => setTabs([]) },
-	], anchor);
-}
 
 const headInputs = computed(() => Object.freeze({
 	account: Object.freeze({ name: $i?.name ?? $i?.username ?? '', username: $i?.username ?? '', avatarUrl: $i?.avatarUrl ?? null }),
-	instanceName: instance.name ?? host,
 	host,
-	tabs: Object.freeze(tabKeys.value.map(describe).filter((x): x is SidebarItem => x != null)),
-	text: Object.freeze({ account: i18n.ts.accounts, tabs: i18n.ts.navbar, edit: i18n.ts.editNavbar, note: i18n.ts.note }),
+	compact: compact.value,
+	text: Object.freeze({ account: i18n.ts.accounts, search: i18n.ts.search, note: i18n.ts.note }),
 }));
 
 const listKeys = getSidebarListKeys();
@@ -189,8 +160,6 @@ const sheetInputs = computed(() => Object.freeze({
 
 // ---- Latest notification ----
 const latest = shallowRef<Misskey.entities.Notification | null>(null);
-// The bell lives in the tab bar; the card is only a nudge while something is unread.
-const unread = computed(() => $i?.hasUnreadNotification === true);
 function openNotifications() {
 	os.openDestination('/my/notifications');
 	emit('navigate');
@@ -236,7 +205,7 @@ if ($i != null) {
 	padding: 0 var(--sb-pad);
 }
 
-.notification {
+.notification, .notificationEmpty {
 	position: relative;
 	display: block;
 	margin: 2px var(--sb-pad) 4px;
@@ -247,6 +216,13 @@ if ($i != null) {
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.04);
 }
 
+.notificationEmpty {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 0 14px;
+	opacity: 0.7;
+}
 
 .notificationBody {
 	pointer-events: none;

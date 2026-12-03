@@ -217,16 +217,3 @@ export function getSidebarListKeys(stored?: readonly string[] | null): string[] 
 
 /** Keys shown in the sidebar's bottom sheet / dial, in order. */
 export const sidebarSheetKeys = ['settings', 'followRequests', 'explore', 'announcements', 'ui', 'controlPanel', 'more'] as const;
-
-/**
- * Sidebar tab bar: four icon slots under the instance name (the account avatar
- * is always a fifth, fixed slot). `home` is the timeline; every other key is a
- * `navbarItemDef` key. Stored per device under `miux:sidebarTabs`.
- */
-export const sidebarTabSlots = 4;
-export const sidebarTabsDefault = ['home', 'search', 'notifications', 'chat'] as const;
-
-export function getSidebarTabKeys(stored?: readonly string[] | null): string[] {
-	const keys = (stored && stored.length > 0 ? stored : sidebarTabsDefault).filter(key => key === 'home' || navbarItemDef[key] != null);
-	return keys.slice(0, sidebarTabSlots);
-}
