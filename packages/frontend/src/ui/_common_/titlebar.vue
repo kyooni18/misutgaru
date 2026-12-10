@@ -11,7 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<div :class="$style.controls">
 		<span :class="$style.left">
-			<button v-if="canBack" class="_button" :class="$style.button" @click="goBack"><i class="ti ti-arrow-left"></i></button>
+			<button v-if="canBack" class="_button" :class="$style.button" :aria-label="i18n.ts.goBack" @click="goBack"><i class="ti ti-arrow-left"></i></button>
 		</span>
 		<span :class="$style.right">
 		</span>
@@ -23,6 +23,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { host } from '@@/js/config.js';
 import { ref } from 'vue';
 import { instance } from '@/instance.js';
+import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 
 const canBack = ref(true);
