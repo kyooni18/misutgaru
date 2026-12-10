@@ -12,7 +12,7 @@ island glue in `src/hybrid/<name>.ts` (`defineMunIsland` plus an HMR
 file as a thin host passing frozen inputs and services to `<MunIsland>`. Shell
 chrome converted so far: sidebar head, blurs, bottom sheet and empty notification
 slot, `ThemePreviewing`, `announcements`, `stream-indicator`, `ReloadSuggestion`,
-`titlebar`, `mobile-post-button` and `PreferenceRestore`. Hosts that still wrap
+`titlebar`, `mobile-post-button` and `PreferenceRestore`; components converted: `MkRemoteCaution` and `MkUserOnlineIndicator`. Hosts that still wrap
 Vue components (the notification card, statusbars, widget panels) wait until those
 components are converted.
 
