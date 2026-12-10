@@ -4,6 +4,18 @@ Vue remains the application shell (`src/boot/main-boot.ts`), NIRAX router owner,
 and owner of established account, preferences, API, streaming and dialog services.
 No backend source or contract changes are required.
 
+Direction (2026-12-10): all misutgaru UI is to be Mün. Vue keeps only the boot,
+router and service layer above; every visible component moves to a native view.
+A conversion puts the view in a `.mun` file with a sibling `.module.scss`, the
+island glue in `src/hybrid/<name>.ts` (`defineMunIsland` plus an HMR
+`replaceRender`), a declaration in `src/types/mun.d.ts`, and leaves the `.vue`
+file as a thin host passing frozen inputs and services to `<MunIsland>`. Shell
+chrome converted so far: sidebar head, blurs, bottom sheet and empty notification
+slot, `ThemePreviewing`, `announcements`, `stream-indicator`, `ReloadSuggestion`,
+`titlebar`, `mobile-post-button` and `PreferenceRestore`. Hosts that still wrap
+Vue components (the notification card, statusbars, widget panels) wait until those
+components are converted.
+
 ## Build and checkout
 
 The framework sources come from the local Mün checkout (sibling `../Mun`, or
