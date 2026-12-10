@@ -9,15 +9,15 @@
 import { Element } from '@mun-ui/core'
 import c from './ReloadSuggestion.module.scss'
 
-const action = (label, onClick, key) => Element('button', { className: `_textButton ${c.action}`, onClick }, label).keyed(key)
+const action = (label, onClick, key) => Element('button', { type: 'button', className: `_textButton ${c.action}`, onClick }, label).keyed(key)
 
 export function reloadSuggestionView(inputs, services) {
-  return Element('div', { className: c.root },
+  return Element('div', { className: c.root, role: 'status' },
     Element('span', { className: c.icon }, Element('i', { className: 'ti ti-info-circle', 'aria-hidden': 'true' })),
     Element('span', { className: c.title }, inputs.text.title),
     Element('span', { className: c.body },
       action(inputs.text.reload, () => services.reload(), 'reload'),
-      ' | ',
+      Element('span', { 'aria-hidden': 'true' }, ' | '),
       action(inputs.text.skip, () => services.skip(), 'skip'),
     ),
   )

@@ -10,15 +10,15 @@ import { Element } from '@mun-ui/core'
 import c from './PreferenceRestore.module.scss'
 
 export function preferenceRestoreView(inputs, services) {
-  return Element('div', { className: c.root },
+  return Element('div', { className: c.root, role: 'status' },
     Element('span', { className: c.icon },
-      Element('i', { className: 'ti ti-info-circle' }),
+      Element('i', { className: 'ti ti-info-circle', 'aria-hidden': 'true' }),
     ),
     Element('span', { className: c.title }, inputs.text.title),
     Element('span', { className: c.body },
-      Element('button', { className: '_textButton', onClick: () => services.restore() }, inputs.text.restore),
-      ' | ',
-      Element('button', { className: '_textButton', onClick: () => services.skip() }, inputs.text.skip),
+      Element('button', { type: 'button', className: '_textButton', onClick: () => services.restore() }, inputs.text.restore),
+      Element('span', { 'aria-hidden': 'true' }, ' | '),
+      Element('button', { type: 'button', className: '_textButton', onClick: () => services.skip() }, inputs.text.skip),
     ),
   )
 }
