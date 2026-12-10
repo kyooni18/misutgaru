@@ -12,6 +12,12 @@ declare module '*.mun' {
  export function sidebarSheetView(inputs: import('../hybrid/sidebar.js').SidebarSheetInputs, services: import('../hybrid/sidebar.js').SidebarSheetServices, local: Record<string, unknown>): import('@mun-ui/core').ViewGraphValue;
  export function sidebarNotificationEmptyView(inputs: import('../hybrid/sidebar.js').SidebarNotificationEmptyInputs, services: import('../hybrid/sidebar.js').SidebarNotificationEmptyServices): import('@mun-ui/core').ViewGraphValue;
  export function sidebarBlurView(inputs: import('../hybrid/sidebar.js').SidebarBlurInputs): import('@mun-ui/core').ViewGraphValue;
+ export function announcementsView(inputs: import('../hybrid/announcements.js').AnnouncementsInputs, services: import('../hybrid/announcements.js').AnnouncementsServices): import('@mun-ui/core').ViewGraphValue;
+ export function streamIndicatorView(inputs: import('../hybrid/stream-indicator.js').StreamIndicatorInputs, services: import('../hybrid/stream-indicator.js').StreamIndicatorServices): import('@mun-ui/core').ViewGraphValue;
+ export function reloadSuggestionView(inputs: import('../hybrid/reload-suggestion.js').ReloadSuggestionInputs, services: import('../hybrid/reload-suggestion.js').ReloadSuggestionServices): import('@mun-ui/core').ViewGraphValue;
+ export function titlebarView(inputs: import('../hybrid/titlebar.js').TitlebarInputs, services: import('../hybrid/titlebar.js').TitlebarServices): import('@mun-ui/core').ViewGraphValue;
+ export function mobilePostButtonView(inputs: import('../hybrid/mobile-post-button.js').MobilePostButtonInputs, services: import('../hybrid/mobile-post-button.js').MobilePostButtonServices): import('@mun-ui/core').ViewGraphValue;
+ export function preferenceRestoreView(inputs: import('../hybrid/preference-restore.js').PreferenceRestoreInputs, services: import('../hybrid/preference-restore.js').PreferenceRestoreServices): import('@mun-ui/core').ViewGraphValue;
  export function themePreviewingView(inputs: import('../hybrid/theme-previewing.js').ThemePreviewingInputs, services: import('../hybrid/theme-previewing.js').ThemePreviewingServices): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
