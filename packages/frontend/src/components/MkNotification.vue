@@ -403,6 +403,12 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	display: flex;
 	align-items: baseline;
 	white-space: nowrap;
+
+	> span {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
 }
 
 .headerName {
@@ -413,7 +419,9 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 }
 
 .headerTime {
+	flex-shrink: 0;
 	margin-left: auto;
+	padding-left: 8px;
 	font-size: 0.9em;
 }
 
