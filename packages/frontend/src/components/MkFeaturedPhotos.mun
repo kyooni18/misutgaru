@@ -1,0 +1,15 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün instance background photo, filling its host.
+
+import { Element } from '@mun-ui/core'
+import c from './MkFeaturedPhotos.module.scss'
+
+export function featuredPhotosView(inputs) {
+  return inputs.url
+    ? Element('div', { className: c.root, 'aria-hidden': 'true', style: { backgroundImage: `url(${JSON.stringify(inputs.url)})` } })
+    : null
+}
