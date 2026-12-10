@@ -16,6 +16,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				[$style.animate]: prefer.s.animation
 			}]"
 			:style="getTabStyle(t)"
+			:aria-current="t.key != null && t.key === props.tab ? 'page' : undefined"
 			@click="(ev) => onTabClick(t, ev)"
 		>
 			<div :class="$style.tabInner">
