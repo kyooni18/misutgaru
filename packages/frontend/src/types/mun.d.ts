@@ -12,6 +12,7 @@ declare module '*.mun' {
  export function sidebarListView(inputs: import('../hybrid/sidebar.js').SidebarListInputs, services: import('../hybrid/sidebar.js').SidebarOpenServices): import('@mun-ui/core').ViewGraphValue;
  export function sidebarSheetView(inputs: import('../hybrid/sidebar.js').SidebarSheetInputs, services: import('../hybrid/sidebar.js').SidebarSheetServices, local: Record<string, unknown>): import('@mun-ui/core').ViewGraphValue;
  export function sidebarBlurView(inputs: import('../hybrid/sidebar.js').SidebarBlurInputs): import('@mun-ui/core').ViewGraphValue;
+ export function themePreviewingView(inputs: import('../hybrid/theme-previewing.js').ThemePreviewingInputs, services: import('../hybrid/theme-previewing.js').ThemePreviewingServices): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;

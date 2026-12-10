@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün banner shown while a theme is being previewed. The Vue host owns
+// the theme manager and the router; it passes text and two callbacks.
+
+import { Element } from '@mun-ui/core'
+import c from './ThemePreviewing.module.scss'
+
+const onAccent = 'color: var(--MI_THEME-fgOnAccent);'
+
+export function themePreviewingView(inputs, services) {
+  return Element('div', { className: c.root },
+    Element('span', { className: c.icon, 'aria-hidden': 'true' }, Element('i', { className: 'ti ti-info-circle' })),
+    Element('span', { className: c.title }, inputs.text.title),
+    Element('span', { className: c.body },
+      Element('button', { className: '_textButton', style: onAccent, onClick: () => services.restore() }, inputs.text.restore),
+      ' | ',
+      Element('a', {
+        className: '_textButton', style: onAccent, href: inputs.settingsPath,
+        // Plain clicks stay in the app router; modified clicks keep the browser's behaviour.
+        onClick: event => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          services.openSettings()
+        },
+      }, inputs.text.settings)))
+}

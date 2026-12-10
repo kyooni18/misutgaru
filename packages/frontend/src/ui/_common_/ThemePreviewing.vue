@@ -3,55 +3,29 @@ SPDX-FileCopyrightText: syuilo and misskey-project
 SPDX-License-Identifier: AGPL-3.0-only
 -->
 
+<!-- Thin Vue host: the banner itself is the native Mün view in ThemePreviewing.mun. -->
 <template>
-<div :class="$style.root">
-	<span :class="$style.icon">
-		<i class="ti ti-info-circle"></i>
-	</span>
-	<span :class="$style.title">{{ i18n.ts.previewingTheme }}</span>
-	<span :class="$style.body"><button class="_textButton" style="color: var(--MI_THEME-fgOnAccent);" @click="restore">{{ i18n.ts.previewingThemeRestore }}</button> | <MkA class="_textButton" style="color: var(--MI_THEME-fgOnAccent);" to="/settings/theme">{{ i18n.ts.settings }}</MkA></span>
-</div>
+<MunIsland :load="load" :inputs="inputs" :services="services" style="display: block;" @error="report"/>
 </template>
 
 <script lang="ts" setup>
+import type { ThemePreviewingInputs, ThemePreviewingServices } from '@/hybrid/theme-previewing.js';
+import MunIsland from '@/components/MunIsland.vue';
 import { i18n } from '@/i18n.js';
 import { themeManager } from '@/theme.js';
+import { useRouter } from '@/router.js';
 
-function restore() {
-	themeManager.clearPreview();
-}
+const SETTINGS_PATH = '/settings/theme';
+const router = useRouter();
+const load = () => import('@/hybrid/theme-previewing.js').then(m => m.themePreviewing);
+const report = (error: unknown) => console.error('Theme preview banner failed', error);
+
+const inputs: ThemePreviewingInputs = Object.freeze({
+	settingsPath: SETTINGS_PATH,
+	text: Object.freeze({ title: i18n.ts.previewingTheme, restore: i18n.ts.previewingThemeRestore, settings: i18n.ts.settings }),
+});
+const services: ThemePreviewingServices = {
+	restore() { themeManager.clearPreview(); },
+	openSettings() { router.pushByPath(SETTINGS_PATH, null); },
+};
 </script>
-
-<style lang="scss" module>
-.root {
-	--height: 24px;
-	font-size: 0.85em;
-	display: flex;
-	vertical-align: bottom;
-	width: 100%;
-	line-height: var(--height);
-	height: var(--height);
-	overflow: clip;
-	contain: strict;
-	background: var(--MI_THEME-accent);
-	color: var(--MI_THEME-fgOnAccent);
-}
-
-.icon {
-	margin-left: 10px;
-	animation: blink 2s infinite;
-}
-
-.title {
-	padding: 0 10px;
-	font-weight: bold;
-}
-
-.body {
-	min-width: 0;
-	flex: 1;
-	overflow: clip;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-</style>
