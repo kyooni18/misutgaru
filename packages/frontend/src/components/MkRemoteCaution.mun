@@ -1,0 +1,23 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün caution shown above remote notes and profiles. The Vue host passes
+// the localized text and the optional remote URL.
+
+import { Element } from '@mun-ui/core'
+import c from './MkRemoteCaution.module.scss'
+
+export function remoteCautionView(inputs) {
+  return Element('div', { className: c.root, role: 'note' },
+    Element('i', { className: `ti ti-alert-triangle ${c.icon}`, 'aria-hidden': 'true' }),
+    Element('span', { className: c.text }, inputs.text.caution),
+    inputs.href
+      ? Element('a', { className: c.link, href: inputs.href, rel: 'nofollow noopener', target: '_blank' },
+          inputs.text.showOnRemote,
+          Element('i', { className: 'ti ti-external-link', 'aria-hidden': 'true' }),
+        ).keyed('link')
+      : null,
+  )
+}
