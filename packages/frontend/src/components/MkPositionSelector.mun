@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün 3x3 anchor picker. The Vue host owns the x/y models.
+
+import { Element } from '@mun-ui/core'
+import c from './MkPositionSelector.module.scss'
+
+const CELLS = [
+  ['left', 'top', 'ti-arrow-up-left'], ['center', 'top', 'ti-arrow-up'], ['right', 'top', 'ti-arrow-up-right'],
+  ['left', 'center', 'ti-arrow-left'], ['center', 'center', 'ti-focus-2'], ['right', 'center', 'ti-arrow-right'],
+  ['left', 'bottom', 'ti-arrow-down-left'], ['center', 'bottom', 'ti-arrow-down'], ['right', 'bottom', 'ti-arrow-down-right'],
+]
+
+export function positionSelectorView(inputs, services) {
+  return Element('div', { className: c.root, role: 'radiogroup', 'aria-label': inputs.text.label },
+    ...CELLS.map(([x, y, icon]) => {
+      const active = inputs.x === x && inputs.y === y
+      return Element('button', {
+        type: 'button', className: `_button ${c.item} ${active ? c.active : ''}`,
+        role: 'radio', 'aria-checked': active ? 'true' : 'false', 'aria-label': `${y} ${x}`,
+        onClick: () => services.select(x, y),
+      }, Element('i', { className: `ti ${icon}`, 'aria-hidden': 'true' })).keyed(`${x}-${y}`)
+    }),
+  )
+}
