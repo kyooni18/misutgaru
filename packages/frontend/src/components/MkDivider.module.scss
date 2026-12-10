@@ -1,0 +1,12 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Styles for the Mün divider (MkDivider.mun).
+
+.root {
+	margin: 0;
+	border: none;
+	border-top: solid 0.5px var(--MI_THEME-divider);
+}

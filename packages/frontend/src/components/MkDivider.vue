@@ -4,29 +4,32 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div
-	class="default" :style="[
-		marginTopBottom ? { marginTop: marginTopBottom, marginBottom: marginTopBottom } : {},
-		marginLeftRight ? { marginLeft: marginLeftRight, marginRight: marginLeftRight } : {},
-		borderStyle ? { borderStyle: borderStyle } : {},
-		borderWidth ? { borderWidth: borderWidth } : {},
-		borderColor ? { borderColor: borderColor } : {},
-	]"
-></div>
+<MunIsland :load="load" :inputs="inputs" @error="report"/>
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { computed } from 'vue';
+import type { DividerInputs } from '@/hybrid/divider.js';
+import MunIsland from '@/components/MunIsland.vue';
+
+const props = defineProps<{
 	marginTopBottom?: string;
 	marginLeftRight?: string;
 	borderStyle?: string;
 	borderWidth?: string;
 	borderColor?: string;
 }>();
-</script>
 
-<style scoped lang="scss">
-.default {
-	border-top: solid 0.5px var(--MI_THEME-divider);
-}
-</style>
+const load = () => import('@/hybrid/divider.js').then(m => m.divider);
+const report = (error: unknown) => console.error('Divider island failed', error);
+
+const inputs = computed<DividerInputs>(() => {
+	const style: Record<string, string> = {};
+	if (props.marginTopBottom) { style.marginTop = props.marginTopBottom; style.marginBottom = props.marginTopBottom; }
+	if (props.marginLeftRight) { style.marginLeft = props.marginLeftRight; style.marginRight = props.marginLeftRight; }
+	if (props.borderStyle) style.borderTopStyle = props.borderStyle;
+	if (props.borderWidth) style.borderTopWidth = props.borderWidth;
+	if (props.borderColor) style.borderTopColor = props.borderColor;
+	return Object.freeze({ style: Object.freeze(style) });
+});
+</script>

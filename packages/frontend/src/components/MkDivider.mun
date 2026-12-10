@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün horizontal divider. Optional overrides arrive as a frozen style map.
+
+import { Element } from '@mun-ui/core'
+import c from './MkDivider.module.scss'
+
+export function dividerView(inputs) {
+  return Element('hr', { className: c.root, style: inputs.style })
+}
