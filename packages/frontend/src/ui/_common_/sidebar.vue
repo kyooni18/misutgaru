@@ -225,12 +225,15 @@ if ($i != null) {
 	position: relative;
 	isolation: isolate;
 	display: grid;
-	grid-template-rows: auto auto auto 1fr;
+	// Head, latest notification, widgets. The widgets row takes the rest of the
+	// height (minmax(0, …) lets it shrink) so the widget list scrolls inside
+	// instead of being clipped at the sidebar's bottom edge.
+	grid-template-rows: auto auto minmax(0, 1fr);
 	align-content: start;
 	width: 300px;
 	height: 100%;
 	box-sizing: border-box;
-	// The bottom padding reserves the collapsed sheet so widgets never sit under it.
+	// No bottom padding: widgets run under the collapsed sheet and pad their own end.
 	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
 	background: var(--MI_THEME-navBg);
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
