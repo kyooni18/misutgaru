@@ -21,12 +21,14 @@ export interface SidebarHeadInputs extends Record<string, unknown> {
 	readonly host: string;
 	readonly compact: boolean;
 	readonly slots: readonly SidebarItem[];
-	readonly text: { readonly account: string; readonly search: string; readonly note: string; readonly slots: string };
+	readonly homeActive: boolean;
+	readonly text: { readonly account: string; readonly home: string; readonly search: string; readonly note: string; readonly slots: string };
 }
 export interface SidebarHeadServices extends SidebarOpenServices {
 	accountMenu(anchor: HTMLElement): void;
 	editSlots(anchor: HTMLElement): void;
 	compose(anchor: HTMLElement): void;
+	home(): void;
 }
 export interface SidebarNotificationEmptyInputs extends Record<string, unknown> {
 	readonly text: string;

@@ -59,7 +59,7 @@ import { getAccountMenu } from '@/accounts.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { useStream } from '@/stream.js';
 import { shellTier } from '@/utility/shell-tier.js';
-import { useRouter } from '@/router.js';
+import { mainRouter, useRouter } from '@/router.js';
 
 const props = defineProps<{ asDrawer?: boolean }>();
 const emit = defineEmits<{ (ev: 'navigate'): void }>();
@@ -129,6 +129,8 @@ const headServices: SidebarHeadServices = {
 		os.popupMenu([...items, { type: 'divider' }, { type: 'button', icon: 'ti ti-apps', text: i18n.ts.editNavbar, action: () => editSlots(anchor) }], anchor);
 	},
 	compose() { void os.post(); emit('navigate'); },
+	// Home is the one destination that replaces the main view instead of opening a window.
+	home() { mainRouter.push('/'); emit('navigate'); },
 	editSlots,
 };
 
@@ -137,7 +139,8 @@ const headInputs = computed(() => Object.freeze({
 	host,
 	compact: compact.value,
 	slots: Object.freeze(slotKeys.value.map(describe).filter((x): x is SidebarItem => x != null)),
-	text: Object.freeze({ account: i18n.ts.accounts, search: i18n.ts.search, note: i18n.ts.note, slots: i18n.ts.navbar }),
+	homeActive: router.currentRoute.value.path === '/',
+	text: Object.freeze({ account: i18n.ts.accounts, home: i18n.ts.home, search: i18n.ts.search, note: i18n.ts.note, slots: i18n.ts.navbar }),
 }));
 
 // ---- Slots: four customizable destinations, stored per device ----
@@ -317,7 +320,8 @@ if ($i != null) {
 	overflow: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: none;
-	mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - 24px), transparent);
+	// Fade widgets out gradually as they pass under the collapsed sheet.
+	mask-image: linear-gradient(to bottom, transparent, #000 16px, #000 calc(100% - var(--sb-sheet-collapsed) - 40px), rgb(0 0 0 / 0.55) calc(100% - var(--sb-sheet-collapsed) + 8px), rgb(0 0 0 / 0.15) calc(100% - 40px), transparent);
 }
 
 // End padding: the last widget must clear the collapsed sheet and the blur.
@@ -334,13 +338,22 @@ if ($i != null) {
 }
 
 .edgeTop { top: 0; height: 20px; }
-.edgeBottom { bottom: 0; height: 28px; }
+// Spans the sheet and a little above it, so blur builds up gradually rather than at a line.
+.edgeBottom { bottom: 0; height: calc(var(--sb-sheet-collapsed) + 56px); }
 
 .sheetIsland {
 	position: absolute;
 	// On the translucent drawer, blurred content behind would show through as
 	// colour blobs around the dial; settle the sheet onto the nav colour.
-	background: linear-gradient(to bottom, transparent, var(--MI_THEME-navBg) 36px);
+	// An eased tint (not a linear ramp to an edge) so the boundary has no visible line.
+	background: linear-gradient(to bottom,
+		color-mix(in srgb, var(--MI_THEME-navBg) 0%, transparent) 0%,
+		color-mix(in srgb, var(--MI_THEME-navBg) 6%, transparent) 18%,
+		color-mix(in srgb, var(--MI_THEME-navBg) 20%, transparent) 34%,
+		color-mix(in srgb, var(--MI_THEME-navBg) 42%, transparent) 50%,
+		color-mix(in srgb, var(--MI_THEME-navBg) 66%, transparent) 66%,
+		color-mix(in srgb, var(--MI_THEME-navBg) 86%, transparent) 82%,
+		var(--MI_THEME-navBg) 100%);
 	left: 0;
 	right: 0;
 	bottom: 0;

@@ -101,8 +101,14 @@ export function sidebarHeadView(inputs, services) {
         Element('span', { className: c.name }, me.name),
         Element('span', { className: c.handle }, `@${me.username}`),
         Element('span', { className: c.host }, inputs.host))),
-    Element('button', { className: cls('_button', c.search, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
-      icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null),
+    Element('div', { className: c.headActions },
+      Element('button', {
+        className: cls('_button', c.headAction, inputs.homeActive && c.headActionActive),
+        onClick: () => services.home(), 'aria-label': inputs.text.home, title: inputs.text.home,
+        'aria-current': inputs.homeActive ? 'page' : undefined,
+      }, icon('ti ti-home')),
+      Element('button', { className: cls('_button', c.headAction, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
+        icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null)),
     slots(inputs, services),
     Element('button', { className: cls('_button', c.compose), onClick: event => services.compose(event.currentTarget) },
       icon('ti ti-pencil'), Element('span', {}, inputs.text.note)))
@@ -144,8 +150,8 @@ export function sidebarBlurView(inputs) {
   if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 20, amount, fadeMs })
   if (inputs.kind === 'backdrop') return ProgressiveBlur(BlurProfile.linear({ from: 'leading', to: 'trailing' }).easing('easeOut'), { radius: 14, amount, fadeMs })
   if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 22, amount, fadeMs })
-  const profile = BlurProfile.linear(inputs.kind === 'top' ? { from: 'bottom', to: 'top' } : { from: 'top', to: 'bottom' }).easing('smooth')
-  return ProgressiveBlur(profile, { radius: 16, amount, fadeMs })
+  if (inputs.kind === 'bottom') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('easeIn'), { radius: 18, amount, fadeMs })
+  return ProgressiveBlur(BlurProfile.linear({ from: 'bottom', to: 'top' }).easing('smooth'), { radius: 16, amount, fadeMs })
 }
 
 // ---- Bottom sheet ---------------------------------------------------------
