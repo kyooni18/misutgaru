@@ -14,6 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 >
 	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized, [$style.sheet]: asSheet, [$style.floating]: asFloating }]">
 		<!-- 구름: the floating sheet carries a progressive blur that builds up above it, so the timeline softens instead of meeting an edge. -->
+		<div v-if="asFloating" :class="$style.floatingBase" aria-hidden="true"></div>
 		<MunIsland v-if="asFloating" :class="$style.floatingBlur" :load="loadBlur" :inputs="floatingBlurInputs" aria-hidden="true"/>
 		<div :class="$style.body" class="_shadow" role="dialog" :aria-labelledby="titleId" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
 			<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu">
@@ -597,20 +598,36 @@ defineExpose({
 		position: relative;
 		border-radius: 24px;
 		padding-bottom: 0;
+		// Short pages must not leave a see-through gap under their content.
+		background: var(--MI_THEME-bg);
 		box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 16px 48px rgba(0, 0, 0, 0.28);
 	}
 }
 
-// Reaches above the sheet so blur rises gradually toward it, and below to the screen edge.
+// The ramp lives only in the strip above the sheet: spread over the full
+// height it reached barely any blur where it is actually visible.
 .floatingBlur {
 	position: absolute;
 	left: -8px;
 	right: -8px;
-	top: -96px;
-	bottom: calc(-8px - env(safe-area-inset-bottom, 0px));
+	top: -120px;
+	height: 144px;
 	z-index: -1;
 	display: block;
 	pointer-events: none;
+}
+
+// Full blur behind the sheet, showing in the inset gaps at the sides and bottom.
+.floatingBase {
+	position: absolute;
+	left: -8px;
+	right: -8px;
+	top: 24px;
+	bottom: calc(-8px - env(safe-area-inset-bottom, 0px));
+	z-index: -1;
+	pointer-events: none;
+	backdrop-filter: blur(22px);
+	-webkit-backdrop-filter: blur(22px);
 }
 
 .root {
