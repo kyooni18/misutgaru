@@ -1,0 +1,14 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün decorative dot field that fades toward one edge.
+
+import { Element } from '@mun-ui/core'
+import c from './MkPolkadots.module.scss'
+
+export function polkadotsView(inputs) {
+  const cls = [c.root, inputs.accented ? c.accented : '', inputs.reversed ? c.reversed : ''].join(' ')
+  return Element('div', { className: cls, 'aria-hidden': 'true', style: { '--height': `${inputs.height}px` } })
+}

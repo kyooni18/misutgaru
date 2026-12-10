@@ -4,10 +4,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, accented ? $style.accented : null, revered ? $style.revered : null]"></div>
+<MunIsland :load="load" :inputs="inputs" @error="report"/>
 </template>
 
 <script lang="ts" setup>
+import { computed } from 'vue';
+import type { PolkadotsInputs } from '@/hybrid/polkadots.js';
+import MunIsland from '@/components/MunIsland.vue';
+
 const props = withDefaults(defineProps<{
 	accented?: boolean;
 	revered?: boolean;
@@ -17,31 +21,9 @@ const props = withDefaults(defineProps<{
 	revered: false,
 	height: 200,
 });
+
+const load = () => import('@/hybrid/polkadots.js').then(m => m.polkadots);
+const report = (error: unknown) => console.error('Polkadots island failed', error);
+
+const inputs = computed<PolkadotsInputs>(() => Object.freeze({ accented: props.accented, reversed: props.revered, height: props.height }));
 </script>
-
-<style lang="scss" module>
-.root {
-	--c: var(--MI_THEME-divider);
-
-	&.accented {
-		--c: var(--MI_THEME-accent);
-		opacity: 0.5;
-	}
-
-	--dot-size: 2px;
-	--gap-size: 40px;
-	--offset: calc(var(--gap-size) / 2);
-	--height: v-bind('props.height + "px"');
-
-	height: var(--height);
-	background-image: linear-gradient(transparent 60%, transparent 100%), radial-gradient(var(--c) var(--dot-size), transparent var(--dot-size)), radial-gradient(var(--c) var(--dot-size), transparent var(--dot-size));
-	background-position: 0 0, 0 0, var(--offset) var(--offset);
-	background-size: 100% 100%, var(--gap-size) var(--gap-size), var(--gap-size) var(--gap-size);
-	mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
-	pointer-events: none;
-
-	&.revered {
-		mask-image: linear-gradient(to top, black 0%, transparent 100%);
-	}
-}
-</style>
