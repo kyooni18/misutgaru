@@ -126,7 +126,8 @@ const headServices: SidebarHeadServices = {
 	...openServices,
 	async accountMenu(anchor) {
 		const items = await getAccountMenu({ withExtraOperation: true });
-		os.popupMenu(items, anchor);
+		// Slots are edited by right-click; touch has no right-click, so offer it here too.
+		os.popupMenu([...items, { type: 'divider' }, { type: 'button', icon: 'ti ti-apps', text: i18n.ts.editNavbar, action: () => editSlots(anchor) }], anchor);
 	},
 	compose() { void os.post(); emit('navigate'); },
 	editSlots,
@@ -143,11 +144,26 @@ const headInputs = computed(() => Object.freeze({
 // ---- Slots: four customizable destinations, stored per device ----
 const SLOTS_KEY = 'miux:sidebarSlots' as const;
 const SLOT_COUNT = 4;
-const readSlots = (): string[] | null => { try { return JSON.parse(miLocalStorage.getItem(SLOTS_KEY) ?? 'null'); } catch { return null; } };
-const slotKeys = ref(getSidebarListKeys(readSlots()).slice(0, SLOT_COUNT));
+// Only a stored array of strings counts; anything else (missing, corrupt) means "defaults".
+const readSlots = (): string[] | null => {
+	try {
+		const v: unknown = JSON.parse(miLocalStorage.getItem(SLOTS_KEY) ?? 'null');
+		return Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string') : null;
+	} catch { return null; }
+};
+const validSlots = (keys: readonly string[]) => keys.filter(key => navbarItemDef[key] != null).slice(0, SLOT_COUNT);
+const defaultSlots = () => getSidebarListKeys().slice(0, SLOT_COUNT);
+const storedSlots = readSlots();
+// A saved choice whose keys all vanished (items removed) falls back to the defaults.
+const slotKeys = ref(storedSlots == null || validSlots(storedSlots).length === 0 ? defaultSlots() : validSlots(storedSlots));
+// Unlike getSidebarListKeys, a shorter list stays short: removing a slot never re-adds the defaults.
 function setSlots(keys: string[]) {
-	slotKeys.value = getSidebarListKeys(keys).slice(0, SLOT_COUNT);
+	slotKeys.value = validSlots(keys);
 	miLocalStorage.setItem(SLOTS_KEY, JSON.stringify(slotKeys.value));
+}
+function resetSlots() {
+	miLocalStorage.removeItem(SLOTS_KEY);
+	slotKeys.value = defaultSlots();
 }
 function editSlots(anchor: HTMLElement) {
 	const candidates = Object.keys(navbarItemDef).filter(key => describe(key) != null);
@@ -159,13 +175,15 @@ function editSlots(anchor: HTMLElement) {
 			return {
 				type: 'button' as const, icon: item.icon, text: item.title, active: on,
 				action: () => {
+					// Keep at least one slot: an empty row has nothing left to right-click to edit it.
+					if (on && slotKeys.value.length === 1) return;
 					if (on) setSlots(slotKeys.value.filter(k => k !== key));
 					else setSlots(slotKeys.value.length < SLOT_COUNT ? [...slotKeys.value, key] : [...slotKeys.value.slice(0, -1), key]);
 				},
 			};
 		}),
 		{ type: 'divider' },
-		{ type: 'button', icon: 'ti ti-reload', text: i18n.ts.default, action: () => setSlots([]) },
+		{ type: 'button', icon: 'ti ti-reload', text: i18n.ts.default, action: resetSlots },
 	], anchor);
 }
 
