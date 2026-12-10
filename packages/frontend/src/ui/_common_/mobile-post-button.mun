@@ -1,0 +1,22 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün floating compose button for mobile layouts. The Vue host owns the
+// scroll tracking and the compose service; this view only renders the button.
+
+import { Element } from '@mun-ui/core'
+import c from './mobile-post-button.module.scss'
+
+const cls = (...names) => names.filter(Boolean).join(' ')
+
+export function mobilePostButtonView(inputs, services) {
+  return Element('button', {
+    className: cls('_button', c.root, inputs.tucked && c.tucked),
+    'aria-label': inputs.label,
+    onClick: () => services.post(),
+  },
+    Element('i', { className: 'ti ti-pencil' }),
+  )
+}

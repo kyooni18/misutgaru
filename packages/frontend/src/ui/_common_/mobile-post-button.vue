@@ -4,13 +4,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<button :class="[$style.root, { [$style.tucked]: tucked }]" class="_button" :aria-label="i18n.ts.note" @click="os.post()">
-	<i class="ti ti-pencil"></i>
-</button>
+<MunIsland :load="load" :inputs="inputs" :services="services" @error="report"/>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import type { MobilePostButtonServices } from '@/hybrid/mobile-post-button.js';
+import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 
@@ -46,62 +46,14 @@ onMounted(() => {
 onUnmounted(() => {
 	window.document.removeEventListener('scroll', onScroll, { capture: true });
 });
+
+const load = () => import('@/hybrid/mobile-post-button.js').then(m => m.mobilePostButton);
+const inputs = computed(() => Object.freeze({ tucked: tucked.value, label: i18n.ts.note }));
+const services: MobilePostButtonServices = Object.freeze({
+	post: () => { os.post(); },
+});
+
+function report(error: unknown) {
+	console.error(error);
+}
 </script>
-
-<style lang="scss" module>
-.root {
-	position: fixed;
-	z-index: 10;
-	right: 16px;
-	bottom: max(16px, env(safe-area-inset-bottom, 0px));
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 52px;
-	height: 52px;
-	border-radius: 100%;
-	font-size: 18px;
-	color: var(--MI_THEME-fgOnAccent);
-	background: var(--MI_THEME-accent);
-	box-shadow: 0 4px 12px -4px var(--MI_THEME-shadow);
-	transition:
-		filter var(--MI-durFast) var(--MI-easeOut),
-		opacity var(--MI-dur) var(--MI-easeOut),
-		transform var(--MI-dur) var(--MI-easeOut);
-	animation: pop-in var(--MI-dur) var(--MI-easeOut) backwards;
-
-	&.tucked {
-		opacity: 0;
-		pointer-events: none;
-		transform: translateY(16px);
-		transition:
-			opacity var(--MI-dur) var(--MI-easeOut),
-			transform var(--MI-dur) cubic-bezier(0.4, 0, 1, 1);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		animation: none;
-		transition: filter var(--MI-durFast) var(--MI-easeOut), opacity var(--MI-dur) var(--MI-easeOut);
-
-		&.tucked {
-			transform: none;
-		}
-	}
-
-	&:hover {
-		filter: brightness(1.08);
-	}
-
-	&:active {
-		filter: brightness(0.94);
-		transform: scale(0.95);
-	}
-}
-
-@keyframes pop-in {
-	from {
-		opacity: 0;
-		transform: translateY(8px);
-	}
-}
-</style>

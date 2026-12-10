@@ -1,0 +1,21 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { mobilePostButtonView } from '../ui/_common_/mobile-post-button.mun';
+import { defineMunIsland } from './mun-island.js';
+
+export interface MobilePostButtonInputs extends Record<string, unknown> {
+	readonly tucked: boolean;
+	readonly label: string;
+}
+export interface MobilePostButtonServices {
+	post(): void;
+}
+
+export const mobilePostButton = defineMunIsland<MobilePostButtonInputs, MobilePostButtonServices>((inputs, context) => mobilePostButtonView(inputs, context.services));
+
+if (import.meta.hot) import.meta.hot.accept('../ui/_common_/mobile-post-button.mun', module => {
+	if (!module) return;
+	mobilePostButton.replaceRender((inputs, context) => module.mobilePostButtonView(inputs, context.services));
+});
