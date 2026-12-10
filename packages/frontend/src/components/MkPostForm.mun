@@ -134,7 +134,7 @@ export function postFormEditorView(inputs, emit, services) {
 
 // A rounded "show more" toggle like MkCwButton.
 function cwButton(c, t, shown, summary, onClick) {
-  return Element('button', { type: 'button', className: cls('_button', c.cwButton), onClick },
+  return Element('button', { type: 'button', className: cls('_button', c.cwButton), 'aria-expanded': shown ? 'true' : 'false', onClick },
     Element('b', null, shown ? t.cwHide : t.cwShow),
     shown || !summary ? null : Element('span', { style: { marginLeft: '4px' } }, `(${summary})`))
 }
