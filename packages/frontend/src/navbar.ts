@@ -163,6 +163,14 @@ export const navbarItemDef = reactive<{
 					miLocalStorage.setItem('ui', 'deck');
 					unisonReload();
 				},
+			}, {
+				// 구름 is the mode's name, not a translatable label.
+				text: '구름',
+				active: ui === 'gureum',
+				action: () => {
+					miLocalStorage.setItem('ui', 'gureum');
+					unisonReload();
+				},
 			}], ev.currentTarget ?? ev.target);
 		},
 	},

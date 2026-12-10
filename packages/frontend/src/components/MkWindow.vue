@@ -12,7 +12,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	appear
 	@afterLeave="emit('closed')"
 >
-	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized, [$style.sheet]: asSheet }]">
+	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized, [$style.sheet]: asSheet, [$style.floating]: asFloating }]">
+		<!-- 구름: the floating sheet carries a progressive blur that builds up above it, so the timeline softens instead of meeting an edge. -->
+		<MunIsland v-if="asFloating" :class="$style.floatingBlur" :load="loadBlur" :inputs="floatingBlurInputs" aria-hidden="true"/>
 		<div :class="$style.body" class="_shadow" role="dialog" :aria-labelledby="titleId" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
 			<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu">
 				<span :class="$style.headerLeft">
@@ -60,6 +62,8 @@ import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { shellTier } from '@/utility/shell-tier.js';
+import { ui } from '@@/js/config.js';
+import MunIsland from '@/components/MunIsland.vue';
 
 type WindowButton = {
 	title: string;
@@ -134,6 +138,11 @@ const emit = defineEmits<{
 
 // On the compact tier a window is a sheet rising from the bottom, fixed in place.
 const asSheet = shellTier.value === 'compact';
+// In the 구름 shell the sheet floats: inset from the screen edges, fully rounded,
+// over a progressive blur, so the timeline it opened over stays in view.
+const asFloating = asSheet && ui === 'gureum';
+const loadBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
+const floatingBlurInputs = Object.freeze({ kind: 'sheet' as const, animated: prefer.s.animation });
 
 const INITIAL_WINDOW_WIDTH_RATIO = 0.5;
 const INITIAL_WINDOW_HEIGHT_RATIO = 0.75;
@@ -575,6 +584,33 @@ defineExpose({
 			transition: none !important;
 		}
 	}
+}
+
+.root.sheet.floating {
+	left: 8px !important;
+	right: 8px;
+	bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+	width: auto !important;
+	height: calc(100dvh - 72px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+
+	> .body {
+		position: relative;
+		border-radius: 24px;
+		padding-bottom: 0;
+		box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 16px 48px rgba(0, 0, 0, 0.28);
+	}
+}
+
+// Reaches above the sheet so blur rises gradually toward it, and below to the screen edge.
+.floatingBlur {
+	position: absolute;
+	left: -8px;
+	right: -8px;
+	top: -96px;
+	bottom: calc(-8px - env(safe-area-inset-bottom, 0px));
+	z-index: -1;
+	display: block;
+	pointer-events: none;
 }
 
 .root {
