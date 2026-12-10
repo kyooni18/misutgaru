@@ -13,14 +13,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 	@afterLeave="emit('closed')"
 >
 	<div v-if="showing" ref="rootEl" :class="[$style.root, { [$style.maximized]: maximized, [$style.sheet]: asSheet }]">
-		<div :class="$style.body" class="_shadow" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
+		<div :class="$style.body" class="_shadow" role="dialog" :aria-labelledby="titleId" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
 			<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu">
 				<span :class="$style.headerLeft">
 					<template v-if="!minimized">
 						<button v-for="button in buttonsLeft" v-tooltip="button.title" class="_button" :aria-label="button.title" :class="[$style.headerButton, { [$style.highlighted]: button.highlighted }]" @click="button.onClick"><i :class="button.icon"></i></button>
 					</template>
 				</span>
-				<span :class="$style.headerTitle" @pointerdown.prevent="onHeaderPointerdown">
+				<span :id="titleId" :class="$style.headerTitle" @pointerdown.prevent="onHeaderPointerdown">
 					<slot name="header"></slot>
 				</span>
 				<span :class="$style.headerRight">
@@ -53,7 +53,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, provide, useTemplateRef, ref } from 'vue';
+import { onBeforeUnmount, onMounted, provide, useId, useTemplateRef, ref } from 'vue';
 import type { MenuItem } from '@/types/menu.js';
 import { elementContains } from '@/utility/element-contains.js';
 import * as os from '@/os.js';
@@ -144,6 +144,7 @@ const INITIAL_WINDOW_HEIGHT_MIN = 500; // スクリーンの最小幅に合わ�
 provide('inWindow', true);
 
 const rootEl = useTemplateRef('rootEl');
+const titleId = useId();
 const showing = ref(true);
 let beforeClickedAt = 0;
 const maximized = ref(false);
