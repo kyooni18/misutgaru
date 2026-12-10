@@ -1,0 +1,62 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Styles for the Mün search bar (MkGoogle.mun).
+
+.root {
+	display: flex;
+	margin: 8px 0;
+	border: solid 1px var(--MI_THEME-divider);
+	border-radius: 8px;
+	overflow: clip;
+	background: var(--MI_THEME-panel);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+	&:focus-within {
+		border-color: var(--MI_THEME-accent);
+		box-shadow: 0 0 0 2px color(from var(--MI_THEME-accent) srgb r g b / 0.25);
+	}
+}
+
+.input {
+	flex: 1;
+	min-width: 0;
+	padding: 0 12px;
+	height: 40px;
+	font-size: 16px;
+	border: none;
+	outline: none;
+	background: transparent;
+	color: var(--MI_THEME-fg);
+	-webkit-appearance: textfield;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+	margin: 0;
+	padding: 0 16px;
+	border: none;
+	border-left: solid 1px var(--MI_THEME-divider);
+	background: var(--MI_THEME-buttonBg);
+	color: var(--MI_THEME-fg);
+	cursor: pointer;
+
+	&:hover {
+		background: var(--MI_THEME-buttonHoverBg);
+	}
+
+	&:active {
+		box-shadow: 0 2px 4px rgba(#000, 0.15) inset;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--MI_THEME-focus);
+		outline-offset: -2px;
+	}
+}
+

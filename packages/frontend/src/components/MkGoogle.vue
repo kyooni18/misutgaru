@@ -4,60 +4,32 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="$style.root">
-	<input v-model="query" :class="$style.input" type="search" :placeholder="q">
-	<button :class="$style.button" @click="search"><i class="ti ti-search"></i> {{ i18n.ts.searchByGoogle }}</button>
-</div>
+<MunIsland :load="load" :inputs="inputs" :services="services" @error="report"/>
 </template>
 
 <script lang="ts" setup>
-import { ref, watch } from 'vue';
+import { computed } from 'vue';
+import type { GoogleInputs, GoogleServices } from '@/hybrid/google.js';
+import MunIsland from '@/components/MunIsland.vue';
 import { i18n } from '@/i18n.js';
 
 const props = defineProps<{
 	q: string;
 }>();
 
-const query = ref(props.q);
+const load = () => import('@/hybrid/google.js').then(m => m.google);
+const report = (error: unknown) => console.error('Search bar island failed', error);
 
-watch(() => props.q, (v) => {
-	query.value = v;
+const inputs = computed<GoogleInputs>(() => Object.freeze({
+	q: props.q,
+	text: Object.freeze({ search: i18n.ts.searchByGoogle }),
+}));
+
+const services: GoogleServices = Object.freeze({
+	search(query: string) {
+		const sp = new URLSearchParams();
+		sp.append('q', query);
+		window.open(`https://www.google.com/search?${sp.toString()}`, '_blank', 'noopener');
+	},
 });
-
-const search = () => {
-	const sp = new URLSearchParams();
-	sp.append('q', query.value);
-	window.open(`https://www.google.com/search?${sp.toString()}`, '_blank', 'noopener');
-};
 </script>
-
-<style lang="scss" module>
-.root {
-	display: flex;
-	margin: 8px 0;
-}
-
-.input {
-	flex-shrink: 1;
-	padding: 10px;
-	width: 100%;
-	height: 40px;
-	font-size: 16px;
-	border: solid 1px var(--MI_THEME-divider);
-	border-radius: 4px 0 0 4px;
-	-webkit-appearance: textfield;
-}
-
-.button {
-	flex-shrink: 0;
-	margin: 0;
-	padding: 0 16px;
-	border: solid 1px var(--MI_THEME-divider);
-	border-left: none;
-	border-radius: 0 4px 4px 0;
-
-	&:active {
-		box-shadow: 0 2px 4px rgba(#000, 0.15) inset;
-	}
-}
-</style>

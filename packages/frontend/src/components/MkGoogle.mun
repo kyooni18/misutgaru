@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün web-search bar used by the MFM search block. The input is
+// uncontrolled and re-keyed by the query, so a new query resets it.
+
+import { Element } from '@mun-ui/core'
+import c from './MkGoogle.module.scss'
+
+export function googleView(inputs, services) {
+  const submit = event => {
+    event.preventDefault()
+    const field = event.currentTarget.elements.namedItem('q')
+    services.search(field ? field.value : inputs.q)
+  }
+  return Element('form', { className: c.root, role: 'search', onSubmit: submit },
+    Element('input', {
+      className: c.input, type: 'search', name: 'q', value: inputs.q, placeholder: inputs.q,
+      'aria-label': inputs.text.search, enterKeyHint: 'search',
+    }).keyed(`q:${inputs.q}`),
+    Element('button', { className: c.button, type: 'submit' },
+      Element('i', { className: 'ti ti-search', 'aria-hidden': 'true' }),
+      inputs.text.search,
+    ),
+  )
+}
