@@ -24,7 +24,12 @@ const report = (error: unknown) => console.error('Online indicator island failed
 
 const inputs = computed<UserOnlineIndicatorInputs>(() => {
 	const status = props.user.onlineStatus ?? 'unknown';
-	return Object.freeze({ status, label: i18n.ts[status] });
+	// Static i18n keys only: the build inlines locale strings per property access.
+	const label = status === 'online' ? i18n.ts.online
+		: status === 'active' ? i18n.ts.active
+		: status === 'offline' ? i18n.ts.offline
+		: i18n.ts.unknown;
+	return Object.freeze({ status, label });
 });
 
 // One ref callback per text, so re-renders with the same label keep the tooltip.
