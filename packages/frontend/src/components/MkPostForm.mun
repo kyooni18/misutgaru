@@ -27,10 +27,10 @@ export function postFormHeaderView(inputs, emit, services) {
   )
 
   const visibility = inputs.channelName == null
-    ? Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), onClick: send('visibility'), ref: services.slot('visibility', t.visibility) },
+    ? Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': `${t.visibility}: ${inputs.visibilityName}`, onClick: send('visibility'), ref: services.slot('visibility', t.visibility) },
       Element('span', null, icon(visibilityIcons[inputs.visibility])),
       Element('span', { className: c.headerRightButtonText }, inputs.visibilityName))
-    : Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), disabled: true },
+    : Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': inputs.channelName, disabled: true },
       Element('span', null, icon('ti ti-device-tv')),
       Element('span', { className: c.headerRightButtonText }, inputs.channelName))
 
