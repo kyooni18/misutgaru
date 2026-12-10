@@ -26,9 +26,7 @@ are existing Vue components.
 		<MunIsland :class="$style.veil" :load="loadBlur" :inputs="veilInputs" aria-hidden="true" @error="report"/>
 		<span :class="$style.notificationLabel"><i class="ti ti-bell"></i>{{ OPEN_NOTIFICATIONS }}</span>
 	</button>
-	<button v-else class="_button" :class="$style.notificationEmpty" @click="openNotifications">
-		<i class="ti ti-bell"></i>{{ i18n.ts.notifications }}
-	</button>
+	<MunIsland v-else :class="$style.notificationEmpty" :load="loadNotificationEmpty" :inputs="notificationEmptyInputs" :services="notificationEmptyServices" @error="report"/>
 
 
 	<div :class="$style.widgets">
@@ -46,7 +44,7 @@ are existing Vue components.
 <script lang="ts" setup>
 import { computed, onMounted, onUnmounted, ref, shallowRef, unref } from 'vue';
 import * as Misskey from 'misskey-js';
-import type { SidebarHeadServices, SidebarItem, SidebarSheetServices, SidebarOpenServices } from '@/hybrid/sidebar.js';
+import type { SidebarHeadServices, SidebarItem, SidebarNotificationEmptyServices, SidebarSheetServices, SidebarOpenServices } from '@/hybrid/sidebar.js';
 import MunIsland from '@/components/MunIsland.vue';
 import MkNotification from '@/components/MkNotification.vue';
 import XWidgets from '@/ui/_common_/widgets.vue';
@@ -74,6 +72,7 @@ const report = (error: unknown) => console.error('Sidebar island failed', error)
 
 const loadHead = () => import('@/hybrid/sidebar.js').then(m => m.sidebarHead);
 const loadSheet = () => import('@/hybrid/sidebar.js').then(m => m.sidebarSheet);
+const loadNotificationEmpty = () => import('@/hybrid/sidebar.js').then(m => m.sidebarNotificationEmpty);
 const loadBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
 
 const animated = computed(() => prefer.s.animation);
@@ -206,6 +205,8 @@ function openNotifications() {
 	os.openDestination('/my/notifications');
 	emit('navigate');
 }
+const notificationEmptyInputs = Object.freeze({ text: i18n.ts.notifications });
+const notificationEmptyServices: SidebarNotificationEmptyServices = { openNotifications };
 onMounted(async () => {
 	if ($i == null) return;
 	const list = await misskeyApi('i/notifications', { limit: 1 }).catch(() => []);
@@ -250,7 +251,7 @@ if ($i != null) {
 	padding: 0 var(--sb-pad);
 }
 
-.notification, .notificationEmpty {
+.notification {
 	position: relative;
 	display: block;
 	margin: 2px var(--sb-pad) 4px;
@@ -261,12 +262,10 @@ if ($i != null) {
 	background: color(from var(--MI_THEME-fg) srgb r g b / 0.04);
 }
 
+// Host of the Mün empty-slot island; the button inside carries its own look.
 .notificationEmpty {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 0 14px;
-	opacity: 0.7;
+	display: block;
+	margin: 2px var(--sb-pad) 4px;
 }
 
 .notificationBody {

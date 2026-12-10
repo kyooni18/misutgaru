@@ -127,6 +127,13 @@ function slots(inputs, services) {
   }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)))
 }
 
+// ---- Empty notification slot ---------------------------------------------
+// Shown until the first notification arrives; opens the notifications page.
+export function sidebarNotificationEmptyView(inputs, services) {
+  return Element('button', { className: cls('_button', c.notificationEmpty), onClick: () => services.openNotifications() },
+    icon('ti ti-bell'), Element('span', {}, inputs.text))
+}
+
 // ---- Edge blurs ----------------------------------------------------------
 // Scroll edges, the widget area and the sheet boundary share one view; the
 // host positions the box. A linear profile ramps from 0 at `from` to full at `to`. `veil` is the uniform notification hover veil.
