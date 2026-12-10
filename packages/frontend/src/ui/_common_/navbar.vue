@@ -15,7 +15,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<img :src="instance.iconUrl || '/favicon.ico'" alt="" :class="$style.instanceIcon" style="view-transition-name: navbar-serverIcon;"/>
 				</button>
 				<template v-if="!iconOnly">
-					<button v-tooltip.noDelay.right="i18n.ts.realtimeMode" class="_button" :class="[$style.headButton, $style.realtimeMode, store.r.realtimeMode.value ? $style.on : null]" :aria-label="i18n.ts.realtimeMode" @click="toggleRealtimeMode">
+					<button v-tooltip.noDelay.right="i18n.ts.realtimeMode" class="_button" :class="[$style.headButton, $style.realtimeMode, store.r.realtimeMode.value ? $style.on : null]" :aria-label="i18n.ts.realtimeMode" :aria-pressed="store.r.realtimeMode.value" @click="toggleRealtimeMode">
 						<i v-if="store.r.realtimeMode.value" class="ti ti-bolt ti-fw"></i>
 						<i v-else class="ti ti-bolt-off ti-fw"></i>
 					</button>
@@ -64,7 +64,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<button v-if="showWidgetButton" v-tooltip.noDelay.right="i18n.ts.widgets" class="_button" :class="$style.item" @click="() => emit('widgetButtonClick')">
 						<i :class="$style.itemIcon" class="ti ti-apps ti-fw"></i><span :class="$style.itemText">{{ i18n.ts.widgets }}</span>
 					</button>
-					<button v-tooltip.noDelay.right="i18n.ts.realtimeMode" class="_button" :class="[$style.item, store.r.realtimeMode.value ? $style.on : null]" @click="toggleRealtimeMode">
+					<button v-tooltip.noDelay.right="i18n.ts.realtimeMode" class="_button" :class="[$style.item, store.r.realtimeMode.value ? $style.on : null]" :aria-pressed="store.r.realtimeMode.value" @click="toggleRealtimeMode">
 						<i v-if="store.r.realtimeMode.value" :class="$style.itemIcon" class="ti ti-bolt ti-fw"></i>
 						<i v-else :class="$style.itemIcon" class="ti ti-bolt-off ti-fw"></i>
 						<span :class="$style.itemText">{{ i18n.ts.realtimeMode }}</span>
