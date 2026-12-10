@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün banner offering to restore preferences from a cloud backup. The Vue
+// host passes the localized text and the restore/skip services.
+
+import { Element } from '@mun-ui/core'
+import c from './PreferenceRestore.module.scss'
+
+export function preferenceRestoreView(inputs, services) {
+  return Element('div', { className: c.root },
+    Element('span', { className: c.icon },
+      Element('i', { className: 'ti ti-info-circle' }),
+    ),
+    Element('span', { className: c.title }, inputs.text.title),
+    Element('span', { className: c.body },
+      Element('button', { className: '_textButton', onClick: () => services.restore() }, inputs.text.restore),
+      ' | ',
+      Element('button', { className: '_textButton', onClick: () => services.skip() }, inputs.text.skip),
+    ),
+  )
+}
