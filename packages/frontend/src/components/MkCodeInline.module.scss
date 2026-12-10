@@ -1,0 +1,17 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Styles for the Mün inline code span (MkCodeInline.mun).
+
+.root {
+	display: inline-block;
+	font-family: Consolas, Monaco, Andale Mono, Ubuntu Mono, monospace;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+	background: var(--MI_THEME-bg);
+	border: solid 1px var(--MI_THEME-divider);
+	padding: 0.05em 0.35em;
+	border-radius: 0.35em;
+}

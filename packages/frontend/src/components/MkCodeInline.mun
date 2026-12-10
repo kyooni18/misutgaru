@@ -1,0 +1,13 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün inline code span used by MFM.
+
+import { Element } from '@mun-ui/core'
+import c from './MkCodeInline.module.scss'
+
+export function codeInlineView(inputs) {
+  return Element('code', { className: c.root }, inputs.code)
+}
