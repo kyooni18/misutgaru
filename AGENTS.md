@@ -18,7 +18,7 @@ The active frontend has a Vue shell and independent native Mün islands. Read `d
 ## Fork-specific rules
 
 - Owner direction (2026-12-10): all misutgaru UI must be Mün. Build new UI as native `@mun-ui/web` views, and convert existing Vue UI component by component: the view goes into a `.mun` file (styles in a sibling `.module.scss`), island glue into `packages/frontend/src/hybrid/<name>.ts`, and the `.vue` file shrinks to a thin host that passes frozen inputs and services to `<MunIsland>` while the Vue shell and router remain. Do not fix or extend Vue markup when converting it is practical. Never render Mün graphs through Vue. Do not introduce `.vune` sources, `vune-ui`, `@vune-ui/*`, Vune host adapters, or Vune-specific build steps.
-- Prefer upstream-shaped Vue components and Vue composables when restoring or extending UI behavior, and isolate fork-only contracts/helpers in `packages/misutgaru-core` when practical.
+- Keep upstream-shaped behaviour: restore or extend UI behaviour to match upstream Misskey, rendered by Mün views fed from Vue composables and stores, and isolate fork-only contracts/helpers in `packages/misutgaru-core` when practical.
 - Keep NIRAX routing and component lifecycle integration compatible with the Vue application root.
 - Treat documents under `docs/archive` and Vune-specific migration notes as historical references, not current implementation requirements.
 - Preserve batching in backend entity packing, `BatchLoader`, cache misses, Redis connections, and block I/O. A simpler-looking change that restores per-item DB queries, per-queue Redis clients, or per-fragment file writes is a performance regression.
