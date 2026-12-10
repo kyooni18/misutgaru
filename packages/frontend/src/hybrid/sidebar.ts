@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { sidebarBlurView, sidebarHeadView, sidebarListView, sidebarSheetView } from '../ui/_common_/sidebar.mun';
+import { sidebarBlurView, sidebarHeadView, sidebarSheetView } from '../ui/_common_/sidebar.mun';
 import { defineMunIsland } from './mun-island.js';
 import type { IslandContext } from './contracts.js';
 
@@ -27,10 +27,6 @@ export interface SidebarHeadServices extends SidebarOpenServices {
 	accountMenu(anchor: HTMLElement): void;
 	editSlots(anchor: HTMLElement): void;
 	compose(anchor: HTMLElement): void;
-}
-export interface SidebarListInputs extends Record<string, unknown> {
-	readonly label: string;
-	readonly items: readonly SidebarItem[];
 }
 export interface SidebarSheetInputs extends Record<string, unknown> {
 	readonly items: readonly SidebarItem[];
@@ -60,14 +56,12 @@ const local = (context: IslandContext<unknown, unknown>) => {
 };
 
 export const sidebarHead = defineMunIsland<SidebarHeadInputs, SidebarHeadServices>((inputs, context) => sidebarHeadView(inputs, context.services));
-export const sidebarList = defineMunIsland<SidebarListInputs, SidebarOpenServices>((inputs, context) => sidebarListView(inputs, context.services));
 export const sidebarSheet = defineMunIsland<SidebarSheetInputs, SidebarSheetServices>((inputs, context) => sidebarSheetView(inputs, context.services, local(context as IslandContext<unknown, unknown>)));
 export const sidebarBlur = defineMunIsland<SidebarBlurInputs>(inputs => sidebarBlurView(inputs));
 
 if (import.meta.hot) import.meta.hot.accept('../ui/_common_/sidebar.mun', module => {
 	if (!module) return;
 	sidebarHead.replaceRender((inputs, context) => module.sidebarHeadView(inputs, context.services));
-	sidebarList.replaceRender((inputs, context) => module.sidebarListView(inputs, context.services));
 	sidebarSheet.replaceRender((inputs, context) => module.sidebarSheetView(inputs, context.services, local(context as IslandContext<unknown, unknown>)));
 	sidebarBlur.replaceRender(inputs => module.sidebarBlurView(inputs));
 });

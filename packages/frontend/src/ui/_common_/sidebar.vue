@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <!--
 Shared sidebar for desktop and the mobile drawer. Vue only composes sibling
-containers: the Mün islands own the head, the destination list, every blur and
+containers: the Mün islands own the head (with its destination slots), every blur and
 the bottom sheet/dial; Vue keeps the latest notification and the widgets, which
 are existing Vue components.
 -->

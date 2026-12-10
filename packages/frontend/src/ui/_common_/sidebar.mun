@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Native Mün chrome of the shared sidebar: the account/search/compose head, the
-// customizable destination list and the bottom sheet with its fan dial. The Vue
+// Native Mün chrome of the shared sidebar: the account/search/compose head with
+// its customizable destination slots, and the bottom sheet with its fan dial. The Vue
 // host keeps account, preferences and window services; it passes plain inputs
 // and callbacks. Vue-owned leaves (latest notification, widgets) live in
 // sibling containers, never inside these islands.
@@ -125,17 +125,6 @@ function slots(inputs, services) {
     'aria-label': item.title, title: item.title, 'aria-current': item.active ? 'page' : undefined,
     onClick: event => services.open(item.key, event.currentTarget),
   }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)))
-}
-
-// ---- Destination list ---------------------------------------------------
-const row = (item, services) => Element('button', {
-  className: cls('_button', c.row, item.active && c.rowActive),
-  'aria-current': item.active ? 'page' : undefined,
-  onClick: event => services.open(item.key, event.currentTarget),
-}, icon(item.icon), Element('span', { className: c.rowText }, item.title), item.indicated ? dot() : null).keyed(item.key)
-
-export function sidebarListView(inputs, services) {
-  return Element('nav', { className: c.list, 'aria-label': inputs.label }, ...inputs.items.map(item => row(item, services)))
 }
 
 // ---- Edge blurs ----------------------------------------------------------
