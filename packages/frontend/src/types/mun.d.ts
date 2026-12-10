@@ -19,6 +19,8 @@ declare module '*.mun' {
  export function mobilePostButtonView(inputs: import('../hybrid/mobile-post-button.js').MobilePostButtonInputs, services: import('../hybrid/mobile-post-button.js').MobilePostButtonServices): import('@mun-ui/core').ViewGraphValue;
  export function preferenceRestoreView(inputs: import('../hybrid/preference-restore.js').PreferenceRestoreInputs, services: import('../hybrid/preference-restore.js').PreferenceRestoreServices): import('@mun-ui/core').ViewGraphValue;
  export function themePreviewingView(inputs: import('../hybrid/theme-previewing.js').ThemePreviewingInputs, services: import('../hybrid/theme-previewing.js').ThemePreviewingServices): import('@mun-ui/core').ViewGraphValue;
+ export function remoteCautionView(inputs: import('../hybrid/remote-caution.js').RemoteCautionInputs): import('@mun-ui/core').ViewGraphValue;
+ export function userOnlineIndicatorView(inputs: import('../hybrid/user-online-indicator.js').UserOnlineIndicatorInputs, services: import('../hybrid/user-online-indicator.js').UserOnlineIndicatorServices): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;
