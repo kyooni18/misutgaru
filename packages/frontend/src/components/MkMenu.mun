@@ -33,7 +33,7 @@ function switchButton(item, menu, caret = false) {
 function row(item, menu) {
   if (item.type === 'divider') return Element('div', { role: 'separator', tabIndex: -1, className: c.divider })
   if (item.type === 'label') return Element('div', { role: 'menuitem', tabIndex: -1, className: c.label }, Element('span', {}, item.text))
-  if (item.type === 'pending') return Element('span', { role: 'menuitem', tabIndex: 0, className: `${c.pending} ${c.item}` },
+  if (item.type === 'pending') return Element('span', { role: 'menuitem', tabIndex: 0, 'aria-busy': 'true', className: `${c.pending} ${c.item}` },
     Element('span', {}, Element('span', {}, ...[0, 1, 2].map(() => Element('span', { className: c.dot }, '.')))))
   if (item.type === 'component') return Element('div', { role: 'menuitem', tabIndex: -1 }, leaf(item.component))
   const parent = item.type === 'parent' || item.type === 'radio'
