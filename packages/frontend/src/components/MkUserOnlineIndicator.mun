@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün online-status dot drawn over avatars. The Vue host maps the user's
+// status to a label and supplies the tooltip ref.
+
+import { Element } from '@mun-ui/core'
+import c from './MkUserOnlineIndicator.module.scss'
+
+export function userOnlineIndicatorView(inputs, services) {
+  return Element('div', {
+    className: `${c.root} ${c[`status_${inputs.status}`] ?? ''}`,
+    role: 'img',
+    'aria-label': inputs.label,
+    ref: services.tooltip(inputs.label),
+  })
+}

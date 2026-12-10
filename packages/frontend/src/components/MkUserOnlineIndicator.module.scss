@@ -1,0 +1,30 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Styles for the Mün online indicator (MkUserOnlineIndicator.mun).
+
+.root {
+	width: 100%;
+	height: 100%;
+	box-shadow: 0 0 0 3px var(--MI_THEME-panel);
+	border-radius: 120%; // Blink renders an exact 100% slightly oval.
+	transition: background-color 0.3s ease;
+}
+
+.status_online {
+	background: #58d4c9;
+}
+
+.status_active {
+	background: #e4bc48;
+}
+
+.status_offline {
+	background: #ea5353;
+}
+
+.status_unknown {
+	background: #888;
+}
