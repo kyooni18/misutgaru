@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün bar asking the user to reload after a settings change. The Vue
+// host owns the reload-suggestion state and passes text plus callbacks.
+
+import { Element } from '@mun-ui/core'
+import c from './ReloadSuggestion.module.scss'
+
+const action = (label, onClick, key) => Element('button', { className: `_textButton ${c.action}`, onClick }, label).keyed(key)
+
+export function reloadSuggestionView(inputs, services) {
+  return Element('div', { className: c.root },
+    Element('span', { className: c.icon }, Element('i', { className: 'ti ti-info-circle', 'aria-hidden': 'true' })),
+    Element('span', { className: c.title }, inputs.text.title),
+    Element('span', { className: c.body },
+      action(inputs.text.reload, () => services.reload(), 'reload'),
+      ' | ',
+      action(inputs.text.skip, () => services.skip(), 'skip'),
+    ),
+  )
+}
