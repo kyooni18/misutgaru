@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün panel shown after the realtime stream disconnects in quiet mode.
+// The Vue host owns the stream subscription and visibility; this view only
+// renders the notice and reports clicks back through services.
+
+import { Element } from '@mun-ui/core'
+import c from './stream-indicator.module.scss'
+
+const cls = (...names) => names.filter(Boolean).join(' ')
+const icon = className => Element('i', { className, 'aria-hidden': 'true' })
+
+export function streamIndicatorView(inputs, services) {
+  return Element('div', { className: cls('_panel', '_shadow', c.root), onClick: () => services.dismiss() },
+    Element('div', {}, icon('ti ti-alert-triangle'), ' ', inputs.text.disconnected),
+    Element('div', { className: cls('_buttons', c.command) },
+      Element('button', { className: cls('_button', c.button, c.primary), onClick: () => services.reload() }, inputs.text.reload).keyed('reload'),
+      Element('button', { className: cls('_button', c.button) }, inputs.text.doNothing).keyed('nothing'),
+    ),
+  )
+}

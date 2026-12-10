@@ -4,20 +4,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div v-if="hasDisconnected && prefer.s.serverDisconnectedBehavior === 'quiet'" :class="$style.root" class="_panel _shadow" @click="resetDisconnected">
-	<div><i class="ti ti-alert-triangle"></i> {{ i18n.ts.disconnectedFromServer }}</div>
-	<div :class="$style.command" class="_buttons">
-		<MkButton small primary @click="reload">{{ i18n.ts.reload }}</MkButton>
-		<MkButton small>{{ i18n.ts.doNothing }}</MkButton>
-	</div>
-</div>
+<MunIsland v-if="hasDisconnected && prefer.s.serverDisconnectedBehavior === 'quiet'" :class="$style.root" :load="load" :inputs="inputs" :services="services" @error="report"/>
 </template>
 
 <script lang="ts" setup>
 import { onUnmounted, ref } from 'vue';
+import type { StreamIndicatorInputs, StreamIndicatorServices } from '@/hybrid/stream-indicator.js';
+import MunIsland from '@/components/MunIsland.vue';
 import { useStream } from '@/stream.js';
 import { i18n } from '@/i18n.js';
-import MkButton from '@/components/MkButton.vue';
 import * as os from '@/os.js';
 import { prefer } from '@/preferences.js';
 import { store } from '@/store.js';
@@ -25,6 +20,18 @@ import { store } from '@/store.js';
 const zIndex = os.claimZIndex('high');
 
 const hasDisconnected = ref(false);
+
+const load = () => import('@/hybrid/stream-indicator.js').then(m => m.streamIndicator);
+const report = (error: unknown) => console.error('Stream indicator island failed', error);
+
+const inputs: StreamIndicatorInputs = Object.freeze({
+	text: Object.freeze({ disconnected: i18n.ts.disconnectedFromServer, reload: i18n.ts.reload, doNothing: i18n.ts.doNothing }),
+});
+
+const services: StreamIndicatorServices = Object.freeze({
+	dismiss: resetDisconnected,
+	reload,
+});
 
 function onDisconnected() {
 	hasDisconnected.value = true;
@@ -53,13 +60,5 @@ if (store.s.realtimeMode) {
 	z-index: v-bind(zIndex);
 	bottom: calc(var(--MI-minBottomSpacing) + var(--MI-margin));
 	right: var(--MI-margin);
-	margin: 0;
-	padding: 12px;
-	font-size: 0.9em;
-	max-width: 320px;
-}
-
-.command {
-	margin-top: 8px;
 }
 </style>
