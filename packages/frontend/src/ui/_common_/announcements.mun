@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün banner strip of unread announcements. The Vue host reads the
+// signed-in account and passes plain items plus a navigate callback.
+
+import { Element } from '@mun-ui/core'
+import c from './announcements.module.scss'
+
+const ICONS = {
+  info: { className: 'ti ti-info-circle' },
+  warning: { className: 'ti ti-alert-triangle', color: 'var(--MI_THEME-warn)' },
+  error: { className: 'ti ti-circle-x', color: 'var(--MI_THEME-error)' },
+  success: { className: 'ti ti-check', color: 'var(--MI_THEME-success)' },
+}
+
+const icon = kind => {
+  const def = ICONS[kind]
+  return def ? Element('i', { className: def.className, style: def.color ? `color: ${def.color};` : undefined }) : null
+}
+
+export function announcementsView(inputs, services) {
+  return Element('div', { className: c.root }, ...inputs.items.map(item => {
+    const to = `/announcements/${item.id}`
+    return Element('a', {
+      className: c.item,
+      href: to,
+      onClick: event => {
+        if (event.button !== 0 || event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) return
+        event.preventDefault()
+        services.navigate(to)
+      },
+    },
+    Element('span', { className: c.icon }, icon(item.icon)),
+    Element('span', { className: c.title }, item.title),
+    Element('span', { className: c.body }, item.text)).keyed(item.id)
+  }))
+}
