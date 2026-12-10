@@ -58,7 +58,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-if="widgetsShowing" :class="$style.widgetsDrawer">
 		<MkProgressiveBlur/>
 		<div :class="$style.widgetsDrawerBody">
-			<button class="_button" :class="$style.widgetsCloseButton" @click="widgetsShowing = false"><i class="ti ti-x"></i></button>
+			<button class="_button" :class="$style.widgetsCloseButton" :aria-label="i18n.ts.close" @click="widgetsShowing = false"><i class="ti ti-x"></i></button>
 			<XWidgets/>
 		</div>
 	</div>
