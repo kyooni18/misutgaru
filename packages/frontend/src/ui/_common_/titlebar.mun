@@ -1,0 +1,24 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Native Mün title bar: instance icon/name and a back button. The Vue host
+// passes instance metadata, i18n text and a goBack callback.
+
+import { Element } from '@mun-ui/core'
+import c from './titlebar.module.scss'
+
+export function titlebarView(inputs, services) {
+  return Element('div', { className: c.root },
+    Element('div', { className: c.title },
+      Element('img', { src: inputs.iconUrl, alt: '', className: c.instanceIcon }),
+      Element('span', { className: c.instanceTitle }, inputs.name)),
+    Element('div', { className: c.controls },
+      Element('span', { className: c.left },
+        inputs.canBack
+          ? Element('button', { className: `_button ${c.button}`, 'aria-label': inputs.text.goBack, onClick: () => services.goBack() },
+            Element('i', { className: 'ti ti-arrow-left' }))
+          : null),
+      Element('span', { className: c.right })))
+}
