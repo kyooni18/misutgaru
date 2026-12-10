@@ -50,7 +50,7 @@ export function postFormHeaderView(inputs, emit, services) {
       ref: services.slot('localOnly', t.disableFederation),
     }, icon(inputs.localOnly ? 'ti ti-rocket-off' : 'ti ti-rocket')),
     Element('button', { type: 'button', className: cls('_button', c.headerRightItem), 'aria-label': t.other, onClick: send('other'), ref: services.slot('other', t.other) }, icon('ti ti-dots')),
-    Element('button', { type: 'button', className: cls('_button', c.submit), disabled: !inputs.canPost, 'data-testid': 'post-form-submit', onClick: send('post'), ref: services.slot('submit', null, true) },
+    Element('button', { type: 'button', className: cls('_button', c.submit), disabled: !inputs.canPost, 'aria-label': inputs.submitText, 'aria-busy': inputs.posting ? 'true' : 'false', 'data-testid': 'post-form-submit', onClick: send('post'), ref: services.slot('submit', null, true) },
       Element('div', { className: c.submitInner }, submitLabel, Element('i', { className: inputs.submitIcon, style: { marginLeft: '6px' }, 'aria-hidden': 'true' }))),
   )
 
