@@ -9,23 +9,35 @@ SPDX-License-Identifier: AGPL-3.0-only
 	@dragover.stop="onDragover"
 	@drop.stop="onDrop"
 >
+	<label :for="textareaId" :class="$style.label" class="_acrylic">{{ i18n.ts._compose.chatMessage }}</label>
 	<textarea
+		:id="textareaId"
 		ref="textareaEl"
 		v-model="text"
 		:class="$style.textarea"
 		class="_acrylic"
 		:placeholder="i18n.ts.inputMessageHere"
 		:readonly="textareaReadOnly"
+		:aria-describedby="sendError != null ? errorId : undefined"
 		@keydown="onKeydown"
 		@paste="onPaste"
 	></textarea>
 	<footer :class="$style.footer">
-		<div v-if="file" :class="$style.file" @click="file = null">{{ file.name }}</div>
+		<div v-if="sendError != null" :id="errorId" :class="$style.error" role="alert">
+			<i class="ti ti-alert-triangle" aria-hidden="true"></i>
+			<span :class="$style.errorText">{{ i18n.ts._compose.notSent }}: {{ sendError }} {{ i18n.ts._compose.inputKept }}</span>
+			<button type="button" class="_textButton" :class="$style.errorRetry" :disabled="sending" @click="send">{{ i18n.ts.retry }}</button>
+		</div>
+		<div v-if="file" :class="$style.file">
+			<i class="ti ti-paperclip" aria-hidden="true"></i>
+			<span :class="$style.fileName">{{ file.name }}</span>
+			<button type="button" class="_button" :class="$style.fileRemove" :aria-label="i18n.tsx._compose.removeAttachment({ name: file.name })" :title="i18n.tsx._compose.removeAttachment({ name: file.name })" @click="removeFile"><i class="ti ti-x" aria-hidden="true"></i></button>
+		</div>
 		<div :class="$style.buttons">
-			<button class="_button" :class="$style.button" @click="chooseFile"><i class="ti ti-photo-plus"></i></button>
-			<button class="_button" :class="$style.button" @click="insertEmoji"><i class="ti ti-mood-happy"></i></button>
-			<button class="_button" :class="[$style.button, $style.send]" :disabled="!canSend || sending" :title="i18n.ts.send" @click="send">
-				<template v-if="!sending"><i class="ti ti-send"></i></template><template v-if="sending"><MkLoading :em="true"/></template>
+			<button type="button" class="_button" :class="$style.button" :aria-label="i18n.ts.attachFile" :title="i18n.ts.attachFile" @click="chooseFile"><i class="ti ti-photo-plus" aria-hidden="true"></i></button>
+			<button type="button" class="_button" :class="$style.button" :aria-label="i18n.ts.chooseEmoji" :title="i18n.ts.chooseEmoji" @click="insertEmoji"><i class="ti ti-mood-happy" aria-hidden="true"></i></button>
+			<button type="button" class="_button" :class="[$style.button, $style.send]" :disabled="!canSend || sending" :aria-label="i18n.ts.send" :aria-busy="sending" :title="i18n.ts.send" @click="send">
+				<template v-if="!sending"><i class="ti ti-send" aria-hidden="true"></i></template><template v-if="sending"><MkLoading :em="true"/></template>
 			</button>
 		</div>
 	</footer>
@@ -47,6 +59,7 @@ import { prefer } from '@/preferences.js';
 import { Autocomplete } from '@/utility/autocomplete.js';
 import { emojiPicker } from '@/utility/emoji-picker.js';
 import { checkDragDataType, getDragData } from '@/drag-and-drop.js';
+import { genId } from '@/utility/id.js';
 
 const props = defineProps<{
 	user?: Misskey.entities.UserDetailed | null;
@@ -59,6 +72,9 @@ const fileEl = shallowRef<HTMLInputElement>();
 const text = ref<string>('');
 const file = ref<Misskey.entities.DriveFile | null>(null);
 const sending = ref(false);
+const sendError = ref<string | null>(null);
+const textareaId = `chat-form-${genId()}`;
+const errorId = `${textareaId}-error`;
 const textareaReadOnly = ref(false);
 let autocompleteInstance: Autocomplete | null = null;
 
@@ -226,37 +242,46 @@ function onChangeFile() {
 	}
 }
 
+function removeFile() {
+	file.value = null;
+	textareaEl.value?.focus();
+}
+
+// A failed send keeps the text and file, says why next to the form, and
+// offers Retry in place; the next edit or successful send clears the notice.
 function send() {
-	if (!canSend.value) return;
+	if (!canSend.value || sending.value) return;
 
-	sending.value = true;
-
-	if (props.user) {
-		misskeyApi('chat/messages/create-to-user', {
+	const request = props.user
+		? misskeyApi('chat/messages/create-to-user', {
 			toUserId: props.user.id,
 			text: text.value ? text.value : undefined,
 			fileId: file.value ? file.value.id : undefined,
-		}).then(message => {
-			clear();
-		}).catch(err => {
-			console.error(err);
-		}).then(() => {
-			sending.value = false;
-		});
-	} else if (props.room) {
-		misskeyApi('chat/messages/create-to-room', {
-			toRoomId: props.room.id,
-			text: text.value ? text.value : undefined,
-			fileId: file.value ? file.value.id : undefined,
-		}).then(message => {
-			clear();
-		}).catch(err => {
-			console.error(err);
-		}).then(() => {
-			sending.value = false;
-		});
-	}
+		})
+		: props.room
+			? misskeyApi('chat/messages/create-to-room', {
+				toRoomId: props.room.id,
+				text: text.value ? text.value : undefined,
+				fileId: file.value ? file.value.id : undefined,
+			})
+			: null;
+	if (request == null) return;
+
+	sending.value = true;
+	request.then(() => {
+		sendError.value = null;
+		clear();
+	}).catch(err => {
+		console.error(err);
+		sendError.value = typeof err?.message === 'string' && err.message !== '' ? err.message : i18n.ts.somethingHappened;
+	}).then(() => {
+		sending.value = false;
+	});
 }
+
+watch(text, () => {
+	if (!sending.value) sendError.value = null;
+});
 
 function clear() {
 	text.value = '';
@@ -361,7 +386,7 @@ onBeforeUnmount(() => {
 	max-width: 100%;
 	min-height: 80px;
 	margin: 0;
-	padding: 16px 16px 0 16px;
+	padding: 6px 16px 0 16px;
 	resize: none;
 	font-size: 1em;
 	font-family: inherit;
@@ -380,9 +405,59 @@ onBeforeUnmount(() => {
 	background: var(--MI_THEME-panel);
 }
 
+.label {
+	display: block;
+	padding: 10px 16px 0 16px;
+	font-size: 0.8em;
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+}
+
+.error {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	padding: 8px 16px;
+	font-size: 0.9em;
+	color: var(--MI_THEME-error);
+	border-bottom: solid 1px var(--MI_THEME-divider);
+}
+
+.errorText {
+	flex: 1 1 12em;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.errorRetry {
+	min-height: 44px;
+	padding: 0 8px;
+	font-weight: bold;
+}
+
 .file {
-	padding: 8px;
-	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 0 0 16px;
+}
+
+.fileName {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fileRemove {
+	flex-shrink: 0;
+	width: 44px;
+	height: 44px;
+
+	&:hover {
+		color: var(--MI_THEME-error);
+	}
 }
 
 .buttons {

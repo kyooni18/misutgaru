@@ -5508,6 +5508,10 @@ export interface Locale extends ILocale {
      */
     "skip": string;
     /**
+     * メインコンテンツへ移動
+     */
+    "skipToMainContent": string;
+    /**
      * 復元
      */
     "restore": string;
@@ -13501,6 +13505,16 @@ export interface Locale extends ILocale {
          */
         "cancelSchedule": string;
     };
+    "_reading": {
+        /**
+         * ここより上は新着 {n}件
+         */
+        "tideLine": ParameterizedString<"n">;
+        /**
+         * 新しいノートが届いています
+         */
+        "newNotesWaiting": string;
+    };
     /**
      * 二次元コード
      */
@@ -13562,5 +13576,39 @@ export interface Locale extends ILocale {
          * MFM
          */
         "mfm": string;
+    };
+    "_compose": {
+        /**
+         * まだ保存されていません。Escキーで元に戻せます
+         */
+        "unsavedHint": string;
+        /**
+         * 書きかけの内容を復元しました
+         */
+        "draftRestored": string;
+        /**
+         * 下書きを消去
+         */
+        "clearDraft": string;
+        /**
+         * 送信できませんでした
+         */
+        "notSent": string;
+        /**
+         * 入力した内容はそのまま残っています
+         */
+        "inputKept": string;
+        /**
+         * メッセージ
+         */
+        "chatMessage": string;
+        /**
+         * 添付を外す: {name}
+         */
+        "removeAttachment": ParameterizedString<"name">;
+        /**
+         * ファイルを開く: {name}
+         */
+        "openFile": ParameterizedString<"name">;
     };
 }

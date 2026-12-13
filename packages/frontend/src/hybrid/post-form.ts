@@ -84,6 +84,8 @@ export interface PostFormUploaderItem {
 	readonly type: string;
 	readonly size: string;
 	readonly thumbnail: string | null;
+	/** Accessible name of the thumbnail button that opens the preview. */
+	readonly openLabel: string;
 	readonly isSensitive: boolean;
 	readonly preprocessing: boolean;
 	readonly uploading: boolean;
@@ -95,6 +97,8 @@ export interface PostFormUploaderItem {
 }
 
 export interface PostFormPollInputs {
+	/** Prefix for the choice field ids their visible labels point at. */
+	readonly idPrefix: string;
 	readonly choices: readonly string[];
 	readonly placeholders: readonly string[];
 	readonly multiple: boolean;
@@ -120,11 +124,17 @@ export interface PostFormInputs extends Record<string, unknown> {
 	}>;
 	readonly editor: Omit<PostFormEditorInputs, 'c' | 't'>;
 	readonly footer: Omit<PostFormFooterInputs, 'c'>;
-	readonly files: readonly Readonly<{ id: string; name: string; comment: string | null; thumbnailUrl: string | null; icon: string; isSensitive: boolean }>[];
+	readonly files: readonly Readonly<{ id: string; name: string; label: string; comment: string | null; thumbnailUrl: string | null; icon: string; isSensitive: boolean }>[];
 	readonly uploader: Readonly<{ tip: boolean; items: readonly PostFormUploaderItem[] }>;
 	readonly poll: PostFormPollInputs | null;
 	readonly preview: Readonly<{ user: Misskey.entities.User; text: string; cw: string | null; useCw: boolean; showContent: boolean; summary: string }> | null;
+	/** The ledger line: a failed send with its reason, or a restored draft. */
+	readonly ledger: PostFormLedger | null;
 }
+
+export type PostFormLedger =
+	| Readonly<{ kind: 'failed'; reason: string; busy: boolean }>
+	| Readonly<{ kind: 'restored' }>;
 
 export interface PostFormServices {
 	/** A stable ref callback per key: registers the element and attaches its tooltip/click animation. */

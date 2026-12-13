@@ -5,10 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div>
-	<div :class="$style.label" @click="focus"><slot name="label"></slot></div>
+	<div v-if="$slots.label" :id="labelId" :class="$style.label" @click="focus"><slot name="label"></slot></div>
 	<div
 		ref="container"
 		tabindex="0"
+		role="combobox"
+		aria-haspopup="listbox"
+		:aria-expanded="opening"
+		:aria-labelledby="$slots.label ? labelId : undefined"
+		:aria-describedby="$slots.caption ? captionId : undefined"
+		:aria-disabled="disabled || undefined"
 		:class="[$style.input, { [$style.inline]: inline, [$style.disabled]: disabled, [$style.focused]: focused || opening }]"
 		@focus="focused = true"
 		@blur="focused = false"
@@ -35,7 +41,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 		<div ref="suffixEl" :class="$style.suffix"><i class="ti ti-chevron-down" :class="[$style.chevron, { [$style.chevronOpening]: opening }]"></i></div>
 	</div>
-	<div :class="$style.caption"><slot name="caption"></slot></div>
+	<div v-if="$slots.caption" :id="captionId" :class="$style.caption"><slot name="caption"></slot></div>
 </div>
 </template>
 
@@ -72,6 +78,7 @@ export type GetMkSelectValueTypesFromDef<T extends MkSelectItem[]> = T[number] e
 import { onMounted, onUnmounted, nextTick, ref, watch, computed, toRefs, useTemplateRef } from 'vue';
 import type { MenuItem } from '@/types/menu.js';
 import * as os from '@/os.js';
+import { genId } from '@/utility/id.js';
 
 const props = defineProps<{
 	items: ITEMS;
@@ -96,6 +103,9 @@ const model = defineModel<ModelTChecked>({ required: true });
 const { autofocus } = toRefs(props);
 const focused = ref(false);
 const opening = ref(false);
+const selectId = `mk-select-${genId()}`;
+const labelId = `${selectId}-label`;
+const captionId = `${selectId}-caption`;
 const currentValueText = ref<string | null>(null);
 const inputEl = useTemplateRef('inputEl');
 const prefixEl = useTemplateRef('prefixEl');

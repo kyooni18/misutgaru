@@ -36,7 +36,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	})"
 	:duration="transitionDuration" appear @afterLeave="onClosed" @enter="emit('opening')" @afterEnter="onOpened"
 >
-	<div v-show="manualShowing != null ? manualShowing : showing" ref="modalRootEl" v-hotkey.global="keymap" :class="[$style.root, { [$style.drawer]: type === 'drawer', [$style.dialog]: type === 'dialog', [$style.popup]: type === 'popup', [$style.floating]: type === 'floating' }]" :style="{ zIndex, pointerEvents: (manualShowing != null ? manualShowing : showing) ? 'auto' : 'none', '--transformOrigin': transformOrigin }">
+	<div v-show="manualShowing != null ? manualShowing : showing" ref="modalRootEl" v-hotkey.global="keymap" :role="type === 'popup' || type === 'floating' ? undefined : 'dialog'" :aria-modal="type === 'popup' || type === 'floating' ? undefined : 'true'" :aria-labelledby="labelledby" :aria-describedby="describedby" :class="[$style.root, { [$style.drawer]: type === 'drawer', [$style.dialog]: type === 'dialog', [$style.popup]: type === 'popup', [$style.floating]: type === 'floating' }]" :style="{ zIndex, pointerEvents: (manualShowing != null ? manualShowing : showing) ? 'auto' : 'none', '--transformOrigin': transformOrigin }">
 		<MkProgressiveBlur v-if="useBackdropBlur" variant="viewport" :origin="backdropOrigin" :class="$style.backdropBlur" :style="{ zIndex }"/>
 		<MkProgressiveBlur v-if="type === 'floating' && prefer.s.useProgressiveBlurForModal && !nativeContentMotion" variant="viewport" :strength="0.35" :class="$style.backdropBlur" :style="{ zIndex }"/>
 		<div data-testid="bg" :data-test-is-transparent="isEnableBgTransparent" class="_modalBg" :class="[$style.bg, { [$style.bgTransparent]: isEnableBgTransparent, [$style.bgProgressive]: useBackdropBlur }]" :style="{ zIndex, '--backdropOrigin': backdropOrigin }" @click="onBgClick" @mousedown="onBgClick" @contextmenu.prevent.stop="() => {}"></div>
@@ -87,6 +87,9 @@ const props = withDefaults(defineProps<{
 	nativeContentMotion?: boolean;
 	hasInteractionWithOtherFocusTrappedEls?: boolean;
 	returnFocusTo?: HTMLElement | null;
+	/** Ids of the elements naming and describing a dialog or drawer. */
+	labelledby?: string;
+	describedby?: string;
 }>(), {
 	manualShowing: null,
 	anchorElement: null,
@@ -116,6 +119,11 @@ const maxHeight = ref<number>();
 const fixed = ref(false);
 const transformOrigin = ref('center');
 const showing = ref(true);
+// Without an anchor (os.confirm from a menu item, a keyboard shortcut) focus
+// returns to whatever held it when the modal opened, not to <body>.
+const opener = window.document.activeElement instanceof HTMLElement && window.document.activeElement !== window.document.body
+	? window.document.activeElement
+	: null;
 const modalRootEl = useTemplateRef('modalRootEl');
 const content = useTemplateRef('content');
 const zIndex = os.claimZIndex(props.zPriority);
@@ -402,7 +410,8 @@ onMounted(() => {
 			}
 		} else {
 			releaseFocusTrap?.();
-			focusParent(props.returnFocusTo ?? props.anchorElement, true, false);
+			const returnTo = props.returnFocusTo ?? props.anchorElement ?? (opener?.isConnected ? opener : null);
+			focusParent(returnTo, true, false);
 		}
 	}, { immediate: true });
 

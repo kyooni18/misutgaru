@@ -1117,6 +1117,7 @@ async function submitNote(ev?: PointerEvent) {
 
 	posting.value = true;
 	misskeyApi('notes/create', postData, token).then((res) => {
+		ledger.value = null;
 		if (props.freezeAfterPosted) {
 			posted.value = true;
 		} else {
@@ -1188,10 +1189,11 @@ async function submitNote(ev?: PointerEvent) {
 		});
 	}).catch(err => {
 		posting.value = false;
-		os.alert({
-			type: 'error',
-			text: err.message + '\n' + (err as any).id,
-		});
+		// Keep the note, say why next to it, and offer Retry in place instead
+		// of a modal alert that hides the text it is about.
+		const message = typeof err?.message === 'string' && err.message !== '' ? err.message : i18n.ts.somethingHappened;
+		const id = typeof (err as { id?: unknown } | null)?.id === 'string' ? ` (${(err as { id: string }).id})` : '';
+		ledger.value = { kind: 'failed', reason: message + id };
 	});
 }
 
@@ -1536,13 +1538,18 @@ watch(hashtagsInputEl, element => {
 	hashtagAutocomplete = element ? new Autocomplete(element, hashtags) : null;
 });
 
+// The restored-draft note has done its job once the person keeps writing.
+function dismissRestored() {
+	if (ledger.value?.kind === 'restored') ledger.value = null;
+}
+
 function onBodyEvent(name: string, payload: unknown) {
 	switch (name) {
 		case 'removeQuote': quoteId.value = null; renoteTargetNote.value = null; break;
 		case 'removeRecipient': removeVisibleUser(payload as string); break;
 		case 'addRecipient': addVisibleUser(); break;
-		case 'text': text.value = payload as string; break;
-		case 'cw': cw.value = payload as string; break;
+		case 'text': text.value = payload as string; dismissRestored(); break;
+		case 'cw': cw.value = payload as string; dismissRestored(); break;
 		case 'hashtags': hashtags.value = payload as string; break;
 		case 'keydown': onKeydown(payload as KeyboardEvent); break;
 		case 'keyup': onKeyup(payload as KeyboardEvent); break;
@@ -1687,7 +1694,12 @@ const islandStrings = Object.freeze({
 	tip: i18n.ts.tip, gotIt: i18n.ts.gotIt, uploaderTip: i18n.ts._postForm.uploaderTip, preprocessing: i18n.ts.preprocessing,
 	pollNoOnlyOneChoice: i18n.ts._poll.noOnlyOneChoice, pollNoMore: i18n.ts._poll.noMore, pollCanMultipleVote: i18n.ts._poll.canMultipleVote,
 	pollExpiration: i18n.ts._poll.expiration, pollDeadlineDate: i18n.ts._poll.deadlineDate, pollDeadlineTime: i18n.ts._poll.deadlineTime, pollDuration: i18n.ts._poll.duration,
+	notSent: i18n.ts._compose.notSent, inputKept: i18n.ts._compose.inputKept, retry: i18n.ts.retry,
+	draftRestored: i18n.ts._compose.draftRestored, clearDraft: i18n.ts._compose.clearDraft,
 });
+
+// The ledger line (see postFormLedgerView): a failed send or a restored draft.
+const ledger = ref<{ kind: 'failed'; reason: string } | { kind: 'restored' } | null>(null);
 
 const islandInputs = computed<PostFormInputs>(() => {
 	const previewUser = postAccount.value ?? $i;
@@ -1712,7 +1724,7 @@ const islandInputs = computed<PostFormInputs>(() => {
 		editor: editorInputs.value,
 		footer: footerInputs.value,
 		files: Object.freeze(files.value.map(file => Object.freeze({
-			id: file.id, name: file.name, comment: file.comment, thumbnailUrl: file.thumbnailUrl, icon: fileIcon(file.type), isSensitive: file.isSensitive,
+			id: file.id, name: file.name, label: i18n.tsx._compose.openFile({ name: file.name }), comment: file.comment, thumbnailUrl: file.thumbnailUrl, icon: fileIcon(file.type), isSensitive: file.isSensitive,
 		}))),
 		uploader: Object.freeze({
 			tip: !store.r.tips.value.postFormUploader,
@@ -1728,6 +1740,7 @@ const islandInputs = computed<PostFormInputs>(() => {
 						? `(${i18n.tsx._uploader.compressedToX({ x: bytes(item.compressedSize) })} = ${i18n.tsx._uploader.savedXPercent({ x: Math.round((1 - item.compressedSize / item.file.size) * 100) })})`
 						: bytes(item.file.size),
 					thumbnail: item.thumbnail,
+					openLabel: i18n.tsx._compose.openFile({ name }),
 					isSensitive: item.isSensitive ?? false,
 					preprocessing: item.preprocessing,
 					uploading: item.uploading,
@@ -1739,6 +1752,7 @@ const islandInputs = computed<PostFormInputs>(() => {
 			})),
 		}),
 		poll: currentPoll == null ? null : Object.freeze({
+			idPrefix: `${hashtagsListId}-poll`,
 			choices: Object.freeze([...currentPoll.choices]),
 			placeholders: Object.freeze(currentPoll.choices.map((_, i) => i18n.tsx._poll.choiceN({ n: i + 1 }))),
 			multiple: currentPoll.multiple,
@@ -1758,6 +1772,9 @@ const islandInputs = computed<PostFormInputs>(() => {
 			showContent: previewShowContent.value,
 			summary: cwSummary(text.value.trim(), files.value, currentPoll),
 		}) : null,
+		ledger: ledger.value == null ? null
+			: ledger.value.kind === 'failed' ? Object.freeze({ kind: 'failed' as const, reason: ledger.value.reason, busy: preparing.value || posting.value })
+			: Object.freeze({ kind: 'restored' as const }),
 	});
 });
 
@@ -1774,13 +1791,28 @@ function onIslandEvent(name: string, payload: unknown) {
 		case 'cancelSchedule': cancelSchedule(); return;
 		case 'addMissingMention': addMissingMention(); return;
 		case 'sortFiles': {
-			const { from, to } = payload as { from: string; to: string };
+			const { from, to, keyboard } = payload as { from: string; to: string; keyboard?: boolean };
 			const list = [...files.value];
 			const fromIndex = list.findIndex(f => f.id === from);
 			const toIndex = list.findIndex(f => f.id === to);
 			if (fromIndex === -1 || toIndex === -1) return;
 			list.splice(toIndex, 0, ...list.splice(fromIndex, 1));
 			files.value = list;
+			// Moving a keyed tile can drop focus; keep the keyboard user on it.
+			if (keyboard) {
+				void nextTick(() => {
+					const tile = window.document.querySelector<HTMLElement>(`[data-file-id="${CSS.escape(from)}"]`);
+					if (tile != null && window.document.activeElement !== tile) tile.focus();
+				});
+			}
+			return;
+		}
+		case 'retry': void post(payload as PointerEvent); return;
+		case 'clearDraft': {
+			clear();
+			deleteDraft();
+			ledger.value = null;
+			focus();
 			return;
 		}
 		case 'fileMenu': {
@@ -1900,6 +1932,10 @@ onMounted(() => {
 				quoteId.value = draft.data.quoteId;
 				reactionAcceptance.value = draft.data.reactionAcceptance;
 				scheduledAt.value = draft.data.scheduledAt ?? null;
+				// Closing never asks; reopening says the words were kept.
+				if (draft.data.text.trim() !== '' || files.value.length > 0 || poll.value != null || (draft.data.cw ?? '') !== '') {
+					ledger.value = { kind: 'restored' };
+				}
 			}
 		}
 
@@ -2102,7 +2138,7 @@ defineExpose({
 	}
 
 	&.danger {
-		color: #ff2a2a;
+		color: var(--MI_THEME-error);
 	}
 }
 
@@ -2218,11 +2254,72 @@ html[data-color-scheme=light] .preview {
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
 }
 
+.hashtagsOuter {
+	border-top: solid 0.5px var(--MI_THEME-divider);
+}
+
 .hashtags {
 	z-index: 1;
-	padding-top: 8px;
 	padding-bottom: 8px;
-	border-top: solid 0.5px var(--MI_THEME-divider);
+}
+
+// A print-form label: always visible above its field, never a placeholder.
+.fieldLabel {
+	display: block;
+	padding: 6px 24px 2px 24px;
+	font-size: 0.8em;
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	user-select: none;
+}
+
+// The ledger line: one quiet row above the toolbar, only when it has news.
+.ledger {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 8px;
+	margin: 8px 16px 0 16px;
+	padding: 0 0 0 12px;
+	font-size: 0.9em;
+	border-radius: 8px;
+	background: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+}
+
+.ledgerFailed {
+	color: var(--MI_THEME-error);
+	background: color(from var(--MI_THEME-error) srgb r g b / 0.08);
+}
+
+.ledgerIcon {
+	flex-shrink: 0;
+}
+
+.ledgerText {
+	flex: 1 1 12em;
+	min-width: 0;
+	padding: 8px 0;
+	overflow-wrap: anywhere;
+}
+
+.ledgerAction {
+	min-height: 44px;
+	padding: 0 12px;
+	font-weight: bold;
+	color: inherit;
+	border-radius: 8px;
+
+	&:hover {
+		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+	}
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+	}
+
+	&:disabled {
+		opacity: 0.5;
+	}
 }
 
 .textOuter {
@@ -2621,6 +2718,11 @@ html[data-color-scheme=light] .preview {
 	background-position: center;
 	background-repeat: no-repeat;
 	border-radius: 6px;
+
+	&:focus-visible {
+		outline: 2px solid var(--MI_THEME-accent);
+		outline-offset: 2px;
+	}
 }
 
 .uploaderBody {
@@ -2691,7 +2793,7 @@ html[data-color-scheme=light] .preview {
 .pollCaution {
 	margin: 0 0 8px 0;
 	font-size: 0.8em;
-	color: #f00;
+	color: var(--MI_THEME-error);
 
 	> i {
 		margin-right: 4px;
@@ -2705,6 +2807,8 @@ html[data-color-scheme=light] .preview {
 
 	> li {
 		display: flex;
+		align-items: center;
+		gap: 8px;
 		margin: 8px 0;
 
 		> input {
@@ -2712,10 +2816,19 @@ html[data-color-scheme=light] .preview {
 		}
 
 		> button {
-			width: 32px;
+			width: 44px;
+			min-height: 36px;
 			padding: 4px 0;
 		}
 	}
+}
+
+.pollChoiceLabel {
+	flex-shrink: 0;
+	min-width: 4.5em;
+	font-size: 0.8em;
+	white-space: nowrap;
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
 }
 
 .pollInput {

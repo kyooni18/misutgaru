@@ -14,6 +14,7 @@ import vue from '@vitejs/plugin-vue';
 import { munPlugin } from '@mun-ui/vite';
 import { chromium, webkit } from '@playwright/test';
 import { popupEntry, popupMocks } from './popup-fixture.mjs';
+import { formsMocks } from './forms-fixture.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
@@ -51,7 +52,10 @@ const editorEntry = `import {postFormEditor} from '/src/hybrid/post-form.ts'; im
 const base={c:{},t:{annotation:'CW',hashtags:'Tags',note:'Note',tooLong:'Too long'},cw:'',useCw:false,cwRemaining:null,cwOver:false,text:'',textRemaining:null,textOver:false,disabled:false,readOnly:false,placeholder:'',channelColor:null,withHashtags:false,hashtags:'',datalistId:'tags',recentHashtags:[]};
 const inputs=createSnapshotChannel(Object.freeze(base)); const events=[]; const elements={};
 window.editor={events,elements,set:patch=>inputs.publish(Object.freeze({...inputs.getSnapshot(),...patch}))};
-postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});`;
+postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});
+import {mount} from '@mun-ui/web'; import {postFormLedgerView} from '/src/components/MkPostForm.mun';
+const ledgerHost=document.createElement('div'); document.body.append(ledgerHost); let disposeLedger=()=>{}; window.ledgerEvents=[];
+window.showLedger=ledger=>{disposeLedger(); disposeLedger=mount(postFormLedgerView({c:{},t:{notSent:'Not sent',inputKept:'Your text is kept.',retry:'Retry',draftRestored:'Draft restored',clearDraft:'Clear draft'},ledger},name=>window.ledgerEvents.push(name)),ledgerHost)};`;
 function config() {
   return {
     root, configFile: false,
@@ -526,6 +530,90 @@ test('native post form editor keeps the caret and defers IME input like v-model'
     // Shell-driven values (a cleared draft) replace the field.
     await page.evaluate(() => window.editor.set({ text: '', textRemaining: null, textOver: false }));
     await page.waitForFunction(() => document.querySelector('textarea').value === '');
+
+    // CW and hashtags keep a visible label once text is typed (no placeholder-only names).
+    await page.evaluate(() => window.editor.set({ useCw: true, withHashtags: true }));
+    for (const label of ['CW', 'Tags']) {
+      const named = page.locator('label', { hasText: label });
+      assert.equal(await named.evaluate(el => document.getElementById(el.htmlFor)?.tagName), 'INPUT', `${label} label points at its field`);
+      assert.equal(await page.getByLabel(label, { exact: true }).getAttribute('placeholder'), null);
+    }
+
+    // A failed send says why and offers Retry in place; a restored draft offers Clear.
+    await page.evaluate(() => window.showLedger({ kind: 'failed', reason: 'Network down', busy: false }));
+    const ledger = page.getByTestId('post-form-ledger');
+    assert.equal(await ledger.getAttribute('role'), 'alert');
+    assert.match(await ledger.textContent(), /Not sent.*Network down.*Your text is kept\./);
+    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.evaluate(() => window.showLedger({ kind: 'restored' }));
+    assert.equal(await ledger.getAttribute('role'), 'status');
+    await page.getByRole('button', { name: 'Clear draft' }).click();
+    assert.deepEqual(await page.evaluate(() => window.ledgerEvents), ['retry', 'clearDraft']);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('form labels name their fields, unsaved values revert, and dialogs keep focus and typed text', { timeout: 60000 }, async () => {
+  const options = config();
+  options.plugins.unshift(formsMocks(root));
+  const server = await createServer(options);
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/forms`);
+    const name = page.getByRole('textbox', { name: 'Display name' });
+    await name.waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Bio' }).count(), 1, 'textarea is named by its label');
+    // Clicking the label text focuses the field natively; the caption describes it.
+    await page.locator('label', { hasText: 'Display name' }).click();
+    assert.equal(await name.evaluate(el => document.activeElement === el), true);
+    const description = () => name.evaluate(el => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map(id => document.getElementById(id)?.textContent?.trim()).join('|'));
+    assert.equal(await description(), 'Shown on your profile');
+    // An unsaved manual-save value says so, and Escape returns it to the saved value.
+    await name.fill('Bob');
+    await page.getByText('Not saved yet. Esc reverts.').waitFor();
+    assert.equal(await description(), 'Shown on your profile|Not saved yet. Esc reverts.');
+    await name.press('Escape');
+    assert.equal(await name.inputValue(), 'Alice');
+    assert.equal(await page.getByText('Not saved yet. Esc reverts.').count(), 0);
+    assert.equal(await page.evaluate(() => window.forms.name.value), 'Alice');
+
+    // A destructive confirm rests on Cancel, is a named dialog, and returns focus to its opener.
+    await page.locator('#opener').focus();
+    await page.keyboard.press('Enter');
+    // The modal root is a zero-height positioning layer, so wait for it in the tree, not for a box.
+    await page.getByRole('dialog', { name: 'Delete this?' }).waitFor({ state: 'attached' });
+    await page.waitForFunction(() => document.activeElement?.dataset.testid === 'modal-dialog-cancel');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.forms.results.length === 1);
+    assert.equal(await page.evaluate(() => window.forms.results[0].canceled), true, 'Enter on the resting focus cancels');
+    await page.waitForFunction(() => document.activeElement?.id === 'opener');
+    await page.waitForFunction(() => document.querySelector('[role=dialog]') == null);
+
+    // A backdrop click never throws away text typed into a dialog; Escape still cancels.
+    // (Opened from the keyboard: WebKit does not focus a mouse-clicked button, so there is no opener to return to.)
+    await page.locator('#asker').focus();
+    await page.keyboard.press('Enter');
+    const rename = page.getByRole('dialog', { name: 'Rename' });
+    await rename.waitFor({ state: 'attached' });
+    await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.closest('[role=dialog]'));
+    await page.keyboard.press('End');
+    await page.keyboard.type('er');
+    await page.mouse.click(4, 4);
+    await page.waitForTimeout(100);
+    assert.equal(await rename.count(), 1, 'edited input dialog survives a stray backdrop click');
+    assert.equal(await rename.getByRole('textbox').inputValue(), 'older');
+    assert.equal(await page.evaluate(() => window.forms.results.length), 1);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.forms.results.length === 2);
+    await page.waitForFunction(() => document.activeElement?.id === 'asker');
+    assert.deepEqual(errors, []);
   } finally {
     await browser.close();
     await server.close();
@@ -575,16 +663,25 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
       timeline.mount(host, {
         inputs: feed, signal: new AbortController().signal, emit: () => {},
         services: {
-          i18n: { ts: { newNote: 'New notes' } },
-          releaseQueue: () => feed.publish({ ...feed.getSnapshot(), queued: 0 }),
+          i18n: { ts: { newNote: 'New notes', newNotesWaiting: 'Notes are waiting', noMoreHistory: 'End of history' } },
+          // The host marks the previous top note when it releases the queue.
+          releaseQueue: () => feed.publish({ ...feed.getSnapshot(), queued: 0, ended: true,
+            rows: feed.getSnapshot().rows.map(row => ({ ...row, mark: { newer: 3, label: 'Above: 3 new' } })) }),
         },
       });
     });
     const release = page.getByRole('button', { name: /New notes.*4/ });
     await page.locator('article [data-pb-amount]').waitFor();
+    assert.equal(await page.getByRole('status').textContent(), 'Notes are waiting');
     await release.press('Enter');
     await release.waitFor({ state: 'detached' });
     await page.locator('article [data-pb-amount]').waitFor({ state: 'detached' });
+    // The tide line names the boundary; held-note status clears; the history end is stated.
+    await page.getByRole('separator', { name: 'Above: 3 new' }).waitFor();
+    assert.equal(await page.getByRole('status').textContent(), '');
+    await page.getByText('End of history').waitFor();
+    // React leads the action row.
+    assert.equal(await page.locator('[data-hovered] button').first().getAttribute('aria-label'), 'Like (1)');
     await page.getByRole('button', { name: 'Renote (5)' }).press('Enter');
     await page.getByRole('button', { name: 'Clip' }).press('Space');
     await page.getByRole('button', { name: 'Menu' }).tap();

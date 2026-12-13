@@ -115,9 +115,13 @@ struct PostEditor: View {
     let textId = input.datalistId + "-text"
     Group {
       Element("div", { className: c.cwOuter, style: { display: input.useCw ? "" : "none" } }) {
+        Element("label", { htmlFor: cwId + "-field", className: c.fieldLabel }) {
+          Text(t.annotation)
+        }
         Element("input", {
-          className: c.cw, value: input.cw, placeholder: t.annotation, disabled: input.disabled,
-          "aria-label": t.annotation, "aria-invalid": String(input.cwOver),
+          id: cwId + "-field",
+          className: c.cw, value: input.cw, disabled: input.disabled,
+          "aria-invalid": String(input.cwOver),
           "aria-describedby": input.cwRemaining == null ? undefined : cwId,
           onInput: commit("cw"), onKeydown: forward("keydown"), onKeyup: forward("keyup"), onCompositionend: composeEnd("cw"),
           ref: services.slot("cwInput", null),
@@ -139,13 +143,18 @@ struct PostEditor: View {
         })
         LimitHint(identifier: textId, remaining: input.textRemaining, over: input.textOver, message: t.tooLong)
       }
-      Element("input", {
-        className: c.hashtags, value: input.hashtags, placeholder: t.hashtags, list: input.datalistId,
-        "aria-label": t.hashtags, disabled: input.disabled,
-        style: { display: input.withHashtags ? "" : "none" },
-        onInput: commit("hashtags"), onCompositionend: composeEnd("hashtags"),
-        ref: services.slot("hashtagsInput", null),
-      })
+      Element("div", { className: c.hashtagsOuter, style: { display: input.withHashtags ? "" : "none" } }) {
+        Element("label", { htmlFor: input.datalistId + "-field", className: c.fieldLabel }) {
+          Text(t.hashtags)
+        }
+        Element("input", {
+          id: input.datalistId + "-field",
+          className: c.hashtags, value: input.hashtags, list: input.datalistId,
+          disabled: input.disabled,
+          onInput: commit("hashtags"), onCompositionend: composeEnd("hashtags"),
+          ref: services.slot("hashtagsInput", null),
+        })
+      }
       Element("datalist", { id: input.datalistId }) {
         ForEach(input.recentHashtags, { id: tag => tag }) { tag in
           Element("option", { value: tag })
@@ -246,12 +255,24 @@ export function postFormAttachesView(inputs, emit) {
     event.dataTransfer.dropEffect = 'move'
   }
   const menu = id => event => { event.preventDefault(); event.stopPropagation(); emit('fileMenu', { id, event }) }
+  // Alt+Left/Right moves a tile one place: the keyboard path for drag sorting.
+  const move = (index, event) => {
+    const neighbour = files[index + (event.key === 'ArrowLeft' ? -1 : 1)]
+    if (neighbour == null) return
+    event.preventDefault()
+    event.stopPropagation()
+    emit('sortFiles', { from: files[index].id, to: neighbour.id, keyboard: true })
+  }
   return Element('div', { className: c.attaches },
     Element('div', { className: c.attachFiles },
-      ...files.map(file => Element('div', {
+      ...files.map((file, index) => Element('div', {
         className: c.attachFile, role: 'button', tabIndex: 0, draggable: true, title: file.name,
+        'aria-label': file.label, 'aria-keyshortcuts': 'Alt+ArrowLeft Alt+ArrowRight', 'data-file-id': file.id,
         onClick: menu(file.id), onContextmenu: menu(file.id),
-        onKeydown: event => { if (event.key === 'Enter' || event.key === ' ') menu(file.id)(event) },
+        onKeydown: event => {
+          if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) move(index, event)
+          else if (event.key === 'Enter' || event.key === ' ') menu(file.id)(event)
+        },
         onDragstart: event => { event.dataTransfer?.setData(FILE_DRAG, file.id); event.stopPropagation() },
         onDragover: allowDrop, onDragenter: allowDrop, onDrop: onDrop(file.id),
       },
@@ -282,7 +303,7 @@ export function postFormUploaderView(inputs, emit) {
         Element('div', { className: c.uploaderItemInner },
           Element('div', { className: c.uploaderItemAction },
             Element('button', { type: 'button', className: cls('_button', c.uploaderMenuButton), 'aria-label': t.other, onClick: event => emit('uploaderMenu', { id: item.id, event }) }, icon('ti ti-dots'))),
-          Element('div', { className: c.uploaderThumbnail, style: { backgroundImage: item.thumbnail ? `url(${item.thumbnail})` : 'none' }, onClick: () => emit('uploaderThumbnail', item.id) }),
+          Element('button', { type: 'button', className: cls('_button', c.uploaderThumbnail), style: { backgroundImage: item.thumbnail ? `url(${item.thumbnail})` : 'none' }, 'aria-label': item.openLabel, title: item.openLabel, onClick: () => emit('uploaderThumbnail', item.id) }),
           Element('div', { className: c.uploaderBody },
             Element('div', { className: c.uploaderName },
               item.isSensitive ? Element('i', { className: 'ti ti-eye-exclamation', style: { color: 'var(--MI_THEME-warn)', marginRight: '0.5em' }, 'aria-hidden': 'true' }) : null,
@@ -310,9 +331,10 @@ export function postFormPollView(inputs, emit) {
   return Element('div', { className: c.poll },
     poll.choices.length < 2 ? Element('p', { className: c.pollCaution }, icon('ti ti-alert-triangle'), t.pollNoOnlyOneChoice) : null,
     Element('ul', { className: c.pollChoices },
-      ...poll.choices.map((choice, i) => Element('li', null,
-        Element('input', { className: c.pollInput, value: choice, placeholder: poll.placeholders[i], onInput: event => { if (!event.isComposing) patch('choice', { i, value: event.currentTarget.value }) }, onCompositionend: event => patch('choice', { i, value: event.currentTarget.value }) }),
-        Element('button', { type: 'button', className: '_button', 'aria-label': t.remove, onClick: () => patch('remove', i) }, icon('ti ti-x'))).keyed(i))),
+      ...poll.choices.map((choice, i) => Element('li', { className: c.pollChoice },
+        Element('label', { htmlFor: `${poll.idPrefix}-${i}`, className: c.pollChoiceLabel }, poll.placeholders[i]),
+        Element('input', { id: `${poll.idPrefix}-${i}`, className: c.pollInput, value: choice, onInput: event => { if (!event.isComposing) patch('choice', { i, value: event.currentTarget.value }) }, onCompositionend: event => patch('choice', { i, value: event.currentTarget.value }) }),
+        Element('button', { type: 'button', className: '_button', 'aria-label': `${t.remove}: ${poll.placeholders[i]}`, onClick: () => patch('remove', i) }, icon('ti ti-x'))).keyed(i))),
     Element('button', { type: 'button', className: cls('_button', c.pollAdd), disabled: poll.choices.length >= 10, onClick: () => patch('add', null) },
       poll.choices.length < 10 ? t.add : t.pollNoMore),
     Element('label', { className: c.pollSwitch },
@@ -345,6 +367,25 @@ export function postFormPreviewView(inputs, emit, services) {
       preview.useCw && !preview.showContent ? null : Element('div', null, mfm(preview.text))))
 }
 
+// The ledger line: where the writing is when that is not obvious. A failed
+// send keeps the note and offers Retry next to the reason; a restored draft
+// says so once and offers Clear. Nothing renders while there is nothing to say.
+export function postFormLedgerView(inputs, emit) {
+  const { c, t, ledger } = inputs
+  if (ledger == null) return null
+  if (ledger.kind === 'failed') {
+    return Element('div', { className: cls(c.ledger, c.ledgerFailed), role: 'alert', 'data-testid': 'post-form-ledger' },
+      icon('ti ti-alert-triangle ' + c.ledgerIcon),
+      Element('span', { className: c.ledgerText },
+        Element('b', null, t.notSent), ledger.reason ? `: ${ledger.reason}` : '', ' ', t.inputKept),
+      Element('button', { type: 'button', className: cls('_button', c.ledgerAction), 'data-testid': 'post-form-retry', disabled: ledger.busy, onClick: event => emit('retry', event) }, t.retry))
+  }
+  return Element('div', { className: c.ledger, role: 'status', 'data-testid': 'post-form-ledger' },
+    icon('ti ti-history ' + c.ledgerIcon),
+    Element('span', { className: c.ledgerText }, t.draftRestored),
+    Element('button', { type: 'button', className: cls('_button', c.ledgerAction), onClick: () => emit('clearDraft') }, t.clearDraft))
+}
+
 // The whole post form as one island: the shell keeps state, drafts, drag and
 // drop of new files, and every handler.
 export function postFormView(inputs, emit, services) {
@@ -359,6 +400,7 @@ export function postFormView(inputs, emit, services) {
     postFormUploaderView(inputs, emit),
     postFormPollView(inputs, emit),
     postFormPreviewView(inputs, emit, services),
+    postFormLedgerView(inputs, emit),
     Element('div', { className: c.footer, ref: services.slot('footer', null) }, ...postFormFooterView({ ...inputs.footer, c }, emit, services)).keyed('footer'),
   ]
 }
