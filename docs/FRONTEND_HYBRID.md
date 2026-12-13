@@ -10,8 +10,7 @@ A conversion puts the view in a `.mun` file with a sibling `.module.scss`, the
 island glue in `src/hybrid/<name>.ts` (`defineMunIsland` plus an HMR
 `replaceRender`), a declaration in `src/types/mun.d.ts`, and leaves the `.vue`
 file as a thin host passing frozen inputs and services to `<MunIsland>`. Shell
-chrome converted so far: sidebar head, blurs, bottom sheet and empty notification
-slot, `ThemePreviewing`, `announcements`, `stream-indicator`, `ReloadSuggestion`,
+chrome converted so far: universal sidebar, activity preview control, edge blurs and phone dock, `ThemePreviewing`, `announcements`, `stream-indicator`, `ReloadSuggestion`,
 `titlebar`, `mobile-post-button` and `PreferenceRestore`; components converted: `MkRemoteCaution`, `MkUserOnlineIndicator`, `MkGoogle`, `MkCodeInline`, `MkDivider`, `MkPolkadots`, `MkPositionSelector` and `MkFeaturedPhotos`. Hosts that still wrap
 Vue components (the notification card, statusbars, widget panels) wait until those
 components are converted.
@@ -141,7 +140,8 @@ and navigation ownership; islands should not install competing global handlers.
   races the island render. Autocomplete and autofocus attach when the fields
   arrive.
 - The page header now composes native controls and tabs in a single Mün graph.
-  The sidebar still owns its content in Vue and mounts a native blur. Its old
+  The universal sidebar uses `sidebar.mun` for account, destinations, pinned
+  shortcuts and compose. The deck uses a separate Vue navbar. Its old
   `navbar.mun` adapter remains inactive.
 - Loading, empty and error states import the native feedback definition eagerly
   so the Retry control works when a later chunk request fails. Other islands
@@ -211,6 +211,15 @@ Mün composes the title, avatar, status, mobile navigation, actions and tabs.
 `FloatingBar` view applies a directional ProgressiveBlur across each sticky
 edge. The tint uses the page header theme and becomes solid when blur is
 disabled or unavailable. Preserve the shell's sticky height measurements.
+
+On the timeline, FeedBar displays the current source, a separate source strip,
+and an expandable filter group. The timeline host owns saved filter values.
+The floating phone dock owns section switching when tabs are at the top.
+The universal shell places the activity panel beside the feed when space
+permits. The preview reads one notification with markAsRead disabled.
+The panel hosts existing Vue notification and widget components alongside
+native controls. Shared SCSS mixins in `_control-depth.scss` light raised
+and recessed controls from the same direction.
 
 The shared tooltip implementation exposes `attachTooltip` to both Vue
 directives and native refs. Browser tests cover action updates, disposal,
