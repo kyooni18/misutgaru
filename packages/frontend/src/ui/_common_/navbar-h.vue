@@ -110,7 +110,7 @@ onMounted(() => {
 
 	position: sticky;
 	top: 0;
-	z-index: 1000;
+	z-index: var(--MI-layer-sticky, 1000);
 	width: 100%;
 	height: var(--height);
 	contain: strict;

@@ -132,6 +132,10 @@ import MunIsland from '@/components/MunIsland.vue';
 const loadSidebarBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
 const drawerBlurInputs = Object.freeze({ kind: 'backdrop' as const });
 import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
+import { installLayerTokens } from '@/ui/_common_/layers.js';
+
+// Every host (universal, deck, zen, visitor, minimum) mounts this component once.
+installLayerTokens();
 
 const XStreamIndicator = defineAsyncComponent(() => import('./stream-indicator.vue'));
 const XActivity = defineAsyncComponent(() => import('./activity.vue'));
@@ -293,14 +297,14 @@ if ($i) {
 }
 
 .menuDrawerBg {
-	z-index: 1001;
+	z-index: var(--MI-layer-drawer, 1001);
 }
 
 .menuDrawer {
 	position: fixed;
 	top: 0;
 	left: 0;
-	z-index: 1001;
+	z-index: var(--MI-layer-drawer, 1001);
 	height: 100dvh;
 	box-sizing: border-box;
 	// The drawer is acrylic: the sidebar inside it is transparent.
@@ -311,14 +315,14 @@ if ($i) {
 }
 
 .widgetsDrawerBg {
-	z-index: 1001;
+	z-index: var(--MI-layer-drawer, 1001);
 }
 
 .widgetsDrawer {
 	position: fixed;
 	top: 0;
 	left: 0;
-	z-index: 1001;
+	z-index: var(--MI-layer-drawer, 1001);
 	width: min(100vw, 340px);
 	height: 100dvh;
 	// Edge ProgressiveBlur lives outside the scroller so it is not clipped.
@@ -348,7 +352,7 @@ if ($i) {
 
 .notifications {
 	position: fixed;
-	z-index: 3900000;
+	z-index: var(--MI-layer-toast, 3900000);
 	padding: 0 var(--MI-margin);
 	pointer-events: none;
 	display: flex;
@@ -465,7 +469,7 @@ if ($i) {
 #wait {
 	display: block;
 	position: fixed;
-	z-index: 4000000;
+	z-index: var(--MI-layer-wait, 4000000);
 	top: 15px;
 	right: 15px;
 	pointer-events: none;
@@ -494,7 +498,7 @@ if ($i) {
 	width: 100%;
 	height: max-content;
 	text-align: center;
-	z-index: 2147483646;
+	z-index: var(--MI-layer-systemNotice, 2147483646);
 	color: #ff0;
 	background: rgba(0, 0, 0, 0.5);
 	padding: 4px 7px;
@@ -505,14 +509,14 @@ if ($i) {
 
 #safemodeWarn {
 	@extend #botWarn;
-	z-index: 2147483647;
+	z-index: var(--MI-layer-systemWarning, 2147483647);
 }
 
 #devTicker {
 	position: fixed;
 	bottom: 0;
 	left: 0;
-	z-index: 2147483647;
+	z-index: var(--MI-layer-systemWarning, 2147483647);
 	color: #ff0;
 	background: rgba(0, 0, 0, 0.5);
 	padding: 4px 5px;
