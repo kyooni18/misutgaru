@@ -51,22 +51,7 @@
 		font-weight: 650;
 		background-color: var(--MI_THEME-panel);
 		@include depth.raised;
-
-		&::after {
-			content: "";
-			position: absolute;
-			inset-inline: calc(50% - 4px);
-			inset-block-end: 3px;
-			height: 3px;
-			border-radius: 3px;
-			background: currentColor;
-			background: color-mix(in srgb, currentColor 38%, var(--MI_THEME-accent));
-		}
 	}
-}
-
-.upper .choice[aria-pressed="true"]::after {
-	inset-block: 3px auto;
 }
 
 .segmented .row {
