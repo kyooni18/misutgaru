@@ -2,150 +2,129 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../../control-depth' as depth;
 .root {
 	--gutter: 10px;
-	--dock: calc(178px + env(safe-area-inset-bottom, 0px));
-	position: relative;
 	display: grid;
-	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	position: relative;
 	height: 100%;
-	color: var(--MI_THEME-fg);
-	overflow: hidden;
+	color: var(--ink);
+	background: var(--paper);
 }
-.drawer {
-	background: transparent;
-	border-radius: 0;
-}
-.identity {
+.rail { --gutter: 4px; }
+.drawer { border-inline-end: 1px solid var(--rule-strong); }
+.identity, .identity .account, .links .destination, .dock .compose, .groupTitle {
 	display: flex;
 	align-items: center;
-	padding: 12px var(--gutter) 0;
-}
-.identity .account, .links .destination, .dock .compose {
-	display: flex;
-	align-items: center;
-	gap: 12px;
+	gap: 10px;
 	min-width: 0;
-	width: 100%;
 	box-sizing: border-box;
-	min-height: 46px;
-	border-radius: 0;
-	padding: 8px 14px;
 	text-align: start;
-	font-weight: 400;
 }
-.identity .account { padding: 8px; gap: 9px; }
-.avatar {
-	width: 38px;
-	height: 38px;
-	border-radius: 50%;
-	object-fit: cover;
-	flex: none;
+.identity { padding: 8px var(--gutter); }
+.identity .account {
+	flex: 1;
+	min-height: 44px;
+	padding-inline: 6px;
 }
+.avatar { object-fit: cover; flex: none; }
 .name {
 	display: grid;
 	min-width: 0;
 	flex: 1;
-	gap: 3px;
-	span { font-size: var(--meta); }
 	> * { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 }
-.viewport { position: relative; min-height: 0; }
+.viewport {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr);
+	min-height: 0;
+	overflow: hidden;
+}
 .links {
-	height: 100%;
+	min-height: 0;
 	box-sizing: border-box;
 	overflow: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: thin;
-	scroll-padding-block: 20px var(--dock);
-	padding: 18px var(--gutter) var(--dock);
+	scroll-padding-block: 8px;
+	padding: 4px var(--gutter);
 }
 .links .destination {
 	position: relative;
-	margin-bottom: 2px;
-	// Places are links; keep them looking like the rest of the list.
+	width: 100%;
 	color: inherit;
 	text-decoration: none;
-	// Reserves the edge that marks the current place, so marking it moves nothing.
-	border: 1px solid transparent;
-
-	&[aria-pressed=true] { background: var(--MI-hairline); }
-	// "You are here" by shape as well as tint: a recessed well with a drawn edge
-	// and a heavier label, so it still differs from hover in greyscale and
-	// forced colours.
-	&[aria-current] {
-		background: var(--paper-2);
-		border-color: var(--rule-strong);
-		font-weight: 700;
-		@include depth.recessed;
-		@media (forced-colors: active) { border-color: Highlight; }
+	&[aria-current], &[aria-pressed=true] { background: var(--paper-2); }
+	@media (forced-colors: active) {
+		&[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 	}
 }
 .label { overflow-wrap: anywhere; }
-.group {
-	border-block: 1px solid var(--MI-hairline);
-	margin-block: 12px;
-	padding-bottom: 10px;
-}
+.group { border-block: 1px solid var(--rule); margin-block: 8px; padding-bottom: 8px; }
 .groupTitle {
-	display: flex;
-	align-items: center;
 	justify-content: space-between;
-	padding-inline-start: 14px;
+	padding-inline-start: 10px;
 	font-size: var(--meta);
 	font-weight: 700;
+	color: var(--ink-2);
 }
 .root .edit {
 	display: grid;
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	border-radius: 50%;
 	flex: none;
+}
+.pins {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+}
+.root:not(.rail) .pins .destination {
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	text-align: center;
+	.label { font-size: var(--meta); }
 }
 .badge {
 	margin-inline-start: auto;
 	min-width: 8px;
 	min-height: 8px;
-	border-radius: 0;
-	background: var(--MI_THEME-fg);
-	color: var(--MI_THEME-panel);
-	font-size: var(--meta);
-	font-weight: 700;
-	&:not(:empty) { padding: 2px 6px; }
+	outline: 1px solid var(--ink);
+	&:not(:empty) { padding-inline: 6px; }
 }
-.top, .bottom {
-	position: absolute;
-	inset-inline: 0;
-	pointer-events: none;
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
+.pins .badge, .rail .badge { position: absolute; top: 6px; inset-inline-end: 6px; }
+.rail {
+	.account, .destination, .groupTitle { justify-content: center; padding-inline: 0; }
+	.links { scrollbar-width: none; }
 }
-.top { top: 0; height: 18px; }
-.bottom { inset-block: -12px 0; }
 .dock {
-	position: absolute;
-	inset: auto 0 0;
-	padding: 12px calc(var(--gutter) + 4px) calc(14px + env(safe-area-inset-bottom, 0px));
-	background: var(--paper);
-	pointer-events: none;
+	padding: 8px var(--gutter) env(safe-area-inset-bottom, 0px);
+	border-top: 1px solid var(--rule);
 }
 .dock .compose {
-	pointer-events: auto;
-	position: relative;
 	justify-content: center;
-	border-radius: 0;
-	background: var(--sun);
-	color: var(--MI_THEME-fgOnAccent);
-	font-weight: 700;
-	@include depth.raised;
-	&:active { @include depth.recessed; }
+	width: 100%;
+	padding: 6px;
+	overflow-wrap: anywhere;
 }
-.root button, .root a, .preview {
-	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
-	&:active { opacity: .78; }
+.landscape {
+	height: clamp(56px, 10vh, 104px);
+	margin-top: 12px;
+	border-top: 1px solid var(--rule);
+	background: url('./barley.svg') center bottom / cover no-repeat;
 }
-.preview { width: 100%; height: 100%; border-radius: 0; }
+.rail .landscape { background-position: right bottom; height: 48px; }
+@media (max-height: 620px) {
+	.landscape { display: none; }
+}
+.root :is(button, a):focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+@media (hover: hover) {
+	.root :is(button, a):hover:not(.compose) { background: var(--paper-2); }
+	.compose:hover { text-decoration: underline; }
+}
+.preview { width: 100%; height: 100%; }
 // Skip link: out of the grid and out of sight until it has keyboard focus.
 .skip {
 	position: absolute;
@@ -167,79 +146,4 @@
 		overflow: hidden;
 	}
 	&:focus-visible { outline: 2px solid var(--MI_THEME-fg); outline-offset: 2px; }
-}
-@media (hover: hover) {
-	.root button:hover:not(.compose), .root a:hover, .preview:hover { background: var(--paper-2); }
-	.compose:hover { filter: brightness(1.15); }
-}
-.rail {
-	--gutter: 5px;
-	.links { scrollbar-width: none; }
-	.account, .groupTitle { justify-content: center; padding-inline: 0; }
-	.destination {
-		flex-direction: column;
-		justify-content: center;
-		gap: 4px;
-		padding: 9px 2px;
-		// 11px at the default 14px root, and it follows the text-size setting.
-		font-size: max(11px, .7857rem);
-		text-align: center;
-		i { font-size: var(--body); }
-	}
-	.label {
-		max-width: 100%;
-		text-overflow: ellipsis;
-		overflow: hidden;
-		white-space: nowrap;
-	}
-	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
-	.compose { width: 48px; height: 48px; margin-inline: auto; }
-}
-
-.landscape {
-	height: 92px;
-	margin-top: 8px;
-	border-top: 1px solid var(--rule);
-	box-sizing: border-box;
-	background: url('./barley.svg') center bottom / 100% 90px no-repeat;
-
-}
-.masthead .identity { padding-top: 0; }
-.rail .landscape {
-	height: 66px;
-	background-position: right bottom;
-	background-size: 164px auto;
-}
-.root:not(.rail) .pins {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 4px;
-	.destination {
-		flex-direction: column;
-		justify-content: center;
-		gap: 4px;
-		padding: 5px 2px;
-		text-align: center;
-		font-size: var(--meta);
-		i {
-			display: grid;
-			place-items: center;
-			width: 36px;
-			height: 36px;
-			border-radius: 50%;
-			font-size: var(--body);
-			@include depth.raised;
-		}
-		&:active i { @include depth.recessed; }
-	}
-	.badge { position: absolute; top: 0; inset-inline-end: 10%; }
-}
-@media (max-height: 620px) {
-	.landscape { display: none; }
-}
-
-.top, .bottom { display: none; }
-@media (max-height: 520px) {
-	.root { --dock: calc(78px + env(safe-area-inset-bottom, 0px)); }
-	.root .landscape { display: none; }
 }

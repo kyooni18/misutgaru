@@ -4,6 +4,7 @@
  */
 import { floatingBarView } from "./global/MkPageHeader.actions.mun"
 import bar from "./global/MkPageHeader.actions.module.scss"
+import { destination } from "./MkMaterial.mun"
 import c from "./MkTabs.module.scss"
 import { motion } from "../hybrid/motion.js"
 
@@ -47,11 +48,7 @@ struct TabStrip: View {
   }
 }
 
-/**
- * One destination. Its selected pill and hover wash are their own layers, so
- * the Mün engine moves fill, gradient and raised shadow together instead of
- * the shadow snapping while a CSS background transition runs.
- */
+// The selected edge stays visible independently of the moving fill.
 struct TabChoice: View {
   let item
   let animation: Bool
@@ -69,6 +66,7 @@ struct TabChoice: View {
         .opacity(hovering && !item.selected ? 1 : 0)
         .animation(motion(animation, "feedback"), value: hovering)
       Element("span", { className: c.lamp, "aria-hidden": "true" })
+        .background("var(--paper-2)")
         .opacity(item.selected ? 1 : 0)
         .scaleEffect(item.selected ? 1 : 0.92)
         .animation(motion(animation, "move"), value: item.selected)
@@ -81,6 +79,9 @@ struct TabChoice: View {
         }
       }
     }
+      .modifier(destination(item.selected))
+      .fontSize("var(--meta)")
+      .padding({ leading: 10, trailing: 10 })
       .onHover { h in hovering = h }
   }
 }

@@ -7,7 +7,6 @@
 	overflow-x: auto;
 	overscroll-behavior-inline: contain;
 	scrollbar-width: none;
-	font-size: var(--meta);
 }
 
 .strip .row {
@@ -28,12 +27,7 @@
 	box-sizing: border-box;
 	flex: none;
 	max-width: none;
-	min-inline-size: 44px;
-	min-block-size: max(44px, calc(var(--height, 48px) - 8px));
-	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: 0;
-	font-weight: 400;
 	isolation: isolate;
 
 	&:focus-visible {
@@ -44,28 +38,22 @@
 	&:active { background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
-		font-weight: 700;
-		border-block-end: 2px solid var(--ink);
+		@media (forced-colors: active) { outline: 2px solid Highlight; outline-offset: -2px; }
 	}
 
 	> i, > .label { position: relative; }
+	> i { width: auto !important; flex: none; }
 }
 
 // Motion layers driven by Mün (MkTabs.mun); they never take pointer input.
 .wash, .lamp {
 	position: absolute;
 	inset: 0;
-	border-radius: inherit;
 	pointer-events: none;
 	z-index: -1;
 }
 
 .wash { background: var(--MI-hairline); }
-
-.lamp {
-	background-color: var(--MI_THEME-panel);
-	@include depth.raised;
-}
 
 .segmented .row {
 	min-width: 100%;
@@ -83,8 +71,7 @@
 
 @container timeline (max-width: 200px) {
 	.row .compact {
-		padding-inline: 0;
-		min-inline-size: 44px;
+		padding-inline: 0 !important;
 
 		.label { display: none; }
 	}

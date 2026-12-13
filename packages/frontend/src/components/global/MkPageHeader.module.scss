@@ -2,7 +2,6 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../../control-depth' as depth;
 .header {
 	container-type: inline-size;
 }
@@ -16,7 +15,7 @@
 }
 
 .thin {
-	--height: 42px;
+	--height: 44px;
 }
 
 .compact {
@@ -50,7 +49,7 @@
 	flex: none;
 	width: min(var(--height), 44px);
 	height: min(var(--height), 44px);
-	border-radius: 50%;
+	border-radius: 0;
 
 	&[aria-pressed="true"] {
 		background: var(--MI_THEME-accentedBg);
@@ -60,7 +59,7 @@
 		&:hover { background: var(--MI-hairline); }
 	}
 
-	&:active { background: var(--MI-hairlineStrong); }
+	&:active { background: var(--paper-2); }
 }
 
 .header button:focus-visible {
@@ -115,11 +114,6 @@
 	min-width: 0;
 }
 
-.subtitle {
-	font-size: var(--meta);
-	font-weight: 400;
-}
-
 .avatar {
 	position: relative;
 	flex: none;
@@ -138,21 +132,6 @@
 	.row .account { display: none; }
 }
 
-// Keep four timeline destinations visible alongside the four shell controls.
-@container (max-width: 359px) {
-	.compact .control {
-		width: clamp(36px, calc((100cqi - 6px) / 8), 44px);
-	}
-}
-
-// The backdrop spans the header. The title, tools and source strip float independently.
-.header.layered {
-	&::before {
-		inset: 0;
-		border-radius: 0;
-		background: var(--paper);
-	}
-}
 .feedBody {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -181,28 +160,13 @@
 	--height: 48px;
 	gap: 6px;
 }
-.tools, .sources, .filters, .layered .actions, .layered .tabs, .layered .sections {
-	border-radius: 0;
-	background: var(--bar-fill);
-	@include depth.recessed;
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-		background: var(--MI_THEME-panel);
-		border: 1px solid currentColor;
-	}
-}
 .tools {
 	display: flex;
 	align-items: center;
-	padding: 2px;
-	gap: 2px;
-	.control {
-		background-color: var(--MI_THEME-panel);
-		@include depth.raised;
-	}
 	.control:active, .control[aria-expanded=true] {
-		background: var(--MI_THEME-fg);
-		color: var(--MI_THEME-panel);
-		@include depth.recessed;
+		background: var(--paper-2);
+		outline: 1px solid var(--rule-strong);
+		outline-offset: -1px;
 	}
 }
 .sources {
@@ -225,22 +189,9 @@
 	align-items: center;
 	text-align: start;
 	gap: 10px;
-	min-height: 44px;
-	padding: 8px 12px;
-	overflow-wrap: anywhere;
-	border-radius: 0;
-	background-color: var(--MI_THEME-panel);
-	@include depth.raised;
-	&[aria-pressed=true] {
-		font-weight: 700;
-		@include depth.recessed;
-		background: var(--paper-2);
-	}
-
-	&:disabled { opacity: .52; }
-	@media (hover: hover) {
-		&:enabled:hover { outline: 1px solid currentColor; }
-	}
+	&[aria-pressed=true], &:enabled:hover { background: var(--paper-2); }
+	&:disabled { border-style: dashed !important; border-color: var(--rule) !important; }
+	> i { flex: none; width: auto !important; }
 }
 .layered {
 	.heading {
@@ -286,50 +237,18 @@
 	}
 }
 
-// A recessed indicator lens gives each filter a stable on/off position.
-.lamp {
-	display: grid;
-	place-items: center;
-	flex: none;
-	margin-inline-start: auto;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	font-size: var(--meta);
-	background-color: var(--MI-hairline);
-	@include depth.recessed;
-}
-.filter[aria-pressed=true] .lamp {
-	color: var(--MI_THEME-panel);
-	background-color: var(--MI_THEME-fg);
-	background-image: none;
-}
-
-
-@container (max-width: 499px) {
-	.layered .titled:has(.tabs) {
-		.heading { font-size: var(--body); }
-		.title > i { display: none; }
-		.actions { max-width: 30%; }
-		.tabs { min-width: 76px; }
-	}
-}
-
-.layered .heading .title {
-	font-size: var(--title);
-	font-weight: 700;
-}
-.subtitle { color: var(--ink-2); opacity: 1; }
+.lamp { flex: none; margin-inline-start: auto; }
 .dot { outline: 1px solid var(--ink); }
-.row .control[aria-pressed=true], .filters .filter[aria-pressed=true] {
+.row .control[aria-pressed=true] {
 	outline: 1px solid var(--rule-strong);
 	outline-offset: -1px;
-	font-weight: 700;
 }
-
 @container (max-width: 499px) {
-	.layered .titled:has(.tabs) {
+	.layered .titled {
 		flex-wrap: wrap;
+		.title > i { display: none; }
+		.title .lines > span { white-space: normal; overflow-wrap: anywhere; }
+		.actions { max-width: 30%; }
 		.tabs { flex-basis: 100%; order: 1; }
 	}
 }

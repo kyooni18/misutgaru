@@ -5,50 +5,8 @@
 button.control {
 	display: grid;
 	place-items: center;
-	width: 44px;
-	height: 44px;
-	border-radius: 0;
-	color: var(--MI_THEME-fg);
-
-	@media (any-pointer: coarse) {
-		height: 44px;
-	}
-
-	&:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: 1px;
-	}
-
-	&:not(:disabled):hover { background: var(--MI-hairline); }
-
-	&[aria-checked="true"] .track {
-		background: var(--MI_THEME-switchOnBg);
-		border-color: currentColor;
-		justify-content: flex-end;
-
-		.knob {
-			background: var(--MI_THEME-switchOnFg);
-		}
-	}
-}
-
-.track {
-	display: flex;
-	box-sizing: border-box;
-	align-items: center;
-	width: 38px;
-	height: 22px;
-	padding: 2px;
-	border: 1px solid currentColor;
-	border-radius: 999px;
-	background: var(--MI_THEME-switchOffBg);
-}
-
-.knob {
-	width: 16px;
-	height: 16px;
-	border-radius: 50%;
-	background: var(--MI_THEME-switchOffFg);
+	&:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+	&:not(:disabled):hover { background: var(--paper-2); }
 }
 
 @media (forced-colors: active) {
