@@ -103,12 +103,15 @@ struct FeedBar: View {
         if input.mobile {
           HeaderControl(label: t.menu, icon: "ti-menu-2", dot: input.indicated, action: services.drawer, services: services)
         }
-        Element("h1", { className: c.source }) {
-          Element("button", { className: "_button " + c.sourceButton, type: "button", onClick: services.top }) {
-            Element("i", { className: feed.icon + " " + c.sourceIcon, "aria-hidden": "true" })
-            Element("span", { className: c.lines }) {
-              Element("span", { className: c.eyebrow }) { Text(t.timeline) }
-              Element("span", { className: "_nowrap" }) { Text(feed.name) }
+        if input.tabs.items.length > 0 {
+          Element("h1", { className: c.srTitle }) { Text(feed.name) }
+          Element("div", { className: c.sources }) {
+            tabsView(input.tabs, services)
+          }
+        } else {
+          Element("h1", { className: c.source }) {
+            Element("button", { className: "_button _nowrap " + c.sourceButton, type: "button", onClick: services.top }) {
+              Text(feed.name)
             }
           }
         }
@@ -147,11 +150,6 @@ struct FeedBar: View {
               }
             }
           }
-        }
-      }
-      if input.tabs.items.length > 0 {
-        Element("div", { className: c.sources }) {
-          tabsView(input.tabs, services)
         }
       }
     }

@@ -147,7 +147,7 @@ const inputs = computed<PageHeaderInputs>(() => {
 		}),
 		tabs: tabOptions({
 			tabs: props.tabs, tab: props.tab, compact: compact && !props.feed, centered: !compact && !props.feed,
-			upper: false, segmented: false, label: compact ? i18n.ts.timeline : undefined,
+			upper: false, segmented: false, label: compact || props.feed ? i18n.ts.timeline : undefined,
 		}),
 		actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({
 			key, text: action.text ?? i18n.ts.options, icon: action.icon, highlighted: action.highlighted,

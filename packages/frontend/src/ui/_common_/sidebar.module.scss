@@ -163,3 +163,49 @@
 	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
 	.compose { width: 48px; height: 48px; margin-inline: auto; }
 }
+
+.landscape {
+	height: 92px;
+	padding: 18px 0 0 16px;
+	box-sizing: border-box;
+	font: bold 26px/1.1 Georgia, serif;
+	letter-spacing: -.06em;
+	color: color-mix(in srgb, var(--MI_THEME-fg) 85%, #99581e);
+	background: url('./barley.svg') center bottom / 100% 90px no-repeat;
+	mask-image: linear-gradient(black 77%, transparent);
+}
+.masthead .identity { padding-top: 0; }
+.rail .landscape {
+	height: 66px;
+	background-position: right bottom;
+	background-size: 164px auto;
+}
+.root:not(.rail) .pins {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+	.destination {
+		flex-direction: column;
+		justify-content: center;
+		gap: 4px;
+		padding: 5px 2px;
+		text-align: center;
+		font-size: .86em;
+		i {
+			display: grid;
+			place-items: center;
+			width: 36px;
+			height: 36px;
+			border-radius: 50%;
+			font-size: 16px;
+			background-color: color-mix(in srgb, var(--MI_THEME-panel) 76%, #edb363);
+			@include depth.raised;
+		}
+		&:nth-child(even) i { background-color: color-mix(in srgb, var(--MI_THEME-panel) 76%, #94ad79); }
+		&:active i { @include depth.recessed; }
+	}
+	.badge { position: absolute; top: 0; inset-inline-end: 10%; }
+}
+@media (max-height: 620px) {
+	.landscape { display: none; }
+}

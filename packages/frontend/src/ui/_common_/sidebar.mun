@@ -19,26 +19,31 @@ struct Sidebar: View {
       className: [c.root, input.rail && c.rail, input.drawer && c.drawer].filter(Boolean).join(" "),
       "aria-label": t.navbar,
     }) {
-      Element("div", { className: c.identity }) {
-        if user {
-          Element("button", {
-            type: "button", className: "_button " + c.account, "aria-label": t.account + ", @" + user.username,
-            title: "@" + user.username + "@" + user.host, "aria-haspopup": "menu",
-            onClick: event => services.accountMenu(event.currentTarget),
-          }) {
-            Element("img", { className: c.avatar, src: user.avatarUrl, alt: "", decoding: "async" })
-            if !input.rail {
-              Element("span", { className: c.name }) {
-                Element("strong", {}) { Text(user.name) }
-                Element("span", {}) { Text("@" + user.username + "@" + user.host) }
+      Element("div", { className: c.masthead }) {
+        Element("div", { className: c.landscape, "aria-hidden": "true" }) {
+          if !input.rail { Text("misutgaru") }
+        }
+        Element("div", { className: c.identity }) {
+          if user {
+            Element("button", {
+              type: "button", className: "_button " + c.account, "aria-label": t.account + ", @" + user.username,
+              title: "@" + user.username + "@" + user.host, "aria-haspopup": "menu",
+              onClick: event => services.accountMenu(event.currentTarget),
+            }) {
+              Element("img", { className: c.avatar, src: user.avatarUrl, alt: "", decoding: "async" })
+              if !input.rail {
+                Element("span", { className: c.name }) {
+                  Element("strong", {}) { Text(user.name) }
+                  Element("span", {}) { Text("@" + user.username + "@" + user.host) }
+                }
+                Glyph(icon: "ti ti-chevron-down")
               }
-              Glyph(icon: "ti ti-chevron-down")
             }
           }
-        }
-        if input.drawer {
-          Element("button", { type: "button", className: "_button " + c.edit, "aria-label": t.close, onClick: services.close }) {
-            Glyph(icon: "ti ti-x")
+          if input.drawer {
+            Element("button", { type: "button", className: "_button " + c.edit, "aria-label": t.close, onClick: services.close }) {
+              Glyph(icon: "ti ti-x")
+            }
           }
         }
       }
@@ -60,7 +65,9 @@ struct Sidebar: View {
                 Glyph(icon: "ti ti-adjustments-horizontal")
               }
             }
-            Destinations(items: input.slots, input: input, services: services)
+            Element("div", { className: c.pins }) {
+              Destinations(items: input.slots, input: input, services: services)
+            }
           }
           Destinations(items: input.secondary, input: input, services: services)
         }

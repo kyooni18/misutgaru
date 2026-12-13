@@ -758,6 +758,8 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await page.waitForFunction(() => document.querySelector('#app').scrollTop === 0);
     await page.setViewportSize({ width: 320, height: 540 });
     await page.evaluate(() => { window.mode(false, true, true); window.showFeed(); });
+    await button('Filters').waitFor();
+    assert.ok(await page.locator('header').evaluate(el => el.offsetHeight <= 66));
     await button('Filters').click();
     await page.addStyleTag({ content: 'header [role="group"] button i { display: inline-block; width: 24px }' });
     await button('Files only').click();
