@@ -8,6 +8,7 @@ import { Avatar } from "../MkNote.parts.mun"
 import { mfmView } from "../MkNote.mfm.mun"
 import { userOnlineIndicatorView } from "../MkUserOnlineIndicator.mun"
 import c from "./MkPageHeader.module.scss"
+import { motionPresets } from "../../hybrid/motion.js"
 import bar from "./MkPageHeader.actions.module.scss"
 
 // WebKit does not focus clicked buttons by default. Keep Escape within the
@@ -82,6 +83,12 @@ struct PageHeader: View {
   }
 }
 
+// The filter panel unfolds from the filter button above it and folds away quickly.
+const filterPanelTransition = Transition.asymmetric(
+  Transition.move("top", 8).combined(Transition.opacity).animation(motionPresets.enter),
+  Transition.opacity.animation(motionPresets.exit),
+)
+
 struct FeedBar: View {
   let input
   let services
@@ -89,6 +96,7 @@ struct FeedBar: View {
   var body: some View {
     let feed = input.feed
     let t = input.text
+    let animated = input.settings.animation
     Element("div", {
       className: c.feedBody,
       onKeydown: event => {
@@ -146,11 +154,13 @@ struct FeedBar: View {
               Element("span", { className: c.lamp, "aria-hidden": "true" }) {
                 if filter.enabled {
                   Element("i", { className: "ti ti-check" })
+                    .transition(animated ? Transition.scale(0.5).combined(Transition.opacity).animation(motionPresets.control) : Transition.identity)
                 }
               }
             }
           }
         }
+          .transition(animated ? filterPanelTransition : Transition.identity)
       }
     }
   }

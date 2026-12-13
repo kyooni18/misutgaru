@@ -8,6 +8,7 @@
 // colors are the application's theme variables.
 import { now } from "../hybrid/note-clock.js"
 import { channelState } from "../hybrid/note-channels.js"
+import { motion as motionPreset, motionPresets } from "../hybrid/motion.js"
 
 export const theme = {
   fg: "var(--MI_THEME-fg)",
@@ -35,10 +36,13 @@ export const theme = {
   muted: "color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%)",
 }
 
-/** Motion presets. With animations disabled every change is immediate. */
+/**
+ * Motion for note views, from the shared Mün vocabulary in hybrid/motion.ts:
+ * "fast" is pointer feedback, "ease" a control state change, "spring" movement, "bounce" a playful accent.
+ * With animations disabled every change is immediate.
+ */
 export function motion(settings, kind = "fast") {
-  if (!settings.animation) return null
-  return kind === "fast" ? Animation.easeOut(duration: 0.1) : kind === "spring" ? Animation.spring(response: 0.3, dampingFraction: 0.8) : Animation.easeOut(duration: 0.2)
+  return motionPreset(settings.animation, kind === "fast" ? "feedback" : kind === "spring" ? "move" : kind === "bounce" ? "bounce" : "control")
 }
 
 /** A Tabler icon glyph. */
@@ -201,7 +205,7 @@ struct CatEar: View {
     }
       .background("currentColor")
       .rotationEffect(hovering && settings.animation ? angle * 0.25 : angle)
-      .animation(settings.animation ? Animation.spring(response: 0.35, dampingFraction: 0.45) : null, value: hovering)
+      .animation(motion(settings, "bounce"), value: hovering)
       .allowsHitTesting(false)
       .style({
         position: "absolute", top: "-12%", [left ? "left" : "right"]: "-2%", width: "50%", height: "50%",
@@ -304,7 +308,7 @@ export struct CustomEmoji: View {
       })
         .scaleEffect(!normal && hovering ? 1.2 : 1)
         .onHover { h in hovering = h }
-        .animation(settings.animation ? Animation.easeOut(duration: 0.2) : null, value: hovering)
+        .animation(motion(settings, "ease"), value: hovering)
         .style({ height: normal ? "1.25em" : "2em", verticalAlign: normal ? "-0.25em" : "middle" })
     }
   }
@@ -433,7 +437,7 @@ export struct MfmEffect: View {
     if kind === "blur" {
       Element("span", { onPointerenter: () => { revealed = true }, onPointerleave: () => { revealed = false } }, ...content)
         .blur(revealed ? 0 : 6)
-        .animation(Animation.easeOut(duration: 0.3), value: revealed)
+        .animation(active ? motionPresets.control : null, value: revealed)
         .style({ display: "inline-block" })
     } else if kind === "rainbowFallback" {
       Element("span", {}, ...content)

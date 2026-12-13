@@ -6,7 +6,7 @@
 // Native port of MkPoll. Votes go through note-native-poll.ts; the result
 // bars grow with a Mün animation.
 import { now } from "../hybrid/note-clock.js"
-import { theme, Icon } from "./MkNote.parts.mun"
+import { theme, Icon, motion } from "./MkNote.parts.mun"
 import { mfmView } from "./MkNote.mfm.mun"
 
 import c from "./MkNote.module.scss"
@@ -93,7 +93,7 @@ struct PollChoice: View {
       Element("span", { "aria-hidden": "true" })
         .className(c.fill)
         .scaleEffect({ x: ratio, y: 1 }, anchor: .leading)
-        .animation(settings.animation ? Animation.easeInOut(duration: 0.18) : null, value: ratio)
+        .animation(motion(settings, "ease"), value: ratio)
         .style({ position: "absolute", inset: 0 })
       Element("span", { className: c.answer }) {
         if choice.isVoted {

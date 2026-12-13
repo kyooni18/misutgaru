@@ -57,7 +57,7 @@ const inputs = computed(() => {
 	const unread = !!$i?.hasUnreadNotification;
 	return Object.freeze({
 		dock: !!props.dock, section: mobileSection.value, blur: prefer.s.useBlurEffect,
-		tucked: tucked.value, label: i18n.ts.note,
+		tucked: tucked.value, label: i18n.ts.note, animation: prefer.s.animation,
 		destinations: Object.freeze([
 			Object.freeze({ key: 'timeline' as const, label: i18n.ts.timeline, icon: 'ti ti-home' }),
 			Object.freeze({ key: 'notifications' as const, label: unread ? i18n.ts.notifications + ', ' + i18n.ts.unread : i18n.ts.notifications, icon: 'ti ti-bell', unread }),

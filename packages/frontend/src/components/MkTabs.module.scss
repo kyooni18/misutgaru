@@ -34,24 +34,36 @@
 	white-space: nowrap;
 	border-radius: 999px;
 	font-weight: 500;
-	transition: background-color var(--MI-durFast) var(--MI-easeOut);
+	isolation: isolate;
 
 	&:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: -3px;
 	}
 
-	@media (hover: hover) {
-		&:hover { background: var(--MI-hairline); }
-	}
-
 	&:active { background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
 		font-weight: 650;
-		background-color: var(--MI_THEME-panel);
-		@include depth.raised;
 	}
+
+	> i, > .label { position: relative; }
+}
+
+// Motion layers driven by Mün (MkTabs.mun); they never take pointer input.
+.wash, .lamp {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	z-index: -1;
+}
+
+.wash { background: var(--MI-hairline); }
+
+.lamp {
+	background-color: var(--MI_THEME-panel);
+	@include depth.raised;
 }
 
 .segmented .row {

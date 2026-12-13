@@ -10,7 +10,6 @@
 	height: 100%;
 	box-shadow: 0 0 0 3px var(--MI_THEME-panel);
 	border-radius: 120%; // Blink renders an exact 100% slightly oval.
-	transition: background-color 0.3s ease;
 }
 
 .status_online {

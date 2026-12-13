@@ -6,10 +6,41 @@
 // Native Mün instance background photo, filling its host.
 
 import { Element } from '@mun-ui/core'
+import { munMotion } from '@mun-ui/web/motion'
+import { motionPresets } from '../hybrid/motion.js'
 import c from './MkFeaturedPhotos.module.scss'
+
+// Fade the photo in once it has decoded, so the fade reveals the picture
+// instead of an empty box that later pops. One stable ref per url keeps
+// re-renders from replaying it.
+let reveal = { key: '', ref: undefined }
+function revealRef(url, animated) {
+  const key = JSON.stringify([url, animated])
+  if (reveal.key === key) return reveal.ref
+  const ref = element => {
+    if (!element || !animated) return undefined
+    let cancelled = false
+    let handle
+    element.style.opacity = '0'
+    const image = new Image()
+    image.src = url
+    image.decode().catch(() => {}).then(() => {
+      if (cancelled) return
+      element.style.opacity = ''
+      handle = munMotion.animateElement(element, [{ opacity: 0 }, { opacity: 1 }], { animation: motionPresets.enter })
+    })
+    return () => { cancelled = true; handle?.cancel() }
+  }
+  reveal = { key, ref }
+  return ref
+}
 
 export function featuredPhotosView(inputs) {
   return inputs.url
-    ? Element('div', { className: c.root, 'aria-hidden': 'true', style: { backgroundImage: `url(${JSON.stringify(inputs.url)})` } })
+    ? Element('div', {
+      className: c.root, 'aria-hidden': 'true',
+      style: { backgroundImage: `url(${JSON.stringify(inputs.url)})` },
+      ref: revealRef(inputs.url, inputs.animation),
+    })
     : null
 }

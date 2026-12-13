@@ -24,7 +24,7 @@ export struct ReactionsViewer: View {
   var body: some View {
     let live = liveState.value
     let shown = services.reactionOrder(live.reactions, live.myReaction)
-    let appear = settings.animation ? Animation.easeOut(duration: 0.2) : null
+    let appear = motion(settings, "ease")
     HStack(spacing: 4) {
       ForEach(shown.keys, { id: key => key }) { key in
         ReactionButton(

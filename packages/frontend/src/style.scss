@@ -613,8 +613,10 @@ html[data-color-scheme=dark] ._woodenFrame {
 	transform: scale(0.9);
 }
 
+// Three arrival beats, then rest: bounded under 5s (GIG MOTION-02).
+// Mün views use attentionAnimation from hybrid/motion.ts instead.
 ._blink {
-	animation: blink 1s infinite;
+	animation: blink 1s 3;
 }
 
 @keyframes blink {

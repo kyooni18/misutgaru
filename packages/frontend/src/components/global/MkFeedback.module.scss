@@ -62,11 +62,4 @@
 
 	&.colored { color: var(--MI_THEME-accent); }
 
-	@media (prefers-reduced-motion: no-preference) {
-		&:not(.paused) { animation: spin .9s linear infinite; }
-	}
-}
-
-@keyframes spin {
-	to { transform: rotate(1turn); }
 }

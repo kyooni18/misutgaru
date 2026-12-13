@@ -13,6 +13,7 @@ import c from "./MkTimeline.module.scss"
 import { noteView } from "./MkNote.mun"
 import { theme, Icon } from "./MkNote.parts.mun"
 import { channelState } from "../hybrid/note-channels.js"
+import { motion, motionPresets, spinAnimation, spinKeyframes } from "../hybrid/motion.js"
 
 export function timelineView(input, services) {
   return Timeline(input: input, services: services)
@@ -27,6 +28,12 @@ const rowTransition = Transition.asymmetric(
     .animation(Animation.timingCurve(0, 0.5, 0.5, 1, 0.2)),
 )
 
+// The new-notes button drops in from the top edge it points at and leaves quickly.
+const queueTransition = Transition.asymmetric(
+  Transition.move("top", 12).combined(Transition.opacity).animation(motionPresets.enter),
+  Transition.opacity.animation(motionPresets.exit),
+)
+
 struct Timeline: View {
   let input
   let services
@@ -35,16 +42,17 @@ struct Timeline: View {
     Element("div", {}) {
       if input.queued > 0 {
         NewNotes(label: ts.newNote, count: input.queued, blur: input.blur, action: services.releaseQueue)
+          .transition(input.animation ? queueTransition : Transition.identity)
       }
       Element("div", { className: c.paper }) {
         ForEach(input.rows, { id: row => row.id }) { row in
-          Row(row: row, services: services)
+          Row(row: row, animation: input.animation, services: services)
             .transition(input.animation ? rowTransition : Transition.identity)
         }
       }
         .style({ containerType: "inline-size" })
       if input.canFetchOlder {
-        LoadMore(loading: input.fetchingOlder, services: services)
+        LoadMore(loading: input.fetchingOlder, animation: input.animation, services: services)
       }
     }
   }
@@ -73,6 +81,7 @@ struct NewNotes: View {
 
 struct Row: View {
   let row
+  let animation: Bool
   let services
   var body: some View {
     Element("div", { "data-scroll-anchor": row.id }) {
@@ -84,7 +93,7 @@ struct Row: View {
         GrainRule()
       }
       if row.ad {
-        Ad(ad: row.ad, services: services)
+        Ad(ad: row.ad, animation: animation, services: services)
       }
     }
   }
@@ -122,6 +131,7 @@ const spinnerStroke = "fill:none;stroke:currentColor;stroke-width:14px;"
 
 /** MkLoading's inline spinner: it fades in only when loading takes a moment. */
 struct Spinner: View {
+  let animation: Bool
   var body: some View {
     Element("div", {}) {
       Element("div", {}) {
@@ -138,7 +148,7 @@ struct Spinner: View {
           }
         }
           .style(spinnerSvgStyle)
-          .keyframeAnimation([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], animation: Animation.linear(0.9).repeatForever(false))
+          .keyframeAnimation(spinKeyframes, animation: spinAnimation, isActive: animation)
       }
         .style({ position: "relative", width: "20px", height: "20px", margin: "0 auto" })
     }
@@ -152,12 +162,13 @@ struct Spinner: View {
 
 struct LoadMore: View {
   let loading: Bool
+  let animation: Bool
   let services
   var body: some View {
     let ts = services.i18n.ts
     Element("button", { type: "button", className: "_button", disabled: loading, onClick: services.fetchOlder, ref: services.loadMoreRef }) {
       if loading {
-        Spinner()
+        Spinner(animation: animation)
       } else {
         Element("div", {}, ts.loadMore)
       }
@@ -171,6 +182,7 @@ struct LoadMore: View {
 /** MkAd between notes, with its "Ads by" menu. */
 struct Ad: View {
   let ad
+  let animation: Bool
   let services
   @State var replaced = false
   @State var replacement = null
@@ -188,7 +200,7 @@ struct Ad: View {
           Element("div", {}) {
             Element("div", {}, `Ads by ${services.host}`)
             if shown.ratio !== 0 {
-              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false }, services: services)
+              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false }, animation: animation, services: services)
             }
             Element("button", { type: "button", className: "_textButton", onClick: () => { menu = false } }, ts._ad.back)
           }
@@ -224,6 +236,7 @@ struct Ad: View {
 struct AdButton: View {
   let label
   let action
+  let animation: Bool
   let services
   @State var hovering = false
   @State var pressed = false
@@ -248,13 +261,13 @@ struct AdButton: View {
       .padding({ top: 7, bottom: 7, leading: 14, trailing: 14 })
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
       .cornerRadius(5)
+      .offset(0, pressed ? 0.5 : 0)
       .onHover { h in hovering = h }
+      .animation(motion(animation, "feedback"), value: hovering || pressed)
       .zIndex(1)
       .style({
         position: "relative", display: "block", minWidth: "100px", width: "max-content", margin: "8px auto", textAlign: "center", fontWeight: "normal",
         overflow: "clip", boxSizing: "border-box", boxShadow: `0 0 0 1px ${theme.hairline}`,
-        transform: pressed ? "translateY(0.5px)" : undefined,
-        transition: "background 0.15s var(--MI-easeOut), box-shadow 0.15s var(--MI-easeOut), transform 0.1s var(--MI-easeOut)",
       })
   }
 }

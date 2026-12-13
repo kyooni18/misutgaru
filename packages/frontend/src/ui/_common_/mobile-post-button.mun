@@ -4,6 +4,7 @@
  */
 import { floatingBarView } from "../../components/global/MkPageHeader.actions.mun"
 import c from "./mobile-post-button.module.scss"
+import { motion } from "../../hybrid/motion.js"
 
 export function mobilePostButtonView(inputs, services) {
   return MobileControls(input: inputs, services: services)
@@ -35,24 +36,45 @@ struct MobileControls: View {
             }
           }
         }
-        Compose(label: input.label, action: services.post, tucked: false)
+        Compose(label: input.label, action: services.post, tucked: false, animation: input.animation)
       }
     } else {
-      Compose(label: input.label, action: services.post, tucked: input.tucked)
+      Compose(label: input.label, action: services.post, tucked: input.tucked, animation: input.animation)
     }
   }
 }
 
+// Tucks away while reading down the feed (quick exit) and springs back on
+// scroll-up. Hover and press answer on the same element in the feedback tempo.
 struct Compose: View {
   let label
   let action
   let tucked
+  let animation
+  @State var hovering = false
+  @State var pressed = false
+  @State var focused = false
   var body: some View {
+    // A keyboard user tabbing onto a tucked button must still see it.
+    let hidden = tucked && !focused
     Element("button", {
       type: "button", className: "_button " + c.root + (tucked ? " " + c.tucked : ""),
       "aria-label": label, onClick: action,
+      onPointerdown: () => { pressed = true },
+      onPointerup: () => { pressed = false },
+      onPointercancel: () => { pressed = false },
+      onPointerleave: () => { pressed = false },
+      onFocus: () => { focused = true },
+      onBlur: () => { focused = false },
     }) {
       Element("i", { className: "ti ti-pencil", "aria-hidden": "true" })
     }
+    .style({ filter: pressed ? "brightness(0.94)" : hovering ? "brightness(1.08)" : "brightness(1)" })
+    .scaleEffect(pressed ? 0.95 : 1)
+    .animation(motion(animation, "feedback"), value: hovering || pressed)
+    .opacity(hidden ? 0 : 1)
+    .offset(0, hidden ? 16 : 0)
+    .animation(motion(animation, hidden ? "exit" : "move"), value: hidden)
+    .onHover { h in hovering = h }
   }
 }

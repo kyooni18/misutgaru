@@ -20,6 +20,8 @@ export interface TabsInputs extends Record<string, unknown> {
 	readonly centered: boolean;
 	readonly upper: boolean;
 	readonly segmented: boolean;
+	/** The in-app animation setting; Mün itself honors OS reduced motion. */
+	readonly animation: boolean;
 }
 
 export interface TabsServices {

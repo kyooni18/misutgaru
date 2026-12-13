@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import c from "./MkFeedback.module.scss"
+import { spinAnimation, spinKeyframes } from "../../hybrid/motion.js"
 
 export function feedbackView(input, retry) {
   return Feedback(input: input, retry: retry)
@@ -17,10 +18,13 @@ struct Feedback: View {
         role: "status", className: c.progress,
         "aria-label": input.compact ? input.text : undefined,
       }) {
+        // The engine holds the ring still under OS reduced motion; the
+        // status role and label still announce loading.
         Element("span", {
           "aria-hidden": "true",
-          className: [c.spinner, input.static && c.paused, input.colored && c.colored].filter(Boolean).join(" "),
+          className: [c.spinner, input.colored && c.colored].filter(Boolean).join(" "),
         })
+        .keyframeAnimation(spinKeyframes, spinAnimation, !input.static)
         if !input.compact {
           Text(input.text)
         }

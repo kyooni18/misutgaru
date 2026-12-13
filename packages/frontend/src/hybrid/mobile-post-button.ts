@@ -13,6 +13,8 @@ export interface MobilePostButtonInputs extends Record<string, unknown> {
 	readonly destinations: readonly Readonly<{ key: MobileSection; label: string; icon: string; unread?: boolean }>[];
 	readonly tucked: boolean;
 	readonly label: string;
+	/** In-app animation preference; OS reduced motion is applied by the engine. */
+	readonly animation: boolean;
 }
 export interface MobilePostButtonServices {
 	post(): void;
