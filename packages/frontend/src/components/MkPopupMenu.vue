@@ -21,6 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MkMenu
 		ref="menu"
 		:items="items"
+		:label="label"
 		:align="align"
 		:width="width"
 		:max-height="maxHeight"
@@ -45,6 +46,7 @@ import type { MenuItem } from '@/types/menu.js';
 
 defineProps<{
 	items: MenuItem[];
+	label?: string;
 	align?: 'center' | string;
 	width?: number;
 	anchorElement?: HTMLElement | null;

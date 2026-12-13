@@ -33,6 +33,8 @@ export interface MenuEntry {
 export interface MenuFeed extends SnapshotSource<readonly MenuEntry[]> { dispose: Dispose; }
 export interface MenuInputs extends Record<string, unknown> {
 	readonly items: readonly MenuEntry[];
+	/** Accessible name of the menu, for menus that stand for a place (the phone feed picker). */
+	readonly label?: string;
 	readonly asDrawer?: boolean;
 	readonly presentation?: 'popup' | 'drawer' | 'floating' | 'dialog';
 	readonly viewportBlur?: boolean;

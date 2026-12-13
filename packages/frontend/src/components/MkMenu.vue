@@ -26,6 +26,7 @@ import * as os from '@/os.js';
 
 const props = defineProps<{
 	items: MenuItem[];
+	label?: string;
 	asDrawer?: boolean;
 	presentation?: 'popup' | 'drawer' | 'floating' | 'dialog';
 	align?: 'center' | string;
@@ -73,7 +74,7 @@ const feed = createMenuFeed(() => props.items, context, {
 const entries = shallowRef(feed.getSnapshot());
 const unsubscribe = feed.subscribe(value => { entries.value = value; });
 const inputs = computed<MenuInputs>(() => ({
-	items: entries.value, asDrawer: props.asDrawer, align: props.align, width: props.width, maxHeight: props.maxHeight,
+	items: entries.value, label: props.label, asDrawer: props.asDrawer, align: props.align, width: props.width, maxHeight: props.maxHeight,
 	big: isTouchUsing, nested, animated: prefer.s.animation, presentation: props.presentation,
 	viewportBlur: props.presentation === 'floating' && prefer.s.useProgressiveBlurForModal,
 	debugDisablePredictionCone: props.debugDisablePredictionCone, debugShowPredictionCone: props.debugShowPredictionCone,

@@ -124,7 +124,7 @@ export function menuView(menu) {
     ? Element('div', { className: c.viewportBlur, 'aria-hidden': 'true' }, ProgressiveBlur(BlurProfile.radial({ around: focus(`menu-${menu.id}`), inner: 120, outer: 320 }).easing('easeOut'), { radius: 3.8, fadeMs: 0 }))
     : null
   const root = Element('div', {
-    role: 'menu', ref: menu.setRoot,
+    role: 'menu', 'aria-label': input.label, ref: menu.setRoot,
     className: cls(c.root, input.align === 'center' && c.center, input.big && c.big, input.asDrawer && c.asDrawer, input.width != null && c.widthSpecified),
     onFocusin: event => event.stopPropagation(),
   }, viewportBlur, blur, panel, child ? viewHost('NativeMenuChild', menuView, { child }, () =>
