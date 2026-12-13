@@ -9,6 +9,8 @@ export interface SidebarItem {
 	readonly key: string;
 	readonly title: string;
 	readonly icon: string;
+	/** Present for places: the item renders as a link to this path. Absent for actions. */
+	readonly href?: string;
 	readonly count?: string;
 	readonly indicated?: boolean;
 	readonly active?: boolean;
@@ -26,7 +28,8 @@ export interface SidebarInputs extends Record<string, unknown> {
 	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread', string>>;
 }
 export interface SidebarServices {
-	open(key: string, anchor: HTMLElement): void;
+	/** Runs an action, or navigates to a place (`inWindow` opens it as a page window instead). */
+	open(key: string, anchor: HTMLElement, inWindow?: boolean): void;
 	accountMenu(anchor: HTMLElement): void;
 	editSlots(anchor: HTMLElement): void;
 	compose(): void;

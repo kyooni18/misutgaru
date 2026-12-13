@@ -692,12 +692,12 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
           blur:true,homeActive:true,
           text:{home:'Home',navbar:'Navigation',pinned:'Pinned',edit:'Edit',note:'Compose',widgets:'Widgets',account:'Account',unread:'Unread'},
           primary:[item('search','Search','search'),{...item('alerts','Notifications','bell'),indicated:true,count:'7'}],
-          slots:[item('chat','Chat','messages'),item('drive','Drive','cloud'),item('clips','Clips','paperclip'),item('channels','Channels','device-tv')],
+          slots:[item('chat','Chat','messages'),{...item('drive','Drive','cloud'),href:'/my/drive',active:true},item('clips','Clips','paperclip'),item('channels','Channels','device-tv')],
           secondary:[item('settings','Settings','settings'),item('explore','Explore','hash'),item('more','More','grid-dots')],
         });
         window.rail = () => {el.style.width = '72px';inputs.publish({...inputs.getSnapshot(),rail:true})};
         sidebar.mount(el,{inputs,signal:new AbortController().signal,emit:()=>{},services:{
-          open:key=>window.last=key,compose:()=>window.last='compose',editSlots:()=>window.last='edit',
+          open:(key,_,inWindow)=>{window.last=key;window.inWindow=!!inWindow},compose:()=>window.last='compose',editSlots:()=>window.last='edit',
         }});
       };
       import {prefer} from '@/preferences.js';
@@ -795,8 +795,22 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await page.setViewportSize({ width: 1280, height: 830 });
     await page.evaluate(() => { window.mode(false, false, true); window.mountSide(); });
     const nav = page.getByRole('navigation', { name: 'Navigation' });
-    await nav.getByRole('button', { name: 'Drive' }).click();
-    assert.equal(await page.evaluate(() => window.last), 'drive');
+    // A place is a link to its address and marks itself as the current page;
+    // plain click navigates in-app, Shift asks for a window, and Ctrl/Cmd is
+    // left to the browser (new tab).
+    const drive = nav.getByRole('link', { name: 'Drive' });
+    assert.equal(await drive.getAttribute('href'), '/my/drive');
+    assert.equal(await drive.getAttribute('aria-current'), 'page');
+    await drive.click();
+    assert.deepEqual(await page.evaluate(() => [window.last, window.inWindow]), ['drive', false]);
+    await drive.click({ modifiers: ['Shift'] });
+    assert.equal(await page.evaluate(() => window.inWindow), true);
+    await page.evaluate(() => {
+      window.last = null;
+      document.addEventListener('click', ev => { window.passed = !ev.defaultPrevented; ev.preventDefault(); }, { once: true });
+    });
+    await drive.click({ modifiers: ['ControlOrMeta'] });
+    assert.deepEqual(await page.evaluate(() => [window.last, window.passed]), [null, true]);
     await page.evaluate(() => window.rail());
     await page.setViewportSize({ width: 680, height: 500 });
     await nav.getByRole('button', { name: 'More' }).press('Enter');

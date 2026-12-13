@@ -218,5 +218,8 @@ export function getSidebarListKeys(stored?: readonly string[] | null): string[] 
 	return keys.filter(key => navbarItemDef[key] != null);
 }
 
-/** Secondary destinations, after removing pinned duplicates. */
-export const sidebarSheetKeys = ['settings', 'followRequests', 'explore', 'announcements', 'ui', 'controlPanel', 'more'] as const;
+/**
+ * Secondary destinations, after removing pinned duplicates. Places and the
+ * launcher only: "switch UI" is a preference and lives in the account menu.
+ */
+export const sidebarSheetKeys = ['settings', 'followRequests', 'explore', 'announcements', 'controlPanel', 'more'] as const;

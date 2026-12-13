@@ -49,7 +49,7 @@ struct Sidebar: View {
       }
       Element("div", { className: c.viewport }) {
         Element("div", { className: c.links }) {
-          Destination(item: { key: "home", title: t.home, icon: "ti ti-home", active: input.homeActive }, input: input, services: services)
+          Destination(item: { key: "home", title: t.home, icon: "ti ti-home", href: "/", active: input.homeActive }, input: input, services: services)
           Destinations(items: input.primary, input: input, services: services)
           Destination(item: { key: "widgets", title: t.widgets, icon: "ti ti-apps" }, input: input, services: services)
           Element("div", {
@@ -113,20 +113,27 @@ struct Glyph: View {
   }
 }
 
+// A place is a link: the sign is the address, so new-tab, copy-link and the
+// status-bar preview work. A plain click navigates in-app; Shift opens the
+// place as a page window; other modifiers are left to the browser.
+// Actions (More, Widgets, ...) stay buttons.
 struct Destination: View {
   let item
   let input
   let services
   var body: some View {
     let label = item.indicated ? item.title + ", " + input.text.unread + (item.count ? " " + item.count : "") : item.title
-    Element("button", {
-      type: "button", className: "_button " + c.destination, title: label, "aria-label": label,
+    Element(item.href ? "a" : "button", {
+      type: item.href ? undefined : "button", href: item.href,
+      className: "_button " + c.destination, title: label, "aria-label": label,
       "aria-current": item.active ? "page" : undefined,
       "aria-pressed": item.key === "widgets" && input.widgetsVisible != null ? String(input.widgetsVisible) : undefined,
       onClick: event => {
-        if (item.key === "home") services.home()
+        if (item.href && (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey)) return
+        event.preventDefault()
+        if (item.key === "home" && !event.shiftKey) services.home()
         else if (item.key === "widgets") services.widgets()
-        else services.open(item.key, event.currentTarget)
+        else services.open(item.key, event.currentTarget, event.shiftKey)
       },
     }) {
       Glyph(icon: item.icon)
