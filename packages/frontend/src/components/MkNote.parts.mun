@@ -105,7 +105,7 @@ export struct FooterButton: View {
   let disabled: Bool = false
   let spacing = 20
   let elementRef = null
-  let onPress = null
+  let selected = null
   let onActivate = null
   let rowHovering: Bool = false
   let compact: Bool = false
@@ -117,9 +117,10 @@ export struct FooterButton: View {
       type: "button",
       className: "_button",
       disabled: disabled,
-      "aria-label": label ?? undefined,
+      "aria-label": count == null ? label : `${label} (${count})`,
+      title: label,
       ref: elementRef ?? undefined,
-      onMousedown: onPress ? event => { event.preventDefault(); onPress(event) } : undefined,
+      "aria-pressed": selected == null ? undefined : String(selected),
       onClick: event => { event.stopPropagation(); if (onActivate) onActivate(event) },
       onPointerdown: () => { pressed = true },
       onPointerup: () => { pressed = false },
@@ -129,15 +130,15 @@ export struct FooterButton: View {
         .foregroundStyle(tint ?? "inherit")
         .scaleEffect(pressed ? 0.94 : 1)
       if count != null {
-        Text(count).padding({ leading: 8 })
+        Text(count).padding({ leading: 4 })
       }
     }
       .fontSize(compact ? "90%" : "100%")
-      .padding(8)
-      .foregroundStyle(hovering ? theme.fgHighlighted : rowHovering ? theme.fg : theme.muted)
+      .padding({ top: 8, bottom: 8, leading: 4, trailing: 4 })
+      .foregroundStyle(hovering ? theme.fgHighlighted : rowHovering ? theme.fg : theme.wash(88))
       .background(hovering ? theme.wash(7) : "transparent")
       .cornerRadius(999)
-      .style({ display: "inline-flex", alignItems: "center", marginRight: spacing ? `${spacing}px` : undefined })
+      .style({ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", marginInlineEnd: spacing ? `${spacing}px` : undefined })
       .onHover { h in hovering = h }
       .animation(motion(settings), value: [hovering, pressed, rowHovering])
   }

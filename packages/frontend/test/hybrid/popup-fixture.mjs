@@ -50,7 +50,7 @@ export function popupMocks(root) {
   '/src/stream.js': `import {state} from 'virtual:popup-state'; export const useStream=()=>({useChannel(){const c={on(name,fn){c[name]=fn},dispose(){state.listeners.delete(c)}};state.listeners.add(c);return c}});`,
   '/src/i.js': `export const $i={id:'me',followingCount:0};`,
   '/src/preferences.js': `export const prefer=window.popupPreferences={s:{animation:false,disableShowingAnimatedImages:false,squareAvatars:false,showAvatarDecorations:false,enableHighQualityImagePlaceholders:false,dataSaver:{avatar:false},alwaysConfirmFollow:false,defaultFollowWithReplies:false}};`,
-  '/src/i18n.js': `export const i18n={ts:{followsYou:'Follows you',more:'More',noAccountDescription:'No biography',notes:'Notes',following:'Following',followers:'Followers',follow:'Follow',youFollowing:'Following',followRequest:'Request',processing:'Processing',followRequestPending:'Pending'},tsx:{unfollowConfirm:()=>'',cancelFollowRequestConfirm:()=>'',followConfirm:()=>''}};`,
+  '/src/i18n.js': `export const i18n={ts:{loading:'Loading',followsYou:'Follows you',more:'More',noAccountDescription:'No biography',notes:'Notes',following:'Following',followers:'Followers',follow:'Follow',youFollowing:'Following',followRequest:'Request',processing:'Processing',followRequestPending:'Pending'},tsx:{unfollowConfirm:()=>'',cancelFollowRequestConfirm:()=>'',followConfirm:()=>''}};`,
   '/src/router.js': `import {ref} from 'vue';import {state} from 'virtual:popup-state'; const router={pushByPath:path=>state.paths.push(path),resolve:()=>null,currentRoute:ref({})};export const useRouter=()=>router;`,
   '/frontend-shared/js/config.js': `export const url='https://example.test',host='example.test',lang='en-US';`,
  };

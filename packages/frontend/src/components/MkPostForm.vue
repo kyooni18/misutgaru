@@ -112,6 +112,7 @@ const accountMenuEl = computed(() => islandElements.value.account ?? null);
 const submitButtonEl = computed(() => islandElements.value.submit ?? null);
 const footerEl = computed(() => islandElements.value.footer ?? null);
 
+const preparing = ref(false);
 const posting = ref(false);
 const posted = ref(false);
 const text = ref(props.initialText ?? '');
@@ -239,7 +240,7 @@ const cwTextLength = computed((): number => {
 const maxCwTextLength = 100;
 
 const canPost = computed((): boolean => {
-	return !props.mock && !posting.value && !posted.value && !uploader.uploading.value && (uploader.items.value.length === 0 || uploader.readyForUpload.value) &&
+	return !props.mock && !preparing.value && !posting.value && !posted.value && !uploader.uploading.value && (uploader.items.value.length === 0 || uploader.readyForUpload.value) &&
 		(
 			1 <= textLength.value ||
 			1 <= files.value.length ||
@@ -653,11 +654,13 @@ function clear() {
 }
 
 function onKeydown(ev: KeyboardEvent) {
-	if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && canPost.value) post();
-
-	// justEndedComposition.value is for Safari, which keyDown occurs after compositionend.
-	// ev.isComposing is for another browsers.
-	if (ev.key === 'Escape' && !justEndedComposition.value && !ev.isComposing) emit('esc');
+	// Safari may deliver compositionend just before the committing keydown.
+	if (ev.isComposing || justEndedComposition.value || ev.keyCode === 229) return;
+	if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+		ev.preventDefault();
+		if (!ev.repeat) void post();
+	}
+	if (ev.key === 'Escape') emit('esc');
 }
 
 function onKeyup(ev: KeyboardEvent) {
@@ -978,6 +981,17 @@ async function uploadFiles() {
 }
 
 async function post(ev?: PointerEvent) {
+	// Lock synchronously, including upload, confirmation and plugin work.
+	if (!canPost.value) return;
+	preparing.value = true;
+	try {
+		await submitNote(ev);
+	} finally {
+		preparing.value = false;
+	}
+}
+
+async function submitNote(ev?: PointerEvent) {
 	if (ev != null) {
 		const el = (ev.currentTarget ?? ev.target) as HTMLElement | null;
 
@@ -1444,7 +1458,7 @@ const headerInputs = computed<PostFormHeaderInputs>(() => Object.freeze({
 	channelName: targetChannel.value?.name ?? null,
 	localOnly: localOnly.value,
 	canPost: canPost.value,
-	posting: posting.value,
+	posting: preparing.value || posting.value,
 	posted: posted.value,
 	submitText: submitText.value,
 	submitIcon: submitIcon.value,
@@ -1476,7 +1490,7 @@ const targetsInputs = computed<PostFormTargetsInputs>(() => Object.freeze({
 }));
 const editorInputs = computed<PostFormEditorInputs>(() => Object.freeze({
 	c: toolbarClasses,
-	t: Object.freeze({ annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags }),
+	t: Object.freeze({ annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong }),
 	cw: cw.value ?? '',
 	useCw: useCw.value,
 	cwRemaining: maxCwTextLength - cwTextLength.value < 20 ? maxCwTextLength - cwTextLength.value : null,
@@ -1484,7 +1498,7 @@ const editorInputs = computed<PostFormEditorInputs>(() => Object.freeze({
 	text: text.value,
 	textRemaining: maxTextLength.value - textLength.value < 100 ? maxTextLength.value - textLength.value : null,
 	textOver: textLength.value > maxTextLength.value,
-	disabled: posting.value || posted.value,
+	disabled: preparing.value || posting.value || posted.value,
 	readOnly: textAreaReadOnly.value,
 	placeholder: placeholder.value,
 	channelColor: targetChannel.value?.color ?? null,
@@ -1609,6 +1623,7 @@ watch(poll, (value, old) => {
 }, { flush: 'sync' });
 
 const unitMs = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000 } as const;
+
 function updatePoll(field: string, value: unknown) {
 	const current = poll.value;
 	if (current == null) return;
@@ -1666,7 +1681,7 @@ function fileIcon(type: string): string {
 const islandStrings = Object.freeze({
 	cancel: i18n.ts.cancel, account: i18n.ts.account, visibility: i18n.ts.visibility, disableFederation: i18n.ts._visibility.disableFederation, other: i18n.ts.other,
 	quoteAttached: i18n.ts.quoteAttached, recipient: i18n.ts.recipient, remove: i18n.ts.remove, add: i18n.ts.add,
-	annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags,
+	annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong,
 	cwShow: i18n.ts._cw.show, cwHide: i18n.ts._cw.hide, deletedNote: i18n.ts.deletedNote,
 	showHowToUse: i18n.ts._postForm.showHowToUse, close: i18n.ts.close, notSpecifiedMentionWarning: i18n.ts.notSpecifiedMentionWarning,
 	tip: i18n.ts.tip, gotIt: i18n.ts.gotIt, uploaderTip: i18n.ts._postForm.uploaderTip, preprocessing: i18n.ts.preprocessing,
@@ -2182,7 +2197,9 @@ html[data-color-scheme=light] .preview {
 	font-family: inherit;
 
 	&:focus {
-		outline: none;
+		outline: 2px solid currentColor;
+		outline-offset: -2px;
+		border-radius: 6px;
 	}
 
 	&:disabled {
@@ -2199,23 +2216,6 @@ html[data-color-scheme=light] .preview {
 	z-index: 1;
 	padding-bottom: 8px;
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
-}
-
-.cwTextCount {
-	position: absolute;
-	top: 0;
-	right: 2px;
-	padding: 2px 6px;
-	font-size: .9em;
-	color: var(--MI_THEME-warn);
-	border-radius: 6px;
-	max-width: 100%;
-	min-width: 1.6em;
-	text-align: center;
-
-	&.cwTextOver {
-		color: #ff2a2a;
-	}
 }
 
 .hashtags {
@@ -2243,22 +2243,6 @@ html[data-color-scheme=light] .preview {
 	field-sizing: content;
 }
 
-.textCount {
-	position: absolute;
-	top: 0;
-	right: 2px;
-	padding: 4px 6px;
-	font-size: .9em;
-	color: var(--MI_THEME-warn);
-	border-radius: 6px;
-	min-width: 1.6em;
-	text-align: center;
-
-	&.textOver {
-		color: #ff2a2a;
-	}
-}
-
 .footer {
 	display: flex;
 	padding: 0 16px 16px 16px;
@@ -2269,8 +2253,8 @@ html[data-color-scheme=light] .preview {
 	flex: 1;
 	display: grid;
 	grid-auto-flow: row;
-	grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-	grid-auto-rows: 40px;
+	grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+	grid-auto-rows: 44px;
 }
 
 .footerRight {
@@ -2278,8 +2262,8 @@ html[data-color-scheme=light] .preview {
 	margin-left: auto;
 	display: grid;
 	grid-auto-flow: row;
-	grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-	grid-auto-rows: 40px;
+	grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+	grid-auto-rows: 44px;
 	direction: rtl;
 }
 
@@ -2297,7 +2281,8 @@ html[data-color-scheme=light] .preview {
 	}
 
 	&.footerButtonActive {
-		color: var(--MI_THEME-accent);
+		background: var(--MI_THEME-accentedBg);
+		box-shadow: inset 0 -3px currentColor;
 	}
 }
 

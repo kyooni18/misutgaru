@@ -1,0 +1,39 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+.actions, .floating {
+	button {
+		min-inline-size: 36px;
+		min-block-size: 36px;
+		font-variant-numeric: tabular-nums;
+
+		&:focus-visible {
+			outline: 2px solid var(--MI_THEME-fg);
+			outline-offset: -2px;
+		}
+
+		@media (any-pointer: coarse) {
+			min-inline-size: 44px;
+			min-block-size: 44px;
+		}
+	}
+}
+
+// Keep the row in flow on touch devices, including touch laptops.
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+	.floating {
+		position: absolute;
+		inset-block-start: 12px;
+		inset-inline-end: 12px;
+		padding: 0 4px;
+		background: var(--MI_THEME-popup);
+		border-radius: 10px;
+		box-shadow: var(--MI-elev2);
+
+		&[data-hovered="false"]:not(:focus-within) {
+			opacity: 0;
+			pointer-events: none;
+		}
+	}
+}

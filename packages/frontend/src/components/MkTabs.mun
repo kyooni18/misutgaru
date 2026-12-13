@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import c from "./MkTabs.module.scss"
+
+export function tabsView(inputs, services) {
+  return TabStrip(input: inputs, services: services)
+}
+
+struct TabStrip: View {
+  let input
+  let services
+  var body: some View {
+    Element("div", {
+      className: [c.strip, input.centered && c.center, input.upper && c.upper, input.segmented && c.segmented].filter(Boolean).join(" "),
+      role: "group", "aria-label": input.label, ref: services.observe,
+      onKeydown: services.navigate, onWheel: services.scroll,
+    }) {
+      HStack(alignment: .center, spacing: 2) {
+        ForEach(input.items, { id: item => item.id }) { item in
+          TabChoice(item: item, services: services)
+        }
+      }
+        .className(c.row)
+    }
+  }
+}
+
+struct TabChoice: View {
+  let item
+  let services
+  var body: some View {
+    Element("button", {
+      type: "button", className: "_button " + c.choice,
+      "aria-label": item.title,
+      "aria-pressed": item.action ? undefined : String(item.selected),
+      ref: services.tooltip(item.title),
+      onClick: event => services.select(item.index, event),
+    }) {
+      if item.icon {
+        Element("i", { className: item.icon, "aria-hidden": "true" })
+      }
+      if !item.icon || !item.compact || item.selected {
+        Text(item.title)
+      }
+    }
+  }
+}

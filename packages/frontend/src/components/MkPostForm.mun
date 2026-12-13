@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import editorStyles from "./MkPostForm.module.scss"
 import { Element } from '@mun-ui/core'
 import { mfmView } from './MkNote.mfm.mun'
 import { Avatar } from './MkNote.parts.mun'
@@ -97,39 +98,80 @@ export function postFormTargetsView(inputs, emit) {
 // v-model: input during IME composition is not committed until it ends, and
 // `services.slot` hands the elements to autocomplete, caret and focus code.
 export function postFormEditorView(inputs, emit, services) {
-  const { c, t } = inputs
-  const commit = name => event => { if (!event.isComposing) emit(name, event.currentTarget.value) }
-  const forward = name => event => emit(name, event)
-  const composeEnd = name => event => { emit('compositionend', event); emit(name, event.currentTarget.value) }
-  const counter = (remaining, over, className, overClass) => remaining == null ? null
-    : Element('div', { className: cls('_acrylic', className, over && overClass) }, String(remaining))
+  return [PostEditor(input: inputs, emit: emit, services: services)]
+}
 
-  return [
-    Element('div', { className: c.cwOuter, style: { display: inputs.useCw ? '' : 'none' } },
-      Element('input', {
-        className: c.cw, value: inputs.cw, placeholder: t.annotation,
-        onInput: commit('cw'), onKeydown: forward('keydown'), onKeyup: forward('keyup'), onCompositionend: composeEnd('cw'),
-        ref: services.slot('cwInput', null),
-      }),
-      counter(inputs.cwRemaining, inputs.cwOver, c.cwTextCount, c.cwTextOver)),
-    Element('div', { className: cls(c.textOuter, inputs.useCw && c.withCw) },
-      inputs.channelColor == null ? null : Element('div', { className: c.colorBar, style: { background: inputs.channelColor } }),
-      Element('textarea', {
-        className: c.text, value: inputs.text, disabled: inputs.disabled, readOnly: inputs.readOnly, placeholder: inputs.placeholder,
-        'data-testid': 'post-form-text',
-        onInput: commit('text'), onKeydown: forward('keydown'), onKeyup: forward('keyup'), onPaste: forward('paste'),
-        onCompositionupdate: forward('compositionupdate'), onCompositionend: composeEnd('text'),
-        ref: services.slot('textarea', null),
-      }),
-      counter(inputs.textRemaining, inputs.textOver, c.textCount, c.textOver)),
-    Element('input', {
-      className: c.hashtags, value: inputs.hashtags, placeholder: t.hashtags, list: inputs.datalistId,
-      style: { display: inputs.withHashtags ? '' : 'none' },
-      onInput: commit('hashtags'), onCompositionend: composeEnd('hashtags'),
-      ref: services.slot('hashtagsInput', null),
-    }),
-    Element('datalist', { id: inputs.datalistId }, ...inputs.recentHashtags.map(tag => Element('option', { value: tag }).keyed(tag))),
-  ]
+struct PostEditor: View {
+  let input
+  let emit
+  let services
+  var body: some View {
+    let c = input.c
+    let t = input.t
+    let commit = name => event => { if (!event.isComposing) emit(name, event.currentTarget.value) }
+    let forward = name => event => emit(name, event)
+    let composeEnd = name => event => { emit("compositionend", event); emit(name, event.currentTarget.value) }
+    let cwId = input.datalistId + "-cw"
+    let textId = input.datalistId + "-text"
+    Group {
+      Element("div", { className: c.cwOuter, style: { display: input.useCw ? "" : "none" } }) {
+        Element("input", {
+          className: c.cw, value: input.cw, placeholder: t.annotation, disabled: input.disabled,
+          "aria-label": t.annotation, "aria-invalid": String(input.cwOver),
+          "aria-describedby": input.cwRemaining == null ? undefined : cwId,
+          onInput: commit("cw"), onKeydown: forward("keydown"), onKeyup: forward("keyup"), onCompositionend: composeEnd("cw"),
+          ref: services.slot("cwInput", null),
+        })
+        LimitHint(identifier: cwId, remaining: input.cwRemaining, over: input.cwOver, message: t.tooLong)
+      }
+      Element("div", { className: cls(c.textOuter, input.useCw && c.withCw) }) {
+        if input.channelColor != null {
+          Element("div", { className: c.colorBar, style: { background: input.channelColor } })
+        }
+        Element("textarea", {
+          className: c.text, value: input.text, disabled: input.disabled, readOnly: input.readOnly, placeholder: input.placeholder,
+          "aria-label": t.note, "aria-invalid": String(input.textOver),
+          "aria-describedby": input.textRemaining == null ? undefined : textId,
+          "data-testid": "post-form-text",
+          onInput: commit("text"), onKeydown: forward("keydown"), onKeyup: forward("keyup"), onPaste: forward("paste"),
+          onCompositionupdate: forward("compositionupdate"), onCompositionend: composeEnd("text"),
+          ref: services.slot("textarea", null),
+        })
+        LimitHint(identifier: textId, remaining: input.textRemaining, over: input.textOver, message: t.tooLong)
+      }
+      Element("input", {
+        className: c.hashtags, value: input.hashtags, placeholder: t.hashtags, list: input.datalistId,
+        "aria-label": t.hashtags, disabled: input.disabled,
+        style: { display: input.withHashtags ? "" : "none" },
+        onInput: commit("hashtags"), onCompositionend: composeEnd("hashtags"),
+        ref: services.slot("hashtagsInput", null),
+      })
+      Element("datalist", { id: input.datalistId }) {
+        ForEach(input.recentHashtags, { id: tag => tag }) { tag in
+          Element("option", { value: tag })
+        }
+      }
+    }
+  }
+}
+
+struct LimitHint: View {
+  let identifier
+  let remaining
+  let over
+  let message
+  var body: some View {
+    if remaining != null {
+      Element("div", { id: identifier, className: editorStyles.limit }) {
+        if over {
+          Element("strong", { role: "alert" }) {
+            Text(message)
+          }
+        }
+        Text(String(remaining))
+      }
+    }
+  }
 }
 
 // A rounded "show more" toggle like MkCwButton.

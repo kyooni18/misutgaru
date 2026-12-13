@@ -4,118 +4,49 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="[$style.root, { [$style.inline]: inline, [$style.colored]: colored, [$style.mini]: mini, [$style.em]: em }]">
-	<div :class="$style.container">
-		<svg :class="[$style.spinner, $style.bg]" viewBox="0 0 168 168" xmlns="http://www.w3.org/2000/svg">
-			<g transform="matrix(1.125,0,0,1.125,12,12)">
-				<circle cx="64" cy="64" r="64" style="fill:none;stroke:currentColor;stroke-width:14px;"/>
-			</g>
-		</svg>
-		<svg :class="[$style.spinner, $style.fg, { [$style.static]: static }]" viewBox="0 0 168 168" xmlns="http://www.w3.org/2000/svg">
-			<g transform="matrix(1.125,0,0,1.125,12,12)">
-				<path d="M128,64C128,28.654 99.346,0 64,0C99.346,0 128,28.654 128,64Z" style="fill:none;stroke:currentColor;stroke-width:14px;"/>
-			</g>
-		</svg>
-	</div>
-</div>
+<MunIsland as="span" :class="[$style.host, { [$style.inline]: inline || em, [$style.mini]: mini }]" :load="load" :inputs="inputs" @error="report"/>
 </template>
 
 <script lang="ts" setup>
-import { } from 'vue';
-
+import { computed } from 'vue';
+import MunIsland from '@/components/MunIsland.vue';
+import { i18n } from '@/i18n.js';
+import { feedback } from '@/hybrid/feedback.js';
+import type { FeedbackInputs } from '@/hybrid/feedback.js';
 const props = withDefaults(defineProps<{
 	static?: boolean;
 	inline?: boolean;
 	colored?: boolean;
 	mini?: boolean;
 	em?: boolean;
-}>(), {
-	static: false,
-	inline: false,
-	colored: true,
-	mini: false,
-	em: false,
-});
+}>(), { colored: true });
+const inputs = computed<FeedbackInputs>(() => Object.freeze({
+	kind: 'loading',
+	text: i18n.ts.loading,
+	static: props.static,
+	colored: props.colored,
+	compact: props.em || props.inline || props.mini,
+}));
+
+// Recovery must work even when later chunk requests fail.
+const load = async () => feedback;
+const report = (error: unknown) => console.error('Feedback island failed', error);
 </script>
 
 <style lang="scss" module>
-@keyframes loadingIn {
-	to { opacity: 0.8; }
-}
-
-@keyframes spinner {
-	0% {
-		transform: rotate(0deg);
-	}
-	100% {
-		transform: rotate(360deg);
-	}
-}
-
-.root {
-	padding: 24px;
+.host {
+	display: block;
 	text-align: center;
 	cursor: wait;
+	min-block-size: 1.25em;
+	padding: 24px;
 
-	--size: 22px;
-
-	// Quiet by default: fades in only if loading takes a moment, neutral colour.
-	opacity: 0;
-	animation: loadingIn 0.25s ease 0.4s forwards;
-	color: var(--MI_THEME-fg);
-
-	&.colored {
-		color: var(--MI_THEME-fg);
-	}
-
+	&.mini { padding: 16px; }
 	&.inline {
-		display: inline;
-		padding: 0;
-		--size: 20px;
-	}
-
-	&.mini {
-		padding: 16px;
-		--size: 20px;
-	}
-
-	&.em {
 		display: inline-block;
+		min-inline-size: 1em;
 		vertical-align: middle;
 		padding: 0;
-		--size: 1em;
-	}
-}
-
-.container {
-	position: relative;
-	width: var(--size);
-	height: var(--size);
-	margin: 0 auto;
-}
-
-.spinner {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: var(--size);
-	height: var(--size);
-	fill-rule: evenodd;
-	clip-rule: evenodd;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-	stroke-miterlimit: 1.5;
-}
-
-.bg {
-	opacity: 0.12;
-}
-
-.fg {
-	animation: spinner 0.9s linear infinite;
-
-	&.static {
-		animation-play-state: paused;
 	}
 }
 </style>

@@ -38,16 +38,17 @@ window.safeDrawer=()=>{
  navPanel.className=navLayout.root+' '+navBlurStyles.drawerPanel;navPanel.style.width='';
  navPanel.style.setProperty('--navbar-safe-top','47px');navPanel.style.setProperty('--navbar-safe-bottom','34px');navPanel.style.setProperty('--navbar-safe-left','20px');
  const body=document.createElement('div');body.className=navLayout.body;
- const top=document.createElement('div');top.className=navLayout.top;
+ const top=document.createElement('div');top.className=navLayout.head;
+ const list=document.createElement("div");list.className=navLayout.list;
  const middle=document.createElement('div');middle.className=navLayout.middle;middle.style.minHeight='1200px';
- const bottom=document.createElement('div');bottom.className=navLayout.bottom;bottom.textContent='Account';
- body.append(top,middle,bottom);navPanel.append(body);return {top:navLayout.top,bottom:navLayout.bottom,body:navLayout.body};
+ const bottom=document.createElement('div');bottom.className=navLayout.foot;bottom.textContent='Account';
+ top.style.minHeight="80px";list.append(middle);body.append(top,list,bottom);navPanel.append(body);return {top:navLayout.head,bottom:navLayout.foot,body:navLayout.body,list:navLayout.list};
 };
 window.changeActions=()=>actions.publish(Object.freeze({buttonClass:'native-action',actions:[Object.freeze({key:0,text:'Changed',icon:'ti-test',highlighted:true,handler:()=>clicks+=2})]}));
 window.changeBlur=amount=>inputs.publish(Object.freeze({amount})); window.dispose=()=>{disposeCounter();disposeBlur();disposeActions();disposeNav();abort.abort();host.remove();actionsHost.remove();navPanel.remove()};`;
 const numberEntry = `import {createApp,h,ref} from 'vue'; import MkNumber from '/src/components/MkNumber.vue'; const value=ref(100),visible=ref(true); window.numberFixture={change:n=>value.value=n,hide:()=>visible.value=false}; createApp({render:()=>h('main',visible.value?[h(MkNumber,{value:value.value})]:[])}).mount('#app');`;
 const editorEntry = `import {postFormEditor} from '/src/hybrid/post-form.ts'; import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
-const base={c:{},t:{annotation:'CW',hashtags:'Tags'},cw:'',useCw:false,cwRemaining:null,cwOver:false,text:'',textRemaining:null,textOver:false,disabled:false,readOnly:false,placeholder:'',channelColor:null,withHashtags:false,hashtags:'',datalistId:'tags',recentHashtags:[]};
+const base={c:{},t:{annotation:'CW',hashtags:'Tags',note:'Note',tooLong:'Too long'},cw:'',useCw:false,cwRemaining:null,cwOver:false,text:'',textRemaining:null,textOver:false,disabled:false,readOnly:false,placeholder:'',channelColor:null,withHashtags:false,hashtags:'',datalistId:'tags',recentHashtags:[]};
 const inputs=createSnapshotChannel(Object.freeze(base)); const events=[]; const elements={};
 window.editor={events,elements,set:patch=>inputs.publish(Object.freeze({...inputs.getSnapshot(),...patch}))};
 postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});`;
@@ -228,7 +229,8 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
     assert.equal(await page.locator('.' + safeClasses.bottom).evaluate(el => getComputedStyle(el).paddingBottom), '34px');
     const safeBody = page.locator('.' + safeClasses.body);
     assert.equal(await safeBody.evaluate(el => getComputedStyle(el).paddingLeft), '20px');
-    await safeBody.evaluate(el => { el.scrollTop = 400; });
+    const list = page.locator('.' + safeClasses.list);
+    assert.equal(await list.evaluate(el => { el.scrollTop = 400; return el.scrollTop; }), 400);
     assert.equal((await page.locator('.' + safeClasses.top).boundingBox()).y, 0, 'safe header remains pinned while scrolling');
     const safeBlur = await page.locator('[data-pb-amount]').last().boundingBox();
     assert.equal(safeBlur.y, 0, 'blur also covers the status bar');
@@ -515,9 +517,58 @@ test('native post form editor keeps the caret and defers IME input like v-model'
     assert.equal(texts.length, before + 1);
     assert.deepEqual(texts.at(-1), ['text', '> hello world하']);
 
+    // The error describes the field without overlapping the editing surface.
+    await page.evaluate(() => window.editor.set({ textRemaining: -2, textOver: true }));
+    await page.getByRole('alert').waitFor();
+    const field = page.getByRole('textbox', { name: 'Note' });
+    assert.equal(await field.getAttribute('aria-invalid'), 'true');
+    assert.equal(await field.evaluate(el => document.getElementById(el.getAttribute('aria-describedby')).textContent), 'Too long-2');
     // Shell-driven values (a cleared draft) replace the field.
-    await page.evaluate(() => window.editor.set({ text: '' }));
+    await page.evaluate(() => window.editor.set({ text: '', textRemaining: null, textOver: false }));
     await page.waitForFunction(() => document.querySelector('textarea').value === '');
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('narrow native timeline actions stay reachable and activate once', { timeout: 60000 }, async () => {
+  const server = await createServer(config());
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
+    await page.evaluate(async () => {
+      const { note } = await import('/src/hybrid/note.ts');
+      const { createSnapshotChannel } = await import('/src/hybrid/contracts.ts');
+      const host = document.body.appendChild(document.createElement('article'));
+      const appear = {
+        user: { username: 'alice', name: 'Alice' }, text: 'A test note', reactionAcceptance: 'likeOnly',
+        repliesCount: 12, renoteCount: 5, createdAt: new Date().toISOString(), visibility: 'public',
+      };
+      window.actions = [];
+      const services = {
+        i18n: { ts: { reply: 'Reply', menu: 'Menu', clip: 'Clip', like: 'Like', details: 'Details', renote: 'Renote' } },
+        userPage: () => '/profile', avatarUrl: () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+        acct: () => 'alice', link: () => ({}), notePage: () => '/note', formatNumber: String,
+        absoluteTime: () => '', relativeTime: () => '2m', urlPreviewEnabled: () => false,
+        userPreview: () => () => {}, ref: () => () => {}, widthRef: set => el => { if (el) set(host.clientWidth); },
+        live: createSnapshotChannel({ reactionCount: 1, myReaction: null }),
+        openThread: () => {}, reply: () => {}, toggleReact: () => {},
+        showMenu: () => window.actions.push('menu'), renote: () => window.actions.push('renote'), clip: () => window.actions.push('clip'),
+      };
+      const inputs = createSnapshotChannel({ muted: false, appear, note: appear, canRenote: true, settings: { showActionsOnlyHover: true, showClipButton: true } });
+      note.mount(host, { inputs, services, signal: new AbortController().signal, emit: () => {} });
+    });
+    await page.getByRole('button', { name: 'Renote (5)' }).press('Enter');
+    await page.getByRole('button', { name: 'Clip' }).press('Space');
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    assert.deepEqual(await page.evaluate(() => window.actions), ['renote', 'clip', 'menu']);
+    await page.addStyleTag({ content: 'article { font-size: 200%; } button { font: inherit; }' });
+    const targets = await page.locator('article button').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+    assert.equal(targets.length, 6);
+    for (const target of targets) assert.ok(target.left >= 0 && target.right <= 320 && target.width >= 44 && target.height >= 44);
   } finally {
     await browser.close();
     await server.close();

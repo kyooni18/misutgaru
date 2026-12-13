@@ -4,32 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div ref="el" :class="$style.tabs" :style="{ '--tabAnchorName': tabAnchorName }" @wheel="onTabWheel">
-	<div :class="$style.tabsInner">
-		<button
-			v-for="t in tabs"
-			:ref="(el) => tabRefs[t.key] = (el as HTMLElement)"
-			v-tooltip.noDelay="t.title"
-			class="_button"
-			:class="[$style.tab, {
-				[$style.active]: t.key != null && t.key === props.tab,
-				[$style.animate]: prefer.s.animation
-			}]"
-			:style="getTabStyle(t)"
-			:aria-current="t.key != null && t.key === props.tab ? 'page' : undefined"
-			@click="(ev) => onTabClick(t, ev)"
-		>
-			<div :class="$style.tabInner">
-				<i v-if="t.icon" :class="[$style.tabIcon, t.icon]"></i>
-				<div :class="[$style.tabTitle, { [$style.collapsed]: t.iconOnly && t.key !== tab }]"><span>{{ t.title }}</span></div>
-			</div>
-		</button>
-	</div>
-	<div
-		ref="tabHighlightEl"
-		:class="[$style.tabHighlight, { [$style.animate]: prefer.s.animation }]"
-	></div>
-</div>
+<MunIsland :class="$style.host" :load="load" :inputs="inputs" :services="services" @error="report"/>
 </template>
 
 <script lang="ts">
@@ -43,19 +18,22 @@ export type Tab = {
 </script>
 
 <script lang="ts" setup>
-import { nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
-import { prefer } from '@/preferences.js';
-import { genId } from '@/utility/id.js';
-
-const cssAnchorSupported = CSS.supports('position-anchor', '--anchor-name');
-const tabAnchorName = `--${genId()}-currentTab`;
+import { computed } from 'vue';
+import MunIsland from '@/components/MunIsland.vue';
+import { attachTooltip } from '@/directives/tooltip.js';
+import type { TabsInputs, TabsServices } from '@/hybrid/tabs.js';
 
 const props = withDefaults(defineProps<{
-	tabs?: Tab[];
+	tabs?: readonly Tab[];
 	tab?: string;
-	rootEl?: HTMLElement | null;
+	label?: string;
+	centered?: boolean;
+	upper?: boolean;
+	segmented?: boolean;
+	compact?: boolean;
 }>(), {
-	tabs: () => ([] as Tab[]),
+	centered: true,
+	tabs: () => [],
 });
 
 const emit = defineEmits<{
@@ -63,175 +41,51 @@ const emit = defineEmits<{
 	(ev: 'tabClick', key: string): void;
 }>();
 
-const el = useTemplateRef('el');
-const tabHighlightEl = useTemplateRef('tabHighlightEl');
-const tabRefs: Record<string, HTMLElement | null> = {};
+const inputs = computed<TabsInputs>(() => Object.freeze({
+	items: Object.freeze(props.tabs.map((item, index) => Object.freeze({
+		id: item.key ? 'tab-' + item.key : 'action-' + index,
+		index,
+		title: item.title,
+		icon: item.icon,
+		selected: !!item.key && item.key === props.tab,
+		action: !item.key,
+		compact: props.compact || !!item.iconOnly,
+	}))),
+	label: props.label,
+	centered: props.centered,
+	upper: props.upper,
+	segmented: props.segmented,
+}));
 
-function getTabStyle(t: Tab) {
-	if (!cssAnchorSupported) return {};
-	if (t.key === props.tab) {
-		return {
-			anchorName: tabAnchorName,
-		};
-	} else {
-		return {};
-	}
-}
-
-function onTabClick(t: Tab, ev: PointerEvent): void {
-	emit('tabClick', t.key);
-
-	if (t.onClick) {
-		ev.preventDefault();
-		ev.stopPropagation();
-		t.onClick(ev);
-	}
-
-	if (t.key) {
-		emit('update:tab', t.key);
-	}
-}
-
-function renderTab() {
-	if (cssAnchorSupported) return;
-
-	const tabEl = props.tab ? tabRefs[props.tab] : undefined;
-	if (tabEl && tabHighlightEl.value && tabHighlightEl.value.parentElement) {
-		// offsetWidth や offsetLeft は少数を丸めてしまうため getBoundingClientRect を使う必要がある
-		// https://developer.mozilla.org/ja/docs/Web/API/HTMLElement/offsetWidth#%E5%80%A4
-		const parentRect = tabHighlightEl.value.parentElement.getBoundingClientRect();
-		const rect = tabEl.getBoundingClientRect();
-		tabHighlightEl.value.style.width = rect.width + 'px';
-		tabHighlightEl.value.style.left = (rect.left - parentRect.left + tabHighlightEl.value.parentElement.scrollLeft) + 'px';
-	}
-}
-
-function onTabWheel(ev: WheelEvent) {
-	if (ev.deltaY !== 0 && ev.deltaX === 0) {
-		ev.preventDefault();
-		ev.stopPropagation();
-		(ev.currentTarget as HTMLElement).scrollBy({
-			left: ev.deltaY,
-			behavior: 'instant',
-		});
-	}
-	return false;
-}
-
-let ro2: ResizeObserver | null;
-
-onMounted(() => {
-	if (!cssAnchorSupported) {
-		watch([() => props.tab, () => props.tabs], () => {
-			nextTick(() => {
-				renderTab();
-			});
-		}, {
-			immediate: true,
-		});
-
-		if (props.rootEl) {
-			ro2 = new ResizeObserver(() => {
-				if (window.document.body.contains(el.value as HTMLElement)) {
-					nextTick(() => renderTab());
-				}
-			});
-			ro2.observe(props.rootEl);
-			for (const tab of Object.values(tabRefs)) if (tab) ro2.observe(tab);
+const services = Object.freeze<TabsServices>({
+	select(index, event) {
+		const item = props.tabs[index];
+		if (!item || (props.segmented && item.key === props.tab)) return;
+		emit('tabClick', item.key);
+		if (item.onClick) {
+			event.preventDefault();
+			event.stopPropagation();
+			item.onClick(event);
 		}
-	}
+		if (item.key) emit('update:tab', item.key);
+	},
+	tooltip(title) {
+		let dispose: (() => void) | undefined;
+		return element => {
+			dispose?.();
+			dispose = element ? attachTooltip(element, title, { noDelay: true }) : undefined;
+		};
+	},
 });
 
-onUnmounted(() => {
-	if (ro2) ro2.disconnect();
-});
+const load = () => import('@/hybrid/tabs.js').then(m => m.tabs);
+const report = (error: unknown) => console.error('Tab strip failed', error);
 </script>
 
-<style lang="scss" module>
-.tabs {
-	display: block;
-	position: relative;
-	margin: 0;
-	height: var(--height);
-	font-size: 0.8em;
-	text-align: center;
-	overflow-x: auto;
-	overflow-y: hidden;
-	scrollbar-width: none;
-	// overflowing tabs fade out at the edges instead of being cut off
-	-webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
-	mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
-}
-
-.tabsInner {
-	display: inline-block;
-	height: var(--height);
-	white-space: nowrap;
-}
-
-.tab {
-	display: inline-block;
-	position: relative;
-	padding: 0 10px;
-	height: 100%;
-	font-weight: normal;
-	opacity: 0.7;
-
-	&:hover {
-		opacity: 1;
-	}
-
-	&.active {
-		opacity: 1;
-	}
-
-	&.animate {
-		transition: opacity var(--MI-dur) var(--MI-easeOut);
-	}
-}
-
-.tabInner {
-	display: flex;
-	align-items: center;
-}
-
-.tabTitle {
-	display: grid;
-	grid-template-columns: 1fr;
-	opacity: 1;
-	transition: grid-template-columns var(--MI-dur) var(--MI-easeOut), opacity var(--MI-durFast) var(--MI-easeOut);
-
-	> span {
-		min-width: 0;
-		overflow: hidden;
-		padding-left: 4px;
-	}
-
-	&.collapsed {
-		grid-template-columns: 0fr;
-		opacity: 0;
-	}
-}
-
-.tabHighlight {
-	position: absolute;
-	bottom: 0;
-	height: 3px;
-	background: var(--MI_THEME-accent);
-	// a short pill centred under the tab rather than a full-width rule
-	clip-path: inset(0 max(0px, calc(50% - 12px)) round 2px 2px 0 0);
-	transition: none;
-	pointer-events: none;
-
-	&.animate {
-		transition: width 0.3s var(--MI-easeOut), left 0.3s var(--MI-easeOut);
-	}
-}
-
-@supports (position-anchor: --anchor-name) {
-	.tabHighlight {
-		left: anchor(var(--tabAnchorName) start);
-		width: anchor-size(var(--tabAnchorName) width);
-	}
+<style module lang="scss">
+.host {
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
 }
 </style>

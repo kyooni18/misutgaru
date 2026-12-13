@@ -35,7 +35,7 @@ const inputs = computed<UserOnlineIndicatorInputs>(() => {
 // One ref callback per text, so re-renders with the same label keep the tooltip.
 const tooltipRefs = new Map<string, (element: HTMLElement | null) => void>();
 const services: UserOnlineIndicatorServices = Object.freeze({
-	tooltip(text) {
+	tooltip(text: string) {
 		let callback = tooltipRefs.get(text);
 		if (!callback) {
 			let cleanup: (() => void) | undefined;

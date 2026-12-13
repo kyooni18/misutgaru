@@ -1,0 +1,75 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+.strip {
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	scrollbar-width: none;
+	font-size: .9em;
+}
+
+.strip .row {
+	width: max-content;
+	min-height: var(--height, 44px);
+}
+
+.center .row {
+	margin-inline: auto;
+}
+
+.row .choice {
+	display: inline-flex;
+	position: relative;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	box-sizing: border-box;
+	flex: none;
+	max-width: none;
+	min-inline-size: 44px;
+	min-block-size: var(--height, 44px);
+	padding-inline: 12px;
+	white-space: nowrap;
+	border-radius: 9px;
+	font-weight: 500;
+
+	&:focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: -3px;
+	}
+
+	@media (hover: hover) {
+		&:hover { background: var(--MI-hairline); }
+	}
+
+	&:active { background: var(--MI_THEME-buttonHoverBg); }
+
+	&[aria-pressed="true"] {
+		font-weight: 700;
+		background: var(--MI_THEME-accentedBg);
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset-inline: 12px;
+			inset-block-end: 3px;
+			height: 3px;
+			border-radius: 3px;
+			background: currentColor;
+			background: color-mix(in srgb, currentColor 65%, var(--MI_THEME-accent));
+		}
+	}
+}
+
+.upper .choice[aria-pressed="true"]::after {
+	inset-block: 3px auto;
+}
+
+.segmented .row {
+	min-width: 100%;
+
+	.choice {
+		flex: 1 0 auto;
+	}
+}

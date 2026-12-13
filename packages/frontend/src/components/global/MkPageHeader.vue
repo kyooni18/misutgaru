@@ -21,12 +21,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<template v-if="compactTimelineBar">
 			<div :class="$style.headingSlot">
 				<Transition :enterActiveClass="$style.headingEnterActive" :leaveActiveClass="$style.headingLeaveActive" :enterFromClass="$style.headingEnterFrom" :leaveToClass="$style.headingLeaveTo">
-					<div v-if="mobileSection === 'timeline'" key="timeline" ref="sourceStrip" :class="$style.sourceStrip" role="group" :aria-label="i18n.ts.timeline">
-						<button v-for="source in tabs" :key="source.key" v-tooltip.noDelay="source.title" class="_button" :class="[$style.sourceButton, { [$style.sourceSelected]: source.key === tab }]" :aria-label="source.title" :aria-pressed="source.key === tab" @click="selectSource(source, $event)">
-							<i v-if="source.icon" :class="source.icon" aria-hidden="true"></i>
-							<span :class="{ [$style.sourceLabel]: source.icon }" @transitionend="revealSource"><span>{{ source.title }}</span></span>
-						</button>
-					</div>
+					<XTabs v-if="mobileSection === 'timeline'" key="timeline" :label="i18n.ts.timeline" :centered="false" compact :tabs="tabs" :tab="tab" @update:tab="key => emit('update:tab', key)"/>
 					<div v-else :key="mobileSection" :class="$style.sectionHeading">{{ mobileSection === 'notifications' ? i18n.ts.notifications : i18n.ts.widgets }}</div>
 				</Transition>
 			</div>
@@ -57,12 +52,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 					</div>
 				</div>
 			</div>
-			<XTabs v-if="!narrow || hideTitle" :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
+			<XTabs v-if="!narrow || hideTitle" :class="$style.tabs" :tab="tab" :tabs="tabs" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
 		</template>
 		<MunIsland v-if="!compactTimelineBar && ((!thin_ && narrow && !hideTitle) || (actions && actions.length > 0))" :class="$style.buttons" :load="loadActions" :inputs="actionInputs" :services="actionServices" @error="reportActionError"/>
 	</div>
 	<div v-if="!compactTimelineBar && (narrow && !hideTitle) && hasTabs" :class="[$style.lower, { [$style.slim]: narrow, [$style.thin]: thin_ }]">
-		<XTabs :class="$style.tabs" :tab="tab" :tabs="tabs" :rootEl="el" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
+		<XTabs :class="$style.tabs" :tab="tab" :tabs="tabs" @update:tab="key => emit('update:tab', key)" @tabClick="onTabClick"/>
 	</div>
 </div>
 </template>
@@ -85,7 +80,7 @@ export type PageHeaderProps = {
 </script>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, ref, inject, useTemplateRef, computed, watch, nextTick, useCssModule } from 'vue';
+import { onMounted, onUnmounted, ref, inject, useTemplateRef, computed, useCssModule } from 'vue';
 import MunIsland from '@/components/MunIsland.vue';
 import { attachTooltip } from '@/directives/tooltip.js';
 import { mobileSection } from '@/utility/mobile-section.js';
@@ -134,26 +129,6 @@ const shell = inject(DI.mobileShell, null);
 // Phone shell: the bottom bar is gone, so nav / notifications / widgets live up here.
 const mobileNav = computed(() => shell != null && shell.isMobile.value && !thin_ && $i != null);
 const compactTimelineBar = computed(() => mobileNav.value && props.displayMyAvatar && hasTabs.value);
-const sourceStrip = useTemplateRef('sourceStrip');
-
-function selectSource(source: Tab, ev: PointerEvent) {
-	if (source.onClick) source.onClick(ev);
-	if (source.key) emit('update:tab', source.key);
-}
-
-// Scroll only the strip, never the document or feed. Swiping does not select a source.
-async function revealSource() {
-	await nextTick();
-	const strip = sourceStrip.value;
-	const selected = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
-	if (!strip || !selected) return;
-	const viewport = strip.getBoundingClientRect();
-	const item = selected.getBoundingClientRect();
-	const delta = item.left < viewport.left ? item.left - viewport.left : item.right > viewport.right ? item.right - viewport.right : 0;
-	strip.scrollBy({ left: delta, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches || !prefer.s.animation ? 'instant' : 'smooth' });
-}
-
-watch([() => props.tab, sourceStrip], revealSource, { flush: 'post' });
 
 const menuIndicated = computed(() => {
 	for (const def in navbarItemDef) {
@@ -173,7 +148,7 @@ const preventDrag = (ev: TouchEvent) => {
 
 const top = () => {
 	if (el.value) {
-		scrollToTop(el.value as HTMLElement, { behavior: 'smooth' });
+		scrollToTop(el.value as HTMLElement, { behavior: prefer.s.animation && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
 	}
 };
 
@@ -197,7 +172,6 @@ onMounted(() => {
 		ro = new ResizeObserver((entries, observer) => {
 			if (el.value && el.value.parentElement && window.document.body.contains(el.value as HTMLElement)) {
 				narrow.value = el.value.parentElement.offsetWidth < 500;
-				void revealSource();
 			}
 		});
 		ro.observe(el.value.parentElement as HTMLElement);
@@ -396,8 +370,8 @@ onUnmounted(() => {
 	gap: 2px;
 
 	.button {
-		width: max(44px, 2.75rem);
-		height: max(44px, 2.75rem);
+		width: 44px;
+		height: 44px;
 		border-radius: 999px;
 		transition: background 160ms var(--MI-easeOut), color 160ms var(--MI-easeOut), transform 120ms var(--MI-easeOut);
 	}
@@ -454,72 +428,6 @@ onUnmounted(() => {
 	text-align: start;
 }
 
-.sourceStrip {
-	display: flex;
-	min-width: 0;
-	overflow-x: auto;
-	overscroll-behavior-x: contain;
-	scrollbar-width: none;
-	&::-webkit-scrollbar { display: none; }
-}
-
-.sourceButton {
-	position: relative;
-	display: flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	gap: 0;
-	min-width: 44px;
-	min-height: max(44px, 2.75rem);
-	padding: 0 10px;
-	box-sizing: border-box;
-	border-radius: 12px;
-	font-weight: 600;
-	white-space: nowrap;
-	color: var(--MI_THEME-pageHeaderFg);
-
-	// Flat selection: unselected sources recede, the selected one gets an underline
-	// rather than a filled pill.
-	opacity: 0.6;
-	transition: opacity var(--MI-durFast) var(--MI-easeOut);
-
-	&.sourceSelected {
-		opacity: 1;
-
-		&::after {
-			content: "";
-			position: absolute;
-			inset-inline: 12px;
-			bottom: 4px;
-			height: 2px;
-			border-radius: 2px;
-			background: var(--MI_THEME-accent);
-		}
-	}
-}
-
-.sourceLabel {
-	display: grid;
-	grid-template-columns: 0fr;
-	opacity: 0;
-	transition: grid-template-columns var(--MI-dur) var(--MI-easeOut), opacity var(--MI-durFast) var(--MI-easeOut);
-
-	> span {
-		min-width: 0;
-		overflow: hidden;
-		&::before { content: '\00a0'; }
-	}
-}
-.sourceSelected .sourceLabel {
-	grid-template-columns: 1fr;
-	opacity: 1;
-}
-
-@container (min-width: 460px) {
-	.sourceLabel { grid-template-columns: 1fr; opacity: 1; }
-}
-
 .sectionHeading {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -565,20 +473,6 @@ onUnmounted(() => {
 	background: var(--MI_THEME-indicator);
 }
 
-.sourceButton,
-.button {
-	&:focus-visible {
-		outline: 2px solid var(--MI_THEME-focus);
-		outline-offset: -2px;
-	}
-}
-
-@media (hover: hover) {
-	.sourceButton:hover {
-		opacity: 1;
-	}
-}
-
 .title {
 	min-width: 0;
 	line-height: 1.2;
@@ -589,8 +483,7 @@ onUnmounted(() => {
 }
 
 .subtitle {
-	opacity: 0.6;
-	font-size: 0.8em;
+	font-size: 0.85em;
 	font-weight: normal;
 	white-space: nowrap;
 	overflow: hidden;

@@ -1,0 +1,52 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import c from "./MkFeedback.module.scss"
+
+export function feedbackView(input, retry) {
+  return Feedback(input: input, retry: retry)
+}
+
+struct Feedback: View {
+  let input
+  let retry
+  var body: some View {
+    if input.kind === "loading" {
+      Element("span", {
+        role: "status", className: c.progress,
+        "aria-label": input.compact ? input.text : undefined,
+      }) {
+        Element("span", {
+          "aria-hidden": "true",
+          className: [c.spinner, input.static && c.paused, input.colored && c.colored].filter(Boolean).join(" "),
+        })
+        if !input.compact {
+          Text(input.text)
+        }
+      }
+    } else {
+      VStack(alignment: .center, spacing: 12) {
+        if input.image {
+          Element("img", { src: input.image, alt: "", draggable: false, className: c.art })
+        } else {
+          Element("i", {
+            className: "ti " + c.icon + " " + (input.kind === "error" ? "ti-alert-circle" : input.kind === "empty" ? "ti-inbox" : "ti-zoom-question"),
+            "aria-hidden": "true",
+          })
+        }
+        Element("div", { role: input.kind === "error" ? "alert" : "status", className: c.message }) {
+          Text(input.text)
+        }
+        if input.retry {
+          Element("button", { type: "button", className: "_button " + c.retry, onClick: retry }) {
+            Element("i", { className: "ti ti-refresh", "aria-hidden": "true" })
+            Text(input.retry)
+          }
+        }
+      }
+        .frame(maxWidth: .infinity)
+        .className(c.result)
+    }
+  }
+}

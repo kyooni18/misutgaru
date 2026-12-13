@@ -8,6 +8,7 @@
 // snapshot plus stable services to this island. Layout, typography and motion
 // are Mün modifiers; responsive sizes follow the measured note width the way
 // the old container queries did.
+import c from "./MkNote.module.scss"
 import { mfmView } from "./MkNote.mfm.mun"
 import { theme, motion, Icon, Time, PillButton, FooterButton, Avatar } from "./MkNote.parts.mun"
 import { MediaList } from "./MkNote.media.mun"
@@ -22,18 +23,20 @@ export function noteView(input, services) {
 
 /** Sizes the former @container rules chose, keyed by the note width. */
 function metrics(width, hoverActions) {
-  const footerGap = hoverActions ? 0 : width <= 300 ? 8 : width <= 350 ? 12 : width <= 400 ? 18 : width <= 500 ? 0 : 20
+  const footerGap = hoverActions || width <= 500 ? 0 : 12
   return {
-    fontSize: width <= 500 ? "0.9em" : width <= 580 ? "0.95em" : "1.05em",
-    article: width <= 480 ? [14, 16] : width <= 500 ? [20, 22] : width <= 580 ? [24, 26] : [28, 32],
-    renote: width <= 480 ? [8, 16, 0] : width <= 500 ? [10, 22, 0] : width <= 580 ? [12, 26, 0] : [16, 32, 8],
-    tip: width <= 480 ? [8, 16, 0] : [16, 32, 8],
+    fontSize: width <= 500 ? "0.95em" : "1em",
+    article: width <= 480 ? [14, 16] : width <= 580 ? [18, 20] : [22, 24],
+    renote: width <= 480 ? [8, 16, 0] : width <= 580 ? [10, 20, 0] : [14, 24, 4],
+    tip: width <= 480 ? [8, 16, 0] : width <= 580 ? [10, 20, 0] : [14, 24, 4],
     collapsedRenote: width <= 480 ? [16, 9, 4] : [32, 18, 0],
-    avatar: width <= 300 ? 44 : width <= 450 ? 46 : width <= 580 ? 50 : 58,
-    avatarGap: width <= 450 ? 10 : 14,
+    avatar: width <= 350 ? 36 : width <= 450 ? 40 : 48,
+    avatarGap: width <= 450 ? 10 : 12,
     stickyTop: width <= 450 ? 14 : 22,
+    floating: hoverActions,
     footerGap: footerGap,
     footerSpread: !hoverActions && width <= 500,
+    fullRow: width <= 390,
     footerBottom: width <= 500 ? -8 : -14,
     colorBar: width <= 350 ? [6, 4] : [8, 5],
     quotePadding: width <= 250 ? 12 : 16,
@@ -65,7 +68,7 @@ struct Note: View {
   @State var width = lastWidth.value
   @State var hovering = false
   var body: some View {
-    let m = metrics(width, input.settings.showActionsOnlyHover)
+    let m = metrics(width, input.settings.showActionsOnlyHover && width > 500)
     Group {
       if input.muted !== false {
         MutedNote(input: input, services: services)
@@ -286,11 +289,12 @@ struct NoteHeader: View {
           .cornerRadius(3)
           .style({ flexShrink: 0, alignSelf: "center", marginRight: "0.5em" })
       }
-      // MkAcct: a remote host is dimmed after the username.
+      // Keep the remote domain readable alongside the local name.
       Element("span", {},
         `@${note.user.username}`,
-        note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`).opacity(0.5) : null)
+        note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`) : null)
         .padding({ trailing: 8 })
+        .fontSize("90%")
         .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
         HStack(spacing: 3) {
@@ -538,35 +542,35 @@ struct Footer: View {
     let settings = input.settings
     let ts = services.i18n.ts
     let likeOnly = appear.reactionAcceptance === "likeOnly"
-    let floating = settings.showActionsOnlyHover
-    let gap = m.footerSpread ? 0 : m.footerGap
+    let floating = m.floating
+    let gap = m.footerGap
+    let inset = m.fullRow ? m.avatar + m.avatarGap : 8
     HStack(alignment: .center, spacing: 0) {
       if !input.mock {
         FooterButton(icon: "ti-message-2", label: ts.details, spacing: gap, onActivate: services.openThread, rowHovering: hovering, compact: floating, settings: settings)
       }
-      FooterButton(icon: "ti-arrow-back-up", count: appear.repliesCount > 0 ? services.formatNumber(appear.repliesCount) : null, spacing: gap, onActivate: services.reply, rowHovering: hovering, compact: floating, settings: settings)
+      FooterButton(icon: "ti-arrow-back-up", count: appear.repliesCount > 0 ? services.formatNumber(appear.repliesCount) : null, label: ts.reply, spacing: gap, onActivate: services.reply, rowHovering: hovering, compact: floating, settings: settings)
       if input.canRenote {
-        FooterButton(icon: "ti-repeat", count: appear.renoteCount > 0 ? services.formatNumber(appear.renoteCount) : null, spacing: gap, elementRef: services.ref("renoteButton"), onPress: services.renote, rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-repeat", count: appear.renoteCount > 0 ? services.formatNumber(appear.renoteCount) : null, label: ts.renote, spacing: gap, elementRef: services.ref("renoteButton"), onActivate: services.renote, rowHovering: hovering, compact: floating, settings: settings)
       } else {
-        FooterButton(icon: "ti-ban", disabled: true, spacing: gap, rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-ban", label: ts.renote, disabled: true, spacing: gap, rowHovering: hovering, compact: floating, settings: settings)
       }
       FooterButton(
         icon: likeOnly && live.myReaction != null ? "ti-heart-filled" : live.myReaction != null ? "ti-minus" : likeOnly ? "ti-heart" : "ti-plus",
         count: (likeOnly || settings.showReactionsCount) && live.reactionCount > 0 ? services.formatNumber(live.reactionCount) : null,
         tint: likeOnly && live.myReaction != null ? theme.love : live.myReaction != null ? theme.accent : null,
-        spacing: gap, elementRef: services.ref("reactButton"), onActivate: services.toggleReact, rowHovering: hovering, compact: floating, settings: settings)
+        label: likeOnly ? ts.like : ts.doReaction,
+        spacing: gap, elementRef: services.ref("reactButton"), selected: live.myReaction != null, onActivate: services.toggleReact, rowHovering: hovering, compact: floating, settings: settings)
       if settings.showClipButton {
-        FooterButton(icon: "ti-paperclip", spacing: gap, elementRef: services.ref("clipButton"), onPress: services.clip, rowHovering: hovering, compact: floating, settings: settings)
+        FooterButton(icon: "ti-paperclip", label: ts.clip, spacing: gap, elementRef: services.ref("clipButton"), onActivate: services.clip, rowHovering: hovering, compact: floating, settings: settings)
       }
-      FooterButton(icon: "ti-dots", spacing: 0, elementRef: services.ref("menuButton"), onPress: services.showMenu, rowHovering: hovering, compact: floating, settings: settings)
+      FooterButton(icon: "ti-dots", label: ts.menu, spacing: 0, elementRef: services.ref("menuButton"), onActivate: services.showMenu, rowHovering: hovering, compact: floating, settings: settings)
     }
-      .frame({ maxWidth: m.footerSpread ? 360 : null })
+      .className(floating ? c.floating : c.actions)
       .style(floating
-        ? { position: "absolute", top: "12px", right: "12px", zIndex: 1, padding: "0 4px", background: theme.popup, borderRadius: "8px", boxShadow: "var(--MI-elev2)" }
-        : { position: "relative", zIndex: 1, marginBottom: `${m.footerBottom}px`, marginLeft: "-8px", justifyContent: m.footerSpread ? "space-between" : "flex-start", width: m.footerSpread ? "100%" : "auto" })
-      .opacity(floating && !hovering ? 0 : 1)
-      .allowsHitTesting(!floating || hovering)
-      .animation(motion(settings, "ease"), value: hovering)
+        ? { zIndex: 1, maxWidth: "calc(100% - 24px)", flexWrap: "wrap" }
+        : { position: "relative", flexWrap: "wrap", zIndex: 1, marginTop: "4px", marginBottom: `${m.footerBottom}px`, marginInlineStart: `-${inset}px`, justifyContent: m.footerSpread ? "space-between" : "flex-start", width: `calc(100% + ${inset}px)`, maxWidth: m.footerSpread ? 360 : "100%" })
+      .withProps({ "data-hovered": String(hovering) })
   }
 }
 

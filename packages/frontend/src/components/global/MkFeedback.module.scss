@@ -1,0 +1,72 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+.result {
+	padding: 28px 16px;
+	text-align: center;
+	overflow-wrap: anywhere;
+
+	.icon {
+		font-size: 1.6em;
+	}
+
+	.art {
+		max-inline-size: 100%;
+		block-size: 96px;
+		object-fit: contain;
+		border-radius: var(--MI-radius);
+	}
+
+	.message {
+		max-width: 40ch;
+		line-height: 1.5;
+		font-weight: 500;
+	}
+
+	.retry {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 8px 16px;
+		border-radius: 10px;
+		background: var(--MI_THEME-buttonBg);
+		font-weight: 600;
+
+		&:hover { background: var(--MI_THEME-buttonHoverBg); }
+		&:focus-visible { outline: 2px solid currentColor; }
+	}
+}
+
+.progress {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	font-size: .9em;
+	vertical-align: middle;
+	overflow-wrap: anywhere;
+}
+
+.spinner {
+	flex: none;
+	box-sizing: border-box;
+	inline-size: 1.15em;
+	block-size: 1.15em;
+	border-radius: 50%;
+	border: 2px solid var(--MI_THEME-divider);
+	border-top-color: currentColor;
+	border-inline-end-color: currentColor;
+
+	&.colored { color: var(--MI_THEME-accent); }
+
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(.paused) { animation: spin .9s linear infinite; }
+	}
+}
+
+@keyframes spin {
+	to { transform: rotate(1turn); }
+}
