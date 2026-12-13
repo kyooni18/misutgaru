@@ -655,27 +655,56 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
   }
 });
 
-test('floating Mün navigation keeps mobile destinations when tabs move to the bottom', { timeout: 60000 }, async () => {
+test('Mün navigation preserves destinations, filters, drawer actions and keyboard access across shell sizes', { timeout: 60000 }, async () => {
   const options = config();
   const mocks = {
     '/number.js': `
       import {createApp, h, ref} from 'vue';
       import Header from '/src/components/global/MkPageHeader.vue';
       import Tabs from '/src/components/MkTabs.vue';
+      import Dock from '/src/ui/_common_/mobile-post-button.vue';
+      import {sidebar} from '/src/hybrid/sidebar.ts';
+      import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
+      const dock = ref(false), feed = ref(false), files = ref(false);
+      window.showFeed = () => { feed.value = true; dock.value = true; };
+      window.mountSide = () => {
+        const el = document.createElement('div');
+        el.id = 'sidebar';
+        el.style.cssText = 'height:calc(100vh - 16px);width:234px;position:fixed;top:8px;left:10px';
+        document.body.append(el);
+        const item = (key, title, icon) => ({key, title, icon:'ti ti-'+icon});
+        const inputs = createSnapshotChannel({
+          account:{name:'Min',username:'min',host:'example.org',avatarUrl:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='},
+          blur:true,homeActive:true,
+          text:{home:'Home',navbar:'Navigation',pinned:'Pinned',edit:'Edit',note:'Compose',widgets:'Widgets',account:'Account',unread:'Unread'},
+          primary:[item('search','Search','search'),{...item('alerts','Notifications','bell'),indicated:true,count:'7'}],
+          slots:[item('chat','Chat','messages'),item('drive','Drive','cloud'),item('clips','Clips','paperclip'),item('channels','Channels','device-tv')],
+          secondary:[item('settings','Settings','settings'),item('explore','Explore','hash'),item('more','More','grid-dots')],
+        });
+        window.rail = () => {el.style.width = '72px';inputs.publish({...inputs.getSnapshot(),rail:true})};
+        sidebar.mount(el,{inputs,signal:new AbortController().signal,emit:()=>{},services:{
+          open:key=>window.last=key,compose:()=>window.last='compose',editSlots:()=>window.last='edit',
+        }});
+      };
       import {prefer} from '@/preferences.js';
       const bottom = ref(false), mobile = ref(true), tab = ref('home');
       const tabs = ['home', 'planet', 'users', 'world'].map(key => ({ title: key, iconOnly: true, icon: 'ti ti-' + key, key }));
       window.mode = (below, phone, blur) => { bottom.value = below; mobile.value = phone; prefer.s.useBlurEffect = blur; };
       const app = createApp({ render: () => {
-        const props = { tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } };
+        const props = { tabs: feed.value ? tabs.map(t => ({ ...t, iconOnly: false })) : tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } };
         return [
           h(Header, { ...(bottom.value ? {} : props), displayMyAvatar: true, canOmitTitle: true,
+            feed: feed.value ? { name:tab.value, icon:'ti ti-'+tab.value, filters:[
+              {key:'files', label:'Files only', icon:'ti ti-photo', enabled:files.value, toggle:()=>{files.value=!files.value}},
+              {key:'replies', label:'Replies', icon:'ti ti-messages', disabled:files.value, enabled:false},
+            ] } : undefined,
             overridePageMetadata: { title: 'Timeline' },
             actions: [{text:'Options', icon:'ti ti-adjustments', handler:()=>{}}] }),
+          dock.value && mobile.value ? h(Dock, {dock:true}) : null,
           bottom.value ? h(Tabs, {...props, centered:true, tabHighlightUpper:true, blur:prefer.s.useBlurEffect}) : null,
         ];
       }});
-      app.provide('shell', {isMobile: mobile, openDrawer() { window.opened = true; }});
+      app.provide('shell', {isMobile: mobile, timelineDock:dock, openDrawer() { window.opened = true; }});
       app.mount('#app');
     `,
     '@/preferences.js': "import {reactive} from 'vue'; export const prefer=reactive({s:{useBlurEffect:true}})",
@@ -683,10 +712,10 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
     '@/utility/identity-services.js': "export const noteSettings={value:{}}, identityServices={userPage:()=>'',acct:()=>'',avatarUrl:()=>'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}",
     '@/directives/tooltip.js': 'export function attachTooltip() {}',
     '@/navbar.js': 'export const navbarItemDef={}',
-    '@/os.js': 'export function popupMenu() {}',
+    '@/os.js': 'export function popupMenu() {} export function post(){window.last="compose"}',
     '@/accounts.js': 'export function getAccountMenu() {}',
     '@/i.js': 'export const $i={hasUnreadNotification:true}',
-    '@/i18n.js': "export const i18n={ts:{timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
+    '@/i18n.js': "export const i18n={ts:{filter:'Filters',note:'Compose',timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
   };
   options.plugins.unshift({
     name: 'header-fixture', enforce: 'pre',
@@ -727,6 +756,37 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
     await page.locator('#app').evaluate(el => { el.scrollTop = 400; });
     await button('world').click();
     await page.waitForFunction(() => document.querySelector('#app').scrollTop === 0);
+    await page.setViewportSize({ width: 320, height: 540 });
+    await page.evaluate(() => { window.mode(false, true, true); window.showFeed(); });
+    await button('Filters').click();
+    await page.addStyleTag({ content: 'header [role="group"] button i { display: inline-block; width: 24px }' });
+    await button('Files only').click();
+    await page.waitForFunction(() => {
+      const tab = document.querySelector('header button[aria-label="world"]');
+      const strip = tab.closest('[role="group"]').getBoundingClientRect();
+      return tab.getBoundingClientRect().right <= strip.right + 1;
+    });
+    await page.getByRole('button', { name: 'Files only', pressed: true }).waitFor();
+    assert.ok(await button('Replies').isDisabled());
+    await page.keyboard.press('Escape');
+    await button('Files only').waitFor({ state: 'detached' });
+    assert.equal(await button('Filters').evaluate(el => document.activeElement === el), true);
+    await button('Notifications, Unread').click();
+    await page.getByRole('heading', { name: 'Notifications' }).waitFor();
+    await page.locator('nav').getByRole('button', {name:'Timeline'}).click();
+    await button('Compose').click();
+    assert.equal(await page.evaluate(() => window.last), 'compose');
+    await page.setViewportSize({ width: 1280, height: 830 });
+    await page.evaluate(() => { window.mode(false, false, true); window.mountSide(); });
+    const nav = page.getByRole('navigation', { name: 'Navigation' });
+    await nav.getByRole('button', { name: 'Drive' }).click();
+    assert.equal(await page.evaluate(() => window.last), 'drive');
+    await page.evaluate(() => window.rail());
+    await page.setViewportSize({ width: 680, height: 500 });
+    await nav.getByRole('button', { name: 'More' }).press('Enter');
+    assert.equal(await page.evaluate(() => window.last), 'more');
+    await nav.getByRole('button', { name: 'Compose' }).click();
+    assert.equal(await page.evaluate(() => window.last), 'compose');
   } finally {
     await browser.close();
     await server.close();

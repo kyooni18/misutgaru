@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+@use '../../control-depth' as depth;
 .root {
 	--gutter: 10px;
 	--dock: calc(78px + env(safe-area-inset-bottom, 0px));
@@ -9,10 +10,7 @@
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
 	height: 100%;
-	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
-	background: var(--MI_THEME-panel);
-	border-radius: 28px;
-	box-shadow: 0 0 0 1px var(--MI-hairline), 0 6px 24px -12px var(--MI_THEME-shadow);
+	color: var(--MI_THEME-fg);
 	overflow: hidden;
 }
 .drawer {
@@ -72,7 +70,7 @@
 	&[aria-current] {
 		background: color-mix(in srgb, var(--MI_THEME-accent) 17%, var(--MI_THEME-panel));
 		font-weight: 700;
-		box-shadow: inset 3px 0 currentColor;
+		@include depth.recessed;
 	}
 }
 .label { overflow-wrap: anywhere; }
@@ -120,7 +118,7 @@
 	position: absolute;
 	inset: auto 0 0;
 	padding: 12px calc(var(--gutter) + 4px) calc(14px + env(safe-area-inset-bottom, 0px));
-	background: linear-gradient(transparent, var(--MI_THEME-panel) 68%);
+	background: linear-gradient(transparent, var(--MI_THEME-bg) 86%);
 	pointer-events: none;
 }
 .dock .compose {
@@ -131,7 +129,8 @@
 	background: var(--MI_THEME-fg);
 	color: var(--MI_THEME-panel);
 	font-weight: 650;
-	box-shadow: 0 5px 14px var(--MI_THEME-shadow);
+	@include depth.raised;
+	&:active { @include depth.recessed; }
 }
 .root button, .preview {
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }

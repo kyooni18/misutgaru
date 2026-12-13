@@ -15,7 +15,7 @@ struct FloatingTabs: View {
   let input
   let services
   var body: some View {
-    Element("div", { className: bar.bar + " " + bar.bottom }) {
+    Element("div", { className: bar.bar + " " + bar.bottom, "data-bottom-tabs": "" }) {
       if input.blur {
         Element("div", { className: bar.blur, "aria-hidden": "true" }) {
           floatingBarView("bottom")
@@ -32,7 +32,7 @@ struct TabStrip: View {
   var body: some View {
     Element("div", {
       className: [c.strip, input.centered && c.center, input.upper && c.upper, input.segmented && c.segmented].filter(Boolean).join(" "),
-      role: "group", "aria-label": input.label, ref: services.observe,
+      role: "group", "aria-label": input.label, ref: services.observe(),
       onKeydown: services.navigate, onWheel: services.scroll,
     }) {
       HStack(alignment: .center, spacing: 2) {
@@ -41,6 +41,7 @@ struct TabStrip: View {
         }
       }
         .className(c.row)
+        .style({ width: "max-content", maxWidth: "none" })
     }
   }
 }

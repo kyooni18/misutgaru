@@ -2,21 +2,57 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-
-// Native Mün floating compose button for mobile layouts. The Vue host owns the
-// scroll tracking and the compose service; this view only renders the button.
-
-import { Element } from '@mun-ui/core'
-import c from './mobile-post-button.module.scss'
-
-const cls = (...names) => names.filter(Boolean).join(' ')
+import { floatingBarView } from "../../components/global/MkPageHeader.actions.mun"
+import c from "./mobile-post-button.module.scss"
 
 export function mobilePostButtonView(inputs, services) {
-  return Element('button', {
-    className: cls('_button', c.root, inputs.tucked && c.tucked),
-    'aria-label': inputs.label,
-    onClick: () => services.post(),
-  },
-    Element('i', { className: 'ti ti-pencil' }),
-  )
+  return MobileControls(input: inputs, services: services)
+}
+
+struct MobileControls: View {
+  let input
+  let services
+  var body: some View {
+    if input.dock {
+      Element("div", { className: c.bottom }) {
+        if input.blur {
+          Element("div", { className: c.blur, "aria-hidden": "true" }) {
+            floatingBarView("bottom")
+          }
+        }
+        Element("nav", { className: c.dock }) {
+          ForEach(input.destinations, { id: item => item.key }) { item in
+            Element("button", {
+              type: "button", className: "_button " + c.destination,
+              "aria-label": item.label, title: item.label,
+              "aria-current": input.section === item.key ? "page" : undefined,
+              onClick: () => services.select(item.key),
+            }) {
+              Element("i", { className: item.icon, "aria-hidden": "true" })
+              if item.unread {
+                Element("span", { className: c.unread, "aria-hidden": "true" })
+              }
+            }
+          }
+        }
+        Compose(label: input.label, action: services.post, tucked: false)
+      }
+    } else {
+      Compose(label: input.label, action: services.post, tucked: input.tucked)
+    }
+  }
+}
+
+struct Compose: View {
+  let label
+  let action
+  let tucked
+  var body: some View {
+    Element("button", {
+      type: "button", className: "_button " + c.root + (tucked ? " " + c.tucked : ""),
+      "aria-label": label, onClick: action,
+    }) {
+      Element("i", { className: "ti ti-pencil", "aria-hidden": "true" })
+    }
+  }
 }

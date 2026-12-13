@@ -14,6 +14,7 @@ import type { Tab } from './MkPageHeader.tabs.vue';
 
 export type PageHeaderProps = {
 	overridePageMetadata?: PageMetadata;
+	feed?: import('@/hybrid/page-header.js').FeedHeader;
 	tabs?: Tab[];
 	tab?: string;
 	actions?: PageHeaderItem[] | null;
@@ -58,7 +59,7 @@ const thin_ = props.thin || inject('shouldHeaderThin', false);
 
 const hasTabs = computed(() => props.tabs.length > 0);
 const shell = inject(DI.mobileShell, null);
-// Phone shell: the bottom bar is gone, so nav / notifications / widgets live up here.
+// Detached page windows retain the header controls when the main dock is absent.
 const mobileNav = computed(() => shell != null && shell.isMobile.value && !thin_ && $i != null);
 const compactTimelineBar = computed(() => mobileNav.value && !!props.displayMyAvatar);
 
@@ -108,7 +109,7 @@ const services = Object.freeze<PageHeaderServices>({
 	select(index, event) {
 		const item = props.tabs[index];
 		if (!item) return;
-		if (!compactTimelineBar.value) top(event);
+		if (!compactTimelineBar.value || item.key === props.tab) top(event);
 		activateTab(item, event, key => emit('update:tab', key));
 	},
 });
@@ -122,6 +123,8 @@ const inputs = computed<PageHeaderInputs>(() => {
 		: i18n.ts.unknown;
 	const compact = compactTimelineBar.value;
 	return Object.freeze({
+		feed: props.feed,
+		docked: !!shell?.timelineDock?.value && !!props.feed,
 		title: meta?.title ?? '',
 		subtitle: meta?.subtitle,
 		icon: meta?.icon,
@@ -139,11 +142,11 @@ const inputs = computed<PageHeaderInputs>(() => {
 		indicated: menuIndicated.value,
 		unread: !!$i?.hasUnreadNotification,
 		text: Object.freeze({
-			timeline: i18n.ts.timeline, menu: i18n.ts.menu, account: i18n.ts.account,
+			filter: i18n.ts.filter, timeline: i18n.ts.timeline, menu: i18n.ts.menu, account: i18n.ts.account,
 			notifications: i18n.ts.notifications, widgets: i18n.ts.widgets, unread: i18n.ts.unread,
 		}),
 		tabs: tabOptions({
-			tabs: props.tabs, tab: props.tab, compact, centered: !compact,
+			tabs: props.tabs, tab: props.tab, compact: compact && !props.feed, centered: !compact && !props.feed,
 			upper: false, segmented: false, label: compact ? i18n.ts.timeline : undefined,
 		}),
 		actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({

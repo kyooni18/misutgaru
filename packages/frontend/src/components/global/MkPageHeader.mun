@@ -10,6 +10,13 @@ import { userOnlineIndicatorView } from "../MkUserOnlineIndicator.mun"
 import c from "./MkPageHeader.module.scss"
 import bar from "./MkPageHeader.actions.module.scss"
 
+// WebKit does not focus clicked buttons by default. Keep Escape within the
+// disclosure after a pointer activation as well as a keyboard activation.
+function activateFilter(event, descriptor) {
+  descriptor.toggle()
+  event.currentTarget.focus({ preventScroll: true })
+}
+
 export function pageHeaderView(input, services) {
   return PageHeader(input: input, services: services)
 }
@@ -21,48 +28,130 @@ struct PageHeader: View {
     let text = input.text
     let reading = input.section === "timeline"
     let titled = !input.hideTitle && reading
-    Element("header", { className: bar.bar + " " + c.header }) {
+    let feed = input.feed && reading
+    let layered = feed || (titled && !input.thin) || !reading
+    Element("header", { className: bar.bar + " " + c.header + (layered ? " " + c.layered : "") }) {
       if input.blur {
         Element("div", { className: bar.blur, "aria-hidden": "true" }) {
           floatingBarView("top")
         }
       }
-      Element("div", { className: [c.row, input.thin && c.thin, titled && c.titled, input.compact && c.compact].filter(Boolean).join(" ") }) {
+      if feed {
+        FeedBar(input: input, services: services)
+      } else {
+        Element("div", { className: [c.row, input.thin && c.thin, titled && c.titled, input.compact && c.compact].filter(Boolean).join(" ") }) {
+          if input.mobile {
+            HeaderControl(
+              label: reading ? text.menu : text.timeline,
+              icon: reading ? "ti-menu-2" : "ti-arrow-left",
+              dot: reading && input.indicated,
+              action: () => { if (reading) services.drawer(); else services.section("timeline") },
+              services: services
+            )
+          } else if input.account {
+            Element("button", { type: "button", className: "_button " + c.control + " " + c.account, "aria-label": text.account, onClick: services.account }) {
+              Avatar(user: input.account, size: 30, link: false, preview: false, services: services, settings: input.settings)
+            }
+          }
+          if titled {
+            HeaderTitle(input: input, services: services)
+          }
+          if !reading {
+            Element("h1", { className: c.section }) {
+              Text(input.section === "notifications" ? text.notifications : text.widgets)
+            }
+          } else if input.tabs.items.length > 0 {
+            Element("div", { className: c.tabs }) {
+              tabsView(input.tabs, services)
+            }
+          }
+          if reading && input.actions.length > 0 {
+            Element("div", { className: c.actions }) {
+              headerActionsView({ actions: input.actions, buttonClass: c.control, showLabels: titled && !input.thin && input.actions.length <= 2 }, services)
+            }
+          }
+          if input.compact && !input.docked {
+            Element("div", { className: c.sections, role: "group", "aria-label": text.menu }) {
+              HeaderControl(label: input.unread ? text.notifications + ", " + text.unread : text.notifications, icon: "ti-bell", dot: input.unread, active: input.section === "notifications", action: () => services.section("notifications"), services: services)
+              HeaderControl(label: text.widgets, icon: "ti-apps", active: input.section === "widgets", action: () => services.section("widgets"), services: services)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+struct FeedBar: View {
+  let input
+  let services
+  @State var expanded = false
+  var body: some View {
+    let feed = input.feed
+    let t = input.text
+    Element("div", {
+      className: c.feedBody,
+      onKeydown: event => {
+        if (event.key === "Escape" && expanded) {
+          event.stopPropagation()
+          event.currentTarget.querySelector("[aria-expanded]")?.focus()
+          expanded = false
+        }
+      },
+    }) {
+      Element("div", { className: c.row }) {
         if input.mobile {
-          HeaderControl(
-            label: reading ? text.menu : text.timeline,
-            icon: reading ? "ti-menu-2" : "ti-arrow-left",
-            dot: reading && input.indicated,
-            action: () => { if (reading) services.drawer(); else services.section("timeline") },
-            services: services
-          )
-        } else if input.account {
-          Element("button", { type: "button", className: "_button " + c.control + " " + c.account, "aria-label": text.account, onClick: services.account }) {
-            Avatar(user: input.account, size: 30, link: false, preview: false, services: services, settings: input.settings)
+          HeaderControl(label: t.menu, icon: "ti-menu-2", dot: input.indicated, action: services.drawer, services: services)
+        }
+        Element("h1", { className: c.source }) {
+          Element("button", { className: "_button " + c.sourceButton, type: "button", onClick: services.top }) {
+            Element("i", { className: feed.icon + " " + c.sourceIcon, "aria-hidden": "true" })
+            Element("span", { className: c.lines }) {
+              Element("span", { className: c.eyebrow }) { Text(t.timeline) }
+              Element("span", { className: "_nowrap" }) { Text(feed.name) }
+            }
           }
         }
-        if titled {
-          HeaderTitle(input: input, services: services)
+        Element("div", { className: c.tools }) {
+          Element("button", {
+            type: "button", className: "_button " + c.control, "aria-label": t.filter,
+            "aria-expanded": String(expanded), ref: services.tooltip(t.filter),
+            onClick: event => {
+              event.currentTarget.focus({ preventScroll: true })
+              expanded = !expanded
+            },
+          }) {
+            Element("i", { className: "ti ti-adjustments-horizontal", "aria-hidden": "true" })
+          }
+          headerActionsView({ actions: input.actions, buttonClass: c.control }, services)
+          if input.compact && !input.docked {
+            HeaderControl(label: input.unread ? t.notifications + ", " + t.unread : t.notifications, icon: "ti-bell", dot: input.unread, action: () => services.section("notifications"), services: services)
+            HeaderControl(label: t.widgets, icon: "ti-apps", action: () => services.section("widgets"), services: services)
+          }
         }
-        if !reading {
-          Element("h1", { className: c.section }) {
-            Text(input.section === "notifications" ? text.notifications : text.widgets)
-          }
-        } else if input.tabs.items.length > 0 {
-          Element("div", { className: c.tabs }) {
-            tabsView(input.tabs, services)
+      }
+      if expanded {
+        Element("div", { className: c.filters, role: "group", "aria-label": t.filter }) {
+          ForEach(feed.filters, { id: filter => filter.key }) { filter in
+            Element("button", {
+              type: "button", className: "_button " + c.filter, disabled: filter.disabled,
+              "aria-pressed": String(filter.enabled),
+              onClick: event => activateFilter(event, filter),
+            }) {
+              Element("i", { className: filter.icon, "aria-hidden": "true" })
+              Text(filter.label)
+              Element("span", { className: c.lamp, "aria-hidden": "true" }) {
+                if filter.enabled {
+                  Element("i", { className: "ti ti-check" })
+                }
+              }
+            }
           }
         }
-        if reading && input.actions.length > 0 {
-          Element("div", { className: c.actions }) {
-            headerActionsView({ actions: input.actions, buttonClass: c.control }, services)
-          }
-        }
-        if input.compact {
-          Element("div", { className: c.sections, role: "group", "aria-label": text.menu }) {
-            HeaderControl(label: input.unread ? text.notifications + ", " + text.unread : text.notifications, icon: "ti-bell", dot: input.unread, active: input.section === "notifications", action: () => services.section("notifications"), services: services)
-            HeaderControl(label: text.widgets, icon: "ti-apps", active: input.section === "widgets", action: () => services.section("widgets"), services: services)
-          }
+      }
+      if input.tabs.items.length > 0 {
+        Element("div", { className: c.sources }) {
+          tabsView(input.tabs, services)
         }
       }
     }

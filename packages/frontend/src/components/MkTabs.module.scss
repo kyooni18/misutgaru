@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+@use '../control-depth' as depth;
 .strip {
 	overflow-x: auto;
 	overscroll-behavior-inline: contain;
@@ -48,18 +49,18 @@
 
 	&[aria-pressed="true"] {
 		font-weight: 650;
-		background: color-mix(in srgb, var(--MI_THEME-accent) 14%, var(--MI_THEME-panel));
-		box-shadow: inset 0 0 0 1px var(--MI-hairline);
+		background-color: var(--MI_THEME-panel);
+		@include depth.raised;
 
 		&::after {
 			content: "";
 			position: absolute;
-			inset-inline: calc(50% - 7px);
+			inset-inline: calc(50% - 4px);
 			inset-block-end: 3px;
-			height: 2px;
+			height: 3px;
 			border-radius: 3px;
 			background: currentColor;
-			background: color-mix(in srgb, currentColor 65%, var(--MI_THEME-accent));
+			background: color-mix(in srgb, currentColor 38%, var(--MI_THEME-accent));
 		}
 	}
 }
@@ -90,3 +91,5 @@
 		.label { display: none; }
 	}
 }
+
+.row .choice:enabled:active { @include depth.recessed; }

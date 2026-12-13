@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<XTitlebar v-if="prefer.r.showTitlebar.value" style="flex-shrink: 0;"/>
 
 	<div :class="$style.nonTitlebarArea">
-		<XSidebar v-if="!isMobile" :class="$style.sidebar"/>
+		<XSidebar v-if="!isMobile" :class="$style.sidebar" :widgetsVisible="sideFits ? activityVisible : undefined" @widgets="toggleWidgets"/>
 
 		<div :class="[$style.contents, !isMobile && prefer.r.showTitlebar.value ? $style.withSidebarAndTitlebar : null]" @contextmenu.stop="onContextmenu">
 			<div>
@@ -22,12 +22,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<StackingRouterView v-if="prefer.s['experimental.stackingRouterView']" :class="$style.contentInner"/>
 				<RouterView v-else :class="$style.contentInner"/>
 			</div>
-			<XMobilePostButton v-if="isMobile"/>
+			<XMobilePostButton v-if="isMobile" :dock="timelineDock"/>
 		</div>
-
+		<XActivity v-if="sideFits && activityVisible && !widgetsShowing" :class="$style.widgets"/>
 	</div>
 
-	<XCommon v-model:drawerMenuShowing="drawerMenuShowing" v-model:widgetsShowing="widgetsShowing"/>
+	<XCommon v-model:drawerMenuShowing="drawerMenuShowing" v-model:widgetsShowing="widgetsShowing" useActivity/>
 </div>
 </template>
 
@@ -48,7 +48,7 @@ import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
-import { shellTier } from '@/utility/shell-tier.js';
+import { shellTier, widgetsSideFits } from '@/utility/shell-tier.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { mainRouter } from '@/router.js';
 import { prefer } from '@/preferences.js';
@@ -56,6 +56,7 @@ import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
 import { DI } from '@/di.js';
 import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 
+const XActivity = defineAsyncComponent(() => import('./_common_/activity.vue'));
 const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.vue'));
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
@@ -65,8 +66,16 @@ const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
 // so it follows window resizes and short landscape phones.
 const isMobile = computed(() => shellTier.value === 'compact');
 
+const timelineDock = computed(() => !!$i && (isRoot.value || mainRouter.currentRoute.value.path === '/timeline') && isMobile.value && !prefer.s.showPageTabBarBottom);
 const pageMetadata = ref<null | PageMetadata>(null);
 const widgetsShowing = ref(false);
+const activityVisible = ref(true);
+const sideFits = computed(() => widgetsSideFits.value && pageMetadata.value?.role !== 'workspace');
+
+function toggleWidgets() {
+	if (sideFits.value) activityVisible.value = !activityVisible.value;
+	else widgetsShowing.value = true;
+}
 
 provide(DI.router, mainRouter);
 provideMetadataReceiver((metadataGetter) => {
@@ -85,8 +94,9 @@ provideReactiveMetadata(pageMetadata);
 const drawerMenuShowing = ref(false);
 provide(DI.mobileShell, {
 	openDrawer: () => { drawerMenuShowing.value = true; },
-	openWidgets: () => { widgetsShowing.value = true; },
+	openWidgets: toggleWidgets,
 	isMobile,
+	timelineDock,
 });
 
 // Navigation replaces the route content itself. Do not animate its entire parent:
@@ -132,7 +142,7 @@ function onContextmenu(ev: PointerEvent) {
 	contain: strict;
 	display: flex;
 	flex-direction: column;
-	background: var(--MI_THEME-navBg);
+	background: var(--MI_THEME-bg);
 }
 
 .nonTitlebarArea {
@@ -144,7 +154,6 @@ function onContextmenu(ev: PointerEvent) {
 .sidebar {
 	position: relative;
 	z-index: 1;
-	border-right: solid 0.5px var(--MI_THEME-divider);
 }
 
 .contents {
@@ -155,7 +164,7 @@ function onContextmenu(ev: PointerEvent) {
 	min-width: 0;
 
 	&.withSidebarAndTitlebar {
-		background: var(--MI_THEME-navBg);
+		background: var(--MI_THEME-bg);
 		border-radius: 12px 0 0 0;
 		overflow: clip;
 	}
@@ -180,12 +189,7 @@ function onContextmenu(ev: PointerEvent) {
 }
 
 .widgets {
-	width: 350px;
-	height: 100%;
-	box-sizing: border-box;
-	overflow: auto;
-	padding: var(--MI-margin) var(--MI-margin) calc(var(--MI-margin) + env(safe-area-inset-bottom, 0px));
-	border-left: solid 0.5px var(--MI_THEME-divider);
-	background: var(--MI_THEME-bg);
+	flex: none;
+	width: clamp(280px, 23vw, 340px);
 }
 </style>

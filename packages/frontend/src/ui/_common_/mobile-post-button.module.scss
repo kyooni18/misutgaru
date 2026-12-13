@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+@use '../../control-depth' as depth;
 
 .root {
 	position: fixed;
@@ -57,4 +58,81 @@
 		opacity: 0;
 		transform: translateY(8px);
 	}
+}
+
+.bottom {
+	position: fixed;
+	z-index: 10;
+	inset: auto 0 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 12px 8px max(12px, env(safe-area-inset-bottom, 0px));
+	pointer-events: none;
+	.root {
+		position: relative;
+		inset: auto;
+		background: var(--MI_THEME-fg);
+		color: var(--MI_THEME-panel);
+		pointer-events: auto;
+		@include depth.raised;
+		&:active { @include depth.recessed; }
+	}
+}
+.blur {
+	position: absolute;
+	inset: -14px 0 0;
+	z-index: -1;
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
+}
+.dock {
+	display: flex;
+	gap: 2px;
+	padding: 4px;
+	border-radius: 32px;
+	pointer-events: auto;
+	background: var(--MI_THEME-panel);
+	box-shadow: 0 0 0 1px var(--MI-hairline), 0 6px 24px var(--MI_THEME-shadow);
+}
+.bottom:has(.blur [data-pb-quality="full"]) .dock {
+	@media (prefers-reduced-transparency: no-preference) {
+		background: color-mix(in srgb, var(--MI_THEME-panel) 86%, transparent);
+	}
+}
+.dock .destination {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: clamp(44px, 17vw, 68px);
+	height: 44px;
+	border-radius: 24px;
+	font-size: 17px;
+	&[aria-current] {
+		background: color-mix(in srgb, var(--MI_THEME-accent) 20%, var(--MI_THEME-panel));
+		@include depth.recessed;
+	}
+}
+.unread {
+	position: absolute;
+	top: 7px;
+	inset-inline-end: 10px;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--MI_THEME-indicator);
+}
+.root:focus-visible, .destination:focus-visible {
+	opacity: 1;
+	transform: none;
+	outline: 2px solid currentColor;
+	outline-offset: -4px;
+}
+
+// A user-selected bottom source strip occupies the dock's usual position.
+:global(._pageScrollable):has([data-bottom-tabs]) {
+	--MI-minBottomSpacing: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+:global(body):has([data-bottom-tabs]) .root {
+	bottom: calc(76px + env(safe-area-inset-bottom, 0px));
 }
