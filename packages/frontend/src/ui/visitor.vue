@@ -72,6 +72,17 @@ function goHome() {
 
 <style>
 .github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}
+.sideBanner { background-image: none !important; }
+.sideBanner::before {
+	content: "";
+	display: block;
+	width: 44px;
+	height: 22px;
+	margin: 12px auto;
+	border-radius: 999px 999px 0 0;
+	background: var(--sun);
+	border-bottom: 1px solid var(--ink);
+}
 </style>
 
 <style lang="scss" module>
@@ -98,12 +109,12 @@ function goHome() {
 .headerIcon {
 	width: 48px;
 	vertical-align: bottom;
-	border-radius: 8px;
+	border-radius: 0;
 }
 
 .headerTitle {
 	margin: 0 16px;
-	font-weight: bold;
+	font-weight: 700;
 }
 
 .headerButton {
@@ -125,8 +136,7 @@ function goHome() {
 	aspect-ratio: 1.5;
 	background-position: center;
 	background-size: cover;
-	-webkit-mask-image: linear-gradient(rgba(0, 0, 0, 1.0), transparent);
-	mask-image: linear-gradient(rgba(0, 0, 0, 1.0), transparent);
+
 }
 
 .sideDashboard {

@@ -86,8 +86,6 @@ misskeyApiGet('federation/instances', {
 	width: 500px;
 	height: calc(100% - 256px);
 	overflow: hidden;
-	-webkit-mask-image: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 128px, rgba(0,0,0,1) calc(100% - 128px), rgba(0,0,0,0) 100%);
-	mask-image: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 128px, rgba(0,0,0,1) calc(100% - 128px), rgba(0,0,0,0) 100%);
 
 	@media (max-width: 1200px) {
 		display: none;
@@ -121,7 +119,7 @@ misskeyApiGet('federation/instances', {
 	top: 36px;
 	left: 36px;
 	flex: auto;
-	color: #fff;
+	color: var(--ink);
 	user-select: none;
 	pointer-events: none;
 }
@@ -155,9 +153,7 @@ misskeyApiGet('federation/instances', {
 	left: 0;
 	right: 0;
 	margin: auto;
-	background: color(from var(--MI_THEME-panel) srgb r g b / 0.5);
-	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
-	backdrop-filter: var(--MI-blur, blur(15px));
+	background: var(--paper);
 	border-radius: 999px;
 	overflow: clip;
 	width: 800px;
@@ -184,5 +180,16 @@ misskeyApiGet('federation/instances', {
 	height: 20px;
 	margin-right: 5px;
 	border-radius: 999px;
+}
+.bg, .logoWrapper, .shape1, .shape2 { display: none; }
+.contents::before {
+	content: "";
+	display: block;
+	width: 44px;
+	height: 22px;
+	margin: 12px auto;
+	border-radius: 999px 999px 0 0;
+	background: var(--sun);
+	border-bottom: 1px solid var(--ink);
 }
 </style>

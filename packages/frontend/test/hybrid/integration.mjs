@@ -847,7 +847,8 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
     await page.addStyleTag({ content: 'body { margin: 0 } ._button { font: inherit; border: none; padding: 0 }' });
     const button = name => page.getByRole('button', { name, exact: true });
-    await page.locator('header [data-pb-amount]').waitFor();
+    await page.locator('header [data-pb-amount]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('header [data-pb-amount]').isVisible(), false);
     await button('Menu').click();
     assert.equal(await page.evaluate(() => window.opened), true);
     await button('Notifications, Unread').click();
@@ -856,7 +857,8 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await button('planet').click();
     await page.getByRole('button', {name:'planet', pressed:true}).waitFor();
     await page.evaluate(() => window.mode(true, true, true));
-    await page.locator('[data-pb-amount]').nth(1).waitFor();
+    await page.locator('[data-pb-amount]').nth(1).waitFor({ state: 'attached' });
+    assert.equal(await page.locator('[data-pb-amount]').nth(1).isVisible(), false);
     await button('Widgets').click();
     await page.getByRole('heading', { name: 'Widgets' }).waitFor();
     await button('Timeline').click();

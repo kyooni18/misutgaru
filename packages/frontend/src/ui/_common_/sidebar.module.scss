@@ -5,7 +5,7 @@
 @use '../../control-depth' as depth;
 .root {
 	--gutter: 10px;
-	--dock: calc(78px + env(safe-area-inset-bottom, 0px));
+	--dock: calc(178px + env(safe-area-inset-bottom, 0px));
 	position: relative;
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
@@ -16,7 +16,6 @@
 .drawer {
 	background: transparent;
 	border-radius: 0;
-	box-shadow: none;
 }
 .identity {
 	display: flex;
@@ -31,10 +30,10 @@
 	width: 100%;
 	box-sizing: border-box;
 	min-height: 46px;
-	border-radius: 16px;
+	border-radius: 0;
 	padding: 8px 14px;
 	text-align: start;
-	font-weight: 520;
+	font-weight: 400;
 }
 .identity .account { padding: 8px; gap: 9px; }
 .avatar {
@@ -49,7 +48,7 @@
 	min-width: 0;
 	flex: 1;
 	gap: 3px;
-	span { font-size: .8em; }
+	span { font-size: var(--meta); }
 	> * { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 }
 .viewport { position: relative; min-height: 0; }
@@ -69,15 +68,15 @@
 	color: inherit;
 	text-decoration: none;
 	// Reserves the edge that marks the current place, so marking it moves nothing.
-	border: 1.5px solid transparent;
+	border: 1px solid transparent;
 
 	&[aria-pressed=true] { background: var(--MI-hairline); }
 	// "You are here" by shape as well as tint: a recessed well with a drawn edge
 	// and a heavier label, so it still differs from hover in greyscale and
 	// forced colours.
 	&[aria-current] {
-		background: color-mix(in srgb, var(--MI_THEME-accent) 17%, var(--MI_THEME-panel));
-		border-color: color-mix(in srgb, currentColor 42%, transparent);
+		background: var(--paper-2);
+		border-color: var(--rule-strong);
 		font-weight: 700;
 		@include depth.recessed;
 		@media (forced-colors: active) { border-color: Highlight; }
@@ -94,8 +93,8 @@
 	align-items: center;
 	justify-content: space-between;
 	padding-inline-start: 14px;
-	font-size: .84em;
-	font-weight: 650;
+	font-size: var(--meta);
+	font-weight: 700;
 }
 .root .edit {
 	display: grid;
@@ -109,11 +108,11 @@
 	margin-inline-start: auto;
 	min-width: 8px;
 	min-height: 8px;
-	border-radius: 30px;
+	border-radius: 0;
 	background: var(--MI_THEME-fg);
 	color: var(--MI_THEME-panel);
-	font-size: 12px;
-	font-weight: 650;
+	font-size: var(--meta);
+	font-weight: 700;
 	&:not(:empty) { padding: 2px 6px; }
 }
 .top, .bottom {
@@ -128,17 +127,17 @@
 	position: absolute;
 	inset: auto 0 0;
 	padding: 12px calc(var(--gutter) + 4px) calc(14px + env(safe-area-inset-bottom, 0px));
-	background: linear-gradient(transparent, var(--MI_THEME-bg) 86%);
+	background: var(--paper);
 	pointer-events: none;
 }
 .dock .compose {
 	pointer-events: auto;
 	position: relative;
 	justify-content: center;
-	border-radius: 28px;
-	background: var(--MI_THEME-fg);
-	color: var(--MI_THEME-panel);
-	font-weight: 650;
+	border-radius: 0;
+	background: var(--sun);
+	color: var(--MI_THEME-fgOnAccent);
+	font-weight: 700;
 	@include depth.raised;
 	&:active { @include depth.recessed; }
 }
@@ -146,7 +145,7 @@
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 	&:active { opacity: .78; }
 }
-.preview { width: 100%; height: 100%; border-radius: 20px; }
+.preview { width: 100%; height: 100%; border-radius: 0; }
 // Skip link: out of the grid and out of sight until it has keyboard focus.
 .skip {
 	position: absolute;
@@ -154,10 +153,10 @@
 	inset-block-start: var(--gutter);
 	inset-inline-start: var(--gutter);
 	padding: 10px 14px;
-	border-radius: 10px;
+	border-radius: 0;
 	background: var(--MI_THEME-accent);
 	color: var(--MI_THEME-fgOnAccent);
-	font-weight: bold;
+	font-weight: 700;
 	text-decoration: none;
 	white-space: nowrap;
 	&:not(:focus) {
@@ -170,7 +169,7 @@
 	&:focus-visible { outline: 2px solid var(--MI_THEME-fg); outline-offset: 2px; }
 }
 @media (hover: hover) {
-	.root button:hover:not(.compose), .root a:hover, .preview:hover { background: var(--MI-hairlineStrong); }
+	.root button:hover:not(.compose), .root a:hover, .preview:hover { background: var(--paper-2); }
 	.compose:hover { filter: brightness(1.15); }
 }
 .rail {
@@ -185,7 +184,7 @@
 		// 11px at the default 14px root, and it follows the text-size setting.
 		font-size: max(11px, .7857rem);
 		text-align: center;
-		i { font-size: 17px; }
+		i { font-size: var(--body); }
 	}
 	.label {
 		max-width: 100%;
@@ -199,13 +198,11 @@
 
 .landscape {
 	height: 92px;
-	padding: 18px 0 0 16px;
+	margin-top: 8px;
+	border-top: 1px solid var(--rule);
 	box-sizing: border-box;
-	font: bold 26px/1.1 Georgia, serif;
-	letter-spacing: -.06em;
-	color: color-mix(in srgb, var(--MI_THEME-fg) 85%, #99581e);
 	background: url('./barley.svg') center bottom / 100% 90px no-repeat;
-	mask-image: linear-gradient(black 77%, transparent);
+
 }
 .masthead .identity { padding-top: 0; }
 .rail .landscape {
@@ -223,22 +220,26 @@
 		gap: 4px;
 		padding: 5px 2px;
 		text-align: center;
-		font-size: .86em;
+		font-size: var(--meta);
 		i {
 			display: grid;
 			place-items: center;
 			width: 36px;
 			height: 36px;
 			border-radius: 50%;
-			font-size: 16px;
-			background-color: color-mix(in srgb, var(--MI_THEME-panel) 76%, #edb363);
+			font-size: var(--body);
 			@include depth.raised;
 		}
-		&:nth-child(even) i { background-color: color-mix(in srgb, var(--MI_THEME-panel) 76%, #94ad79); }
 		&:active i { @include depth.recessed; }
 	}
 	.badge { position: absolute; top: 0; inset-inline-end: 10%; }
 }
 @media (max-height: 620px) {
 	.landscape { display: none; }
+}
+
+.top, .bottom { display: none; }
+@media (max-height: 520px) {
+	.root { --dock: calc(78px + env(safe-area-inset-bottom, 0px)); }
+	.root .landscape { display: none; }
 }

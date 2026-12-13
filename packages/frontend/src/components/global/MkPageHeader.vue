@@ -54,7 +54,9 @@ const injectedPageMetadata = inject(DI.pageMetadata, ref(null));
 const pageMetadata = computed(() => props.overridePageMetadata ?? injectedPageMetadata.value);
 
 const omit = inject('shouldOmitHeaderTitle', false);
-const hideTitle = computed(() => omit || props.hideTitle || (props.canOmitTitle && props.tabs.length > 0));
+// A page may drop its name only when a feed identity names the place instead
+// (NAV-01): tabs name a section of a place, never the place itself.
+const hideTitle = computed(() => omit || props.hideTitle || (props.canOmitTitle && props.tabs.length > 0 && props.feed != null));
 const thin_ = props.thin || inject('shouldHeaderThin', false);
 
 const hasTabs = computed(() => props.tabs.length > 0);
@@ -134,7 +136,7 @@ const inputs = computed<PageHeaderInputs>(() => {
 		status: Object.freeze({ status, label }),
 		settings: noteSettings.value,
 		blur: prefer.s.useBlurEffect,
-		hideTitle: (compact && hasTabs.value) || !!hideTitle.value || !meta,
+		hideTitle: !!hideTitle.value || !meta,
 		thin: thin_,
 		mobile: mobileNav.value,
 		compact,

@@ -27,9 +27,6 @@ struct Sidebar: View {
         }) { Text(t.skip) }
       }
       Element("div", { className: c.masthead }) {
-        Element("div", { className: c.landscape, "aria-hidden": "true" }) {
-          if !input.rail { Text("misutgaru") }
-        }
         Element("div", { className: c.identity }) {
           if user {
             Element("button", {
@@ -97,6 +94,7 @@ struct Sidebar: View {
           Glyph(icon: "ti ti-pencil")
           if !input.rail { Text(t.note) }
         }
+        Element("div", { className: c.landscape, "aria-hidden": "true" })
       }
     }
   }

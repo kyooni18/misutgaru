@@ -8,7 +8,7 @@
 
 	background: var(--MI_THEME-navBg);
 	height: var(--height);
-	font-size: 90%;
+	font-size: var(--meta);
 }
 
 .title {
@@ -33,7 +33,7 @@
 	display: inline-block;
 	width: 20px;
 	aspect-ratio: 1;
-	border-radius: 5px;
+	border-radius: 0;
 	margin-right: 8px;
 }
 

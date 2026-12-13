@@ -7,7 +7,7 @@
 	overflow-x: auto;
 	overscroll-behavior-inline: contain;
 	scrollbar-width: none;
-	font-size: .9em;
+	font-size: var(--meta);
 }
 
 .strip .row {
@@ -29,11 +29,11 @@
 	flex: none;
 	max-width: none;
 	min-inline-size: 44px;
-	min-block-size: max(36px, calc(var(--height, 48px) - 8px));
+	min-block-size: max(44px, calc(var(--height, 48px) - 8px));
 	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: 999px;
-	font-weight: 500;
+	border-radius: 0;
+	font-weight: 400;
 	isolation: isolate;
 
 	&:focus-visible {
@@ -44,7 +44,8 @@
 	&:active { background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
-		font-weight: 650;
+		font-weight: 700;
+		border-block-end: 2px solid var(--ink);
 	}
 
 	> i, > .label { position: relative; }
@@ -83,7 +84,7 @@
 @container timeline (max-width: 200px) {
 	.row .compact {
 		padding-inline: 0;
-		min-inline-size: clamp(36px, calc((100cqi - 6px) / 4), 44px);
+		min-inline-size: 44px;
 
 		.label { display: none; }
 	}

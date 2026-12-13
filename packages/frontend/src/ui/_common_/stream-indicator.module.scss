@@ -9,7 +9,7 @@
 .root {
 	margin: 0;
 	padding: 12px;
-	font-size: 0.9em;
+	font-size: var(--meta);
 	max-width: 320px;
 }
 
@@ -20,9 +20,9 @@
 .button {
 	display: inline-block;
 	padding: 7px 14px;
-	border-radius: 5px;
-	font-size: 90%;
-	font-weight: bold;
+	border-radius: 0;
+	font-size: var(--meta);
+	font-weight: 700;
 	background: var(--MI_THEME-buttonBg);
 	color: var(--MI_THEME-fg);
 
@@ -32,10 +32,10 @@
 }
 
 .primary {
-	background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
+	background: var(--paper);
 	color: var(--MI_THEME-fgOnAccent);
 
 	&:hover {
-		background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+		background: var(--paper);
 	}
 }

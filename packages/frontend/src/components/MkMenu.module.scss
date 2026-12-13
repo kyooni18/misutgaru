@@ -70,7 +70,7 @@
 
 			> .item {
 				padding: 6px 20px;
-				font-size: 0.95em;
+				font-size: var(--meta);
 				line-height: 24px;
 			}
 		}
@@ -84,17 +84,17 @@
 		> .menu {
 			padding: 12px 0 max(env(safe-area-inset-bottom, 0px), 12px) 0;
 			width: 100%;
-			border-radius: 24px;
+			border-radius: 0;
 			border-bottom-right-radius: 0;
 			border-bottom-left-radius: 0;
 
 			> .item {
-				font-size: 1em;
+				font-size: var(--body);
 				padding: 12px 24px;
 
 				&::before {
 					width: calc(100% - 24px);
-					border-radius: 12px;
+					border-radius: 0;
 				}
 
 				> .icon {
@@ -131,7 +131,7 @@
 	width: 100%;
 	box-sizing: border-box;
 	white-space: nowrap;
-	font-size: 0.9em;
+	font-size: var(--meta);
 	line-height: 20px;
 	text-align: left;
 	overflow: hidden;
@@ -150,7 +150,7 @@
 		margin: auto;
 		width: calc(100% - 16px);
 		height: 100%;
-		border-radius: 6px;
+		border-radius: 0;
 	}
 
 	&:focus-visible {
@@ -191,19 +191,19 @@
 
 	&.danger {
 		--menuFg: var(--MI_THEME-error);
-		--menuHoverFg: #fff;
+		--menuHoverFg: var(--paper);
 		--menuHoverBg: var(--MI_THEME-error);
-		--menuActiveFg: #fff;
-		--menuActiveBg: hsl(from var(--MI_THEME-error) h s calc(l - 10));
+		--menuActiveFg: var(--paper);
+		--menuActiveBg: var(--brick);
 	}
 
 	&.radio {
-		--menuActiveFg: var(--MI_THEME-accent);
+		--menuActiveFg: var(--barley);
 		--menuActiveBg: var(--MI_THEME-accentedBg);
 	}
 
 	&.parent {
-		--menuActiveFg: var(--MI_THEME-accent);
+		--menuActiveFg: var(--barley);
 		--menuActiveBg: var(--MI_THEME-accentedBg);
 	}
 
@@ -239,7 +239,7 @@
 
 .item_content_text_caption {
 	text-wrap: auto;
-	font-size: 85%;
+	font-size: var(--meta);
 	opacity: 0.7;
 }
 
@@ -273,7 +273,7 @@
 	display: flex;
 	align-items: center;
 	color: var(--MI_THEME-indicator);
-	font-size: 12px;
+	font-size: var(--meta);
 }
 
 .label {
@@ -281,7 +281,7 @@
 	padding: 6px 16px;
 	box-sizing: border-box;
 	white-space: nowrap;
-	font-size: 0.7em;
+	font-size: var(--meta);
 	text-align: left;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -305,7 +305,7 @@
 	background-color: var(--MI_THEME-panel);
 
 	&.radioChecked {
-		border-color: var(--MI_THEME-accent);
+		border-color: var(--MI_THEME-focus);
 
 		&::after {
 			content: "";
@@ -317,7 +317,7 @@
 			width: 50%;
 			height: 50%;
 			border-radius: 50%;
-			background-color: var(--MI_THEME-accent);
+			background-color: var(--sun);
 		}
 	}
 }
@@ -330,10 +330,10 @@
 	cursor: pointer;
 
 	&.showGuard {
-		background: #0f04;
+		background: var(--paper-2);
 
 		&:hover {
-			background: #f004;
+			background: var(--paper-2);
 		}
 	}
 }
@@ -347,27 +347,6 @@
  pointer-events: none;
  padding: max(var(--MI-margin), env(safe-area-inset-top)) max(var(--MI-margin), env(safe-area-inset-right)) max(var(--MI-margin), env(safe-area-inset-bottom)) max(var(--MI-margin), env(safe-area-inset-left));
 }
-.blur {
- position: absolute;
- inset: -48px;
- z-index: -1;
- pointer-events: none;
-}
-// Fade the backdrop-filter layers themselves, never their ancestor (which
-// would isolate the backdrop and make Safari blur the menu instead of the page).
-.viewportBlur {
- position: fixed;
- inset: 0;
- z-index: -1;
- pointer-events: none;
-}
-.blur > [data-pb-amount] > div,
-.viewportBlur > [data-pb-amount] > div { opacity: var(--menu-progress, 1) !important; }
-.blur > [data-pb-amount] > div {
- mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
- -webkit-mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
- mask-composite: intersect;
- -webkit-mask-composite: source-in;
-}
-@media (prefers-reduced-transparency: reduce) { .blur, .viewportBlur { display: none; } }
-
+.blur, .viewportBlur { display: none; }
+.menu .item { min-block-size: 44px; }
+.menu { background: var(--paper); }

@@ -224,7 +224,7 @@ function show() {
 
 <style lang="scss" module>
 .label {
-	font-size: 0.85em;
+	font-size: var(--meta);
 	padding: 0 0 8px 0;
 	user-select: none;
 
@@ -234,9 +234,9 @@ function show() {
 }
 
 .caption {
-	font-size: 0.85em;
+	font-size: var(--meta);
 	padding: 8px 0 0 0;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	color: var(--ink-2);
 
 	&:empty {
 		display: none;
@@ -254,8 +254,7 @@ function show() {
 
 	&.focused {
 		> .inputCore {
-			border-color: var(--MI_THEME-accent) !important;
-			//box-shadow: 0 0 0 4px var(--MI_THEME-focus);
+			outline: 2px solid var(--MI_THEME-focus);
 		}
 	}
 
@@ -289,14 +288,13 @@ function show() {
 	margin: 0;
 	padding: 0 12px;
 	font: inherit;
-	font-weight: normal;
-	font-size: 1em;
+	font-weight: 400;
+	font-size: var(--body);
 	color: var(--MI_THEME-fg);
 	background: var(--MI_THEME-panel);
 	border: solid 1px var(--MI_THEME-panel);
-	border-radius: 6px;
+	border-radius: 0;
 	outline: none;
-	box-shadow: none;
 	box-sizing: border-box;
 	transition: border-color 0.1s ease-out;
 	cursor: pointer;
@@ -312,7 +310,7 @@ function show() {
 	z-index: 1;
 	top: 0;
 	padding: 0 12px;
-	font-size: 1em;
+	font-size: var(--body);
 	height: v-bind("height + 'px'");
 	min-width: 16px;
 	max-width: 150px;
