@@ -75,7 +75,8 @@ const show = computed(() => {
 });
 
 function top(event: Event) {
-	const el = event.currentTarget;
+	// The tab strip scrolls horizontally. Start above it to find the page scroller.
+	const el = event.currentTarget instanceof Element ? event.currentTarget.closest('header') : null;
 	if (el instanceof HTMLElement) {
 		scrollToTop(el, { behavior: prefer.s.animation && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
 	}

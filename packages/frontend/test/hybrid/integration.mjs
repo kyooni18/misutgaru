@@ -722,7 +722,11 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
     await page.setViewportSize({ width: 740, height: 480 });
     await page.evaluate(() => window.mode(false, false, false));
     await page.locator('[data-pb-amount]').first().waitFor({ state: 'detached' });
-    await page.locator('header').getByRole('button', {name:'planet', pressed:true}).waitFor();
+    await page.locator('header').getByRole('button', { name: 'planet', pressed: true }).waitFor();
+    await page.addStyleTag({ content: '#app { overflow: auto; height: 240px } header { position: sticky; top: 0 } #app::after { content: ""; display: block; height: 900px }' });
+    await page.locator('#app').evaluate(el => { el.scrollTop = 400; });
+    await button('world').click();
+    await page.waitForFunction(() => document.querySelector('#app').scrollTop === 0);
   } finally {
     await browser.close();
     await server.close();
