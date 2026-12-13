@@ -207,8 +207,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
 import JSON5 from 'json5';
-import defaultLightTheme from '@@/themes/l-light.json5';
-import defaultDarkTheme from '@@/themes/d-green-lime.json5';
+import defaultLightTheme from '@@/themes/l-misutgaru.json5';
+import defaultDarkTheme from '@@/themes/d-misutgaru.json5';
 import { isSafeMode } from '@@/js/config.js';
 import type { Theme } from '@@/js/theme.js';
 import * as os from '@/os.js';
@@ -425,7 +425,7 @@ definePage(() => ({
 
 <style lang="scss" scoped>
 .rfqxtzch {
-	border-radius: 6px;
+	border-radius: 0;
 
 	> .toggle {
 		position: relative;
@@ -456,7 +456,7 @@ definePage(() => ({
 			height: 50px;
 			margin: 4px; // focus用のアウトライン
 			background-color: #83D8FF;
-			border-radius: 90px - 6;
+			border-radius: 999px;
 			transition: background-color 200ms cubic-bezier(0.445, 0.05, 0.55, 0.95) !important;
 
 			> .before, > .after {
@@ -476,7 +476,7 @@ definePage(() => ({
 			}
 
 			&.checked {
-				background-color: #749DD6;
+				background-color: var(--sun);
 
 				> .before {
 					color: var(--MI_THEME-fg);
@@ -540,8 +540,8 @@ definePage(() => ({
 			width: 50px - 6;
 			height: 50px - 6;
 			background-color: #FFCF96;
-			border-radius: 50px;
-			box-shadow: 0 2px 6px rgba(0,0,0,.3);
+			border-radius: 999px;
+
 			transition: all 400ms cubic-bezier(0.68, -0.55, 0.265, 1.55) !important;
 			transform:  rotate(-45deg);
 
@@ -577,7 +577,7 @@ definePage(() => ({
 
 		.star {
 			position: absolute;
-			background-color: #ffffff;
+			background-color: var(--MI_THEME-bg);
 			transition: all 300ms cubic-bezier(0.445, 0.05, 0.55, 0.95) !important;
 			border-radius: 50%;
 		}

@@ -97,3 +97,18 @@ Unchanged. Static states carry meaning; motion requests go to
    or green accent in files you touched (grep and report).
 4. The Misskey-green accent (`#86b300` family) and the "Mi" icon palette do not
    appear in chrome you touched.
+
+## Implementation record · HUMAN-01
+
+| View | User task and available information | Success and cost of error |
+| --- | --- | --- |
+| Theme and controls | A reader uses text, outlines and labels in either appearance | Read and operate at increased size without confusing a disabled or active state |
+| Welcome and visitor navigation | A visitor reads the instance identity and entry links | Choose the intended account flow without entering the wrong server |
+| Sidebar, rail, dock, header and tabs | A member follows the current edge, heading and feed name | Switch places and return without losing the active feed |
+| Notices, menus and popups | A member reads one notice or a labelled list of choices | Dismiss or act without firing the adjacent action |
+| Timeline, note detail, media and reactions | A reader uses author, time, text and checked reactions | Resume at the unread rule and respond to the right person once |
+| Search, profiles, notifications and empty lists | A reader compares identities and result rows | Distinguish no results from a failed load and retry without losing context |
+| Composer and chat | A writer checks destination, text and attachments | Send once and retain failed work for recovery |
+| Settings and forms | A member reads labels, errors and save status | Correct the right field and know when changes persist |
+| Dialogs and sheets | A keyboard user reviews a pending action | Confirm or cancel and return to the trigger without accidental loss |
+| Drive | A writer uses names and selection marks | Attach the intended file without exposing another |
