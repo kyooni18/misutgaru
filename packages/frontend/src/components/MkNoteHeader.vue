@@ -62,8 +62,8 @@ const mock = inject(DI.mock, false);
 	margin: 0 .5em 0 0;
 	padding: 0;
 	overflow: hidden;
-	font-size: 1em;
-	font-weight: bold;
+	font-size: var(--body);
+	font-weight: 700;
 	text-decoration: none;
 	text-overflow: ellipsis;
 
@@ -77,9 +77,9 @@ const mock = inject(DI.mock, false);
 	align-self: center;
 	margin: 0 .5em 0 0;
 	padding: 1px 6px;
-	font-size: 80%;
+	font-size: var(--meta);
 	border: solid 0.5px var(--MI_THEME-divider);
-	border-radius: 3px;
+	border-radius: 0;
 }
 
 .username {
@@ -92,7 +92,7 @@ const mock = inject(DI.mock, false);
 .info {
 	flex-shrink: 0;
 	margin-left: auto;
-	font-size: 0.9em;
+	font-size: var(--meta);
 }
 
 .badgeRoles {

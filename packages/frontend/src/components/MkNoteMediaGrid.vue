@@ -129,7 +129,7 @@ async function openGallery(file: Misskey.entities.DriveFile) {
 	display: block;
 	width: 100%;
 	height: 128px;
-	border-radius: calc(var(--MI-radius) / 2);
+	border-radius: 0;
 	overflow: clip;
 
 	&:hover {
@@ -144,7 +144,7 @@ async function openGallery(file: Misskey.entities.DriveFile) {
 .file {
 	width: 100%;
 	height: 100%;
-	border-radius: calc(var(--MI-radius) / 2);
+	border-radius: 0;
 }
 
 .sensitive {
@@ -155,14 +155,13 @@ async function openGallery(file: Misskey.entities.DriveFile) {
 	height: 100%;
 	display: grid;
   place-items: center;
-	font-size: 0.8em;
+	font-size: var(--meta);
 	text-align: center;
 	padding: 8px;
-	border-radius: calc(var(--MI-radius) / 2);
+	border-radius: 0;
 	box-sizing: border-box;
-	color: #fff;
+	color: var(--paper);
 	background: rgba(0, 0, 0, 0.5);
-	backdrop-filter: blur(5px);
 	cursor: pointer;
 }
 </style>

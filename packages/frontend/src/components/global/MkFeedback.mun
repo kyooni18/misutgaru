@@ -31,8 +31,8 @@ struct Feedback: View {
       }
     } else {
       VStack(alignment: .center, spacing: 12) {
-        if input.image {
-          Element("img", { src: input.image, alt: "", draggable: false, className: c.art })
+        if input.kind === "empty" {
+          Element("div", { className: c.art, "aria-hidden": "true" })
         } else {
           Element("i", {
             className: "ti " + c.icon + " " + (input.kind === "error" ? "ti-alert-circle" : input.kind === "empty" ? "ti-inbox" : "ti-zoom-question"),

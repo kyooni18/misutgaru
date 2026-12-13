@@ -140,15 +140,15 @@ struct NoteBody: View {
     VStack(alignment: .stretch, spacing: 0) {
       if appear.replyId && !input.renoteCollapsed {
         SubNote(note: appear.reply ?? null, services: services, settings: input.settings, m: m)
-          .opacity(0.7)
+          .foregroundStyle("var(--ink-2)")
       }
       if input.pinned {
         HStack(alignment: .center, spacing: 4) {
           Icon(name: "ti-pin")
           Text(ts.pinnedNote)
         }
-          .fontSize("90%")
-          .foregroundStyle("#d28a3f")
+          .fontSize("var(--meta)")
+          .foregroundStyle(theme.link)
           .padding({ top: m.tip[0], bottom: m.tip[2], leading: m.tip[1], trailing: m.tip[1] })
       }
       if input.isRenote {
@@ -166,8 +166,8 @@ struct NoteBody: View {
           Element("button", { type: "button", className: "_button", onClick: () => services.expandRenote() }) {
             mfmView({ text: services.noteSummary(appear), plain: true, nowrap: true, author: appear.user, services: services, settings: input.settings })
           }
-            .fontSize("90%")
-            .opacity(0.7)
+            .fontSize("var(--meta)")
+            .foregroundStyle("var(--ink-2)")
             .lineLimit(1)
             .style({ cursor: "pointer", flexShrink: 1, minWidth: 0 })
         }
@@ -185,8 +185,8 @@ struct Stripes: View {
   let content
   var body: some View {
     content
-      .cornerRadius(8)
-      .style({ backgroundImage: "repeating-linear-gradient(135deg, transparent, transparent 10px, light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15)) 4px, light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15)) 14px)" })
+      .cornerRadius(0)
+      .background(theme.panel)
   }
 }
 
@@ -261,7 +261,7 @@ struct RenoteBar: View {
         VisibilityIcons(note: note, services: services)
       }
         .fixedSize()
-        .fontSize("0.9em")
+        .fontSize("var(--meta)")
         .padding({ leading: 8 })
     }
       .foregroundStyle(theme.renote)
@@ -293,10 +293,10 @@ struct Byline: View {
           .style({ flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
         if note.user.isBot {
           Text("bot")
-            .fontSize("80%")
+            .fontSize("var(--meta)")
             .padding({ top: 1, bottom: 1, leading: 6, trailing: 6 })
             .border(theme.divider, 0.5)
-            .cornerRadius(3)
+            .cornerRadius(0)
             .style({ flexShrink: 0, alignSelf: "center", marginRight: "0.5em" })
         }
         if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
@@ -401,10 +401,10 @@ struct NoteHeader: View {
         .style({ flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.isBot {
         Text("bot")
-          .fontSize("80%")
+          .fontSize("var(--meta)")
           .padding({ top: 1, bottom: 1, leading: 6, trailing: 6 })
           .border(theme.divider, 0.5)
-          .cornerRadius(3)
+          .cornerRadius(0)
           .style({ flexShrink: 0, alignSelf: "center", marginRight: "0.5em" })
       }
       // Keep the remote domain readable alongside the local name.
@@ -413,7 +413,7 @@ struct NoteHeader: View {
         note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`) : null)
         .padding({ trailing: 8 })
         .className(c.handle)
-        .fontSize("84%")
+        .fontSize("var(--meta)")
         .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
         HStack(spacing: 3) {
@@ -435,7 +435,7 @@ struct NoteHeader: View {
         VisibilityIcons(note: note, services: services)
       }
         .fixedSize()
-        .fontSize("0.9em")
+        .fontSize("var(--meta)")
         .style({ flexShrink: 0 })
     }
       .frame({ maxWidth: "infinity" })
@@ -458,17 +458,16 @@ struct CollapseControl: View {
         }
       }
       Text(collapsed ? ts.showMore : ts.showLess)
-        .fontSize("0.8em")
+        .fontSize("var(--meta)")
         .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
         .background(collapsed ? (hovering ? theme.panelHighlight : theme.panel) : theme.popup)
         .cornerRadius(999)
-        .shadow("rgb(0 0 0 / 20%)", 6, 0, 2)
         .style({ display: "inline-block", position: "relative" })
     }
       .onHover { h in hovering = h }
       .animation(motion(settings, "ease"), value: hovering)
       .style(collapsed
-        ? { position: "absolute", bottom: 0, left: 0, zIndex: 2, display: "block", width: "100%", height: "64px", background: "linear-gradient(0deg, var(--MI_THEME-panel), color(from var(--MI_THEME-panel) srgb r g b / 0))" }
+        ? { position: "absolute", bottom: 0, left: 0, zIndex: 2, display: "block", width: "100%", height: "64px", background: "var(--paper)" }
         : { display: "block", width: "100%", marginTop: "14px", position: "sticky", bottom: "calc(var(--MI-stickyBottom, 0px) + 14px)" })
   }
 }
@@ -537,11 +536,11 @@ struct Article: View {
             VStack(alignment: .stretch, spacing: 0) {
               Element("div", { className: c.prose }) {
                 if appear.isHidden {
-                  Text(`(${ts.private})`).opacity(0.5)
+                  Text(`(${ts.private})`).foregroundStyle("var(--ink-2)")
                 }
                 if appear.replyId {
                   Element("a", services.link(`/notes/${appear.replyId}`)) { Icon(name: "ti-arrow-back-up") }
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(theme.link)
                     .padding({ trailing: 8 })
                 }
                 if appear.text {
@@ -551,7 +550,7 @@ struct Article: View {
                 if input.translating || input.translation {
                   VStack(alignment: .stretch, spacing: 8) {
                     if input.translating {
-                      HStack(spacing: 6) { Icon(name: "ti-loader-2"); Text(ts.loading) }.opacity(0.7)
+                      HStack(spacing: 6) { Icon(name: "ti-loader-2"); Text(ts.loading) }.foregroundStyle("var(--ink-2)")
                     } else {
                       Element("div", {}) {
                         Element("b", {}, `${tsx.translatedFrom({ x: input.translation.sourceLang })}: `)
@@ -578,7 +577,7 @@ struct Article: View {
               }
               if appear.poll {
                 LivePoll(note: appear, services: services, settings: settings)
-                  .fontSize("92%")
+                  .fontSize("var(--meta)")
               }
               if services.urlPreviewEnabled() {
                 ForEach(input.urls, { id: url => url }) { url in
@@ -589,7 +588,7 @@ struct Article: View {
                 SimpleNote(note: appear.renote ?? null, services: services, settings: settings, m: m)
                   .padding(m.quotePadding)
                   .className(c.quote)
-                  .cornerRadius(14)
+                  .cornerRadius(0)
                   .style({ overflow: "clip", margin: "10px 0" })
               }
               if input.isLong {
@@ -603,8 +602,8 @@ struct Article: View {
               Icon(name: "ti-device-tv")
               Text(` ${appear.channel.name}`)
             }
-              .fontSize("80%")
-              .opacity(0.7)
+              .fontSize("var(--meta)")
+              .foregroundStyle("var(--ink-2)")
           }
         }
           .style({ containerType: "inline-size" })
@@ -647,7 +646,7 @@ struct Footer: View {
       FooterButton(
         icon: likeOnly && live.myReaction != null ? "ti-heart-filled" : live.myReaction != null ? "ti-minus" : likeOnly ? "ti-heart" : "ti-plus",
         count: (likeOnly || settings.showReactionsCount) && live.reactionCount > 0 ? services.formatNumber(live.reactionCount) : null,
-        tint: likeOnly && live.myReaction != null ? theme.love : live.myReaction != null ? theme.accent : null,
+        tint: likeOnly && live.myReaction != null ? theme.love : live.myReaction != null ? theme.link : null,
         label: likeOnly ? ts.like : ts.doReaction,
         spacing: gap, elementRef: services.ref("reactButton"), selected: live.myReaction != null, onActivate: services.toggleReact, rowHovering: hovering, compact: floating, settings: settings)
         .withProps({ "data-primary": "" })
@@ -709,7 +708,7 @@ struct SimpleNote: View {
           .frame({ maxWidth: "infinity" })
           .style({ minWidth: 0 })
       }
-        .fontSize("0.95em")
+        .fontSize("var(--meta)")
     }
   }
 }
@@ -749,7 +748,7 @@ struct SubNote: View {
           .frame({ maxWidth: "infinity" })
           .style({ minWidth: 0 })
       }
-        .fontSize("0.9em")
+        .fontSize("var(--meta)")
         .padding({ top: m.narrow ? 14 : 16, bottom: 0, leading: m.narrow ? 16 : 32, trailing: m.narrow ? 16 : 32 })
         .style({ position: "relative" })
     }
@@ -768,14 +767,14 @@ struct SubNoteContent: View {
     VStack(alignment: .stretch, spacing: 0) {
       Element("div", {}) {
         if note.isHidden {
-          Text(`(${ts.private})`).opacity(0.5)
+          Text(`(${ts.private})`).foregroundStyle("var(--ink-2)")
         }
         if note.deletedAt {
-          Text(`(${ts.deletedNote})`).opacity(0.5)
+          Text(`(${ts.deletedNote})`).foregroundStyle("var(--ink-2)")
         }
         if note.replyId {
           Element("a", services.link(`/notes/${note.replyId}`)) { Icon(name: "ti-arrow-back-up") }
-            .foregroundStyle(theme.accent)
+            .foregroundStyle(theme.link)
             .padding({ trailing: 6 })
         }
         if note.text {

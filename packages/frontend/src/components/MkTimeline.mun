@@ -59,7 +59,7 @@ struct Timeline: View {
       // A failed request for older notes says so in words where the reader is
       // looking, and the same button turns into Retry so focus stays on it.
       // The notes already shown are untouched.
-      Element("p", { className: input.olderFailed ? c.failed : c.status, role: "status" }) {
+      Element("p", { className: input.olderFailed ? c.failed : c.status, "aria-live": "polite", "aria-atomic": "true" }) {
         if input.olderFailed {
           Icon(name: "ti-alert-triangle")
           Text(ts.olderNotLoaded)
@@ -125,7 +125,7 @@ struct Row: View {
       }
       if row.entry {
         NoteRow(entry: row.entry)
-        GrainRule()
+        Element("div", { className: c.rule, "aria-hidden": "true" })
       }
       if row.ad {
         Ad(ad: row.ad, animation: animation, services: services)
@@ -139,14 +139,6 @@ struct NoteRow: View {
   let entry
   var body: some View {
     noteView(channelState(entry.inputs).value, entry.services)
-  }
-}
-
-struct GrainRule: View {
-  var body: some View {
-    Element("div", { className: c.rule, "aria-hidden": "true" }) {
-      Element("span", { className: c.grain })
-    }
   }
 }
 

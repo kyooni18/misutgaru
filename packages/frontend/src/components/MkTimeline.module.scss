@@ -5,8 +5,6 @@
 @use '../control-depth' as depth;
 
 .paper {
-	--paper: color-mix(in srgb, var(--MI_THEME-panel) 96%, #d1a268);
-	--ink: color-mix(in srgb, var(--MI_THEME-fg) 74%, #a96d32);
 	--margin-axis: 46px;
 	background: var(--paper);
 	color: var(--MI_THEME-fg);
@@ -21,6 +19,7 @@
 	pointer-events: none;
 }
 .fade {
+	display: none;
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
@@ -31,10 +30,10 @@
 	align-items: center;
 	gap: 10px;
 	padding: 6px 10px 6px 16px;
-	border-radius: 24px;
-	background-color: var(--MI_THEME-fg);
-	color: var(--MI_THEME-panel);
-	font-weight: 600;
+	border-radius: 0;
+	background-color: var(--paper);
+	color: var(--ink);
+	font-weight: 700;
 	min-height: 44px;
 	position: relative;
 	pointer-events: auto;
@@ -47,40 +46,13 @@
 	color: var(--MI_THEME-fg);
 	font-variant-numeric: tabular-nums;
 	padding: 2px 8px;
-	border-radius: 1em;
+	border-radius: 0;
 	@include depth.recessed;
 }
 
 .rule {
-	display: flex;
-	align-items: center;
-	height: 1px;
 	margin-inline: var(--margin-axis) 22px;
-	gap: calc(var(--margin-axis) - 14px);
-	&::after {
-		content: "";
-		flex: 1;
-		background: var(--MI-hairline);
-		height: 1px;
-		box-shadow: 0 1px var(--MI-highlight);
-	}
-}
-.grain {
-	position: relative;
-	margin-inline-start: -1px;
-	width: 2px;
-	height: 12px;
-	background: var(--MI-hairline);
-	&::before, &::after {
-		content: "";
-		position: absolute;
-		background: color-mix(in srgb, var(--ink) 54%, transparent);
-		width: 5px;
-		height: 8px;
-		border-radius: 0 100%;
-		inset: 3px auto auto -5px;
-	}
-	&::after { transform: scaleX(-1); inset: 0 auto auto 2px; }
+	border-block-start: 1px solid var(--rule);
 }
 .date {
 	display: flex;
@@ -90,7 +62,7 @@
 	flex-wrap: wrap;
 	padding: 10px 22px;
 	margin-top: 12px;
-	font-size: .88em;
+	font-size: var(--meta);
 	background: var(--MI_THEME-bg);
 	font-variant-numeric: tabular-nums;
 	> * { display: flex; gap: 8px; align-items: center; }
@@ -105,10 +77,8 @@
 	color: var(--ink);
 	&::before, &::after {
 		content: "";
-		height: 2px;
-		// Full ink: the rule must reach 3:1 on paper (45% ink measured 1.9:1 on l-light).
-		background: var(--ink);
-		box-shadow: 0 1px var(--MI-highlight);
+		height: 1px;
+		background: var(--rule-strong);
 	}
 	&::before { flex: 0 0 12px; }
 	&::after { flex: 1; }
@@ -120,10 +90,9 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: max(12px, .857em);
-	font-weight: 600;
+	font-size: var(--meta);
+	font-weight: 700;
 	font-variant-numeric: tabular-nums;
-	letter-spacing: .02em;
 	min-inline-size: 0;
 	overflow-wrap: anywhere;
 }
@@ -131,15 +100,15 @@
 	margin: 0;
 	padding: 28px 22px 32px;
 	text-align: center;
-	color: var(--MI_THEME-fg);
-	font-size: max(12px, .857em);
+	color: var(--ink-2);
+	font-size: var(--meta);
 	&::before {
 		content: "";
 		display: block;
 		inline-size: 32px;
 		block-size: 2px;
 		margin: 0 auto 12px;
-		background: var(--MI-hairlineStrong);
+		background: var(--rule);
 	}
 }
 // A failed request for older notes, stated above its Retry button.
@@ -151,8 +120,8 @@
 	margin: 0;
 	padding: 20px 22px 12px;
 	text-align: center;
-	color: var(--MI_THEME-fg);
-	font-size: max(12px, .857em);
+	color: var(--brick);
+	font-size: var(--meta);
 }
 .status {
 	position: absolute;

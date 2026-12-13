@@ -671,7 +671,8 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
       });
     });
     const release = page.getByRole('button', { name: /New notes.*4/ });
-    await page.locator('article [data-pb-amount]').waitFor();
+    await page.locator('article [data-pb-amount]').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('article [data-pb-amount]').isVisible(), false);
     assert.equal(await page.getByRole('status').textContent(), 'Notes are waiting');
     await release.press('Enter');
     await release.waitFor({ state: 'detached' });

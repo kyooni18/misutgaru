@@ -368,7 +368,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 	> .main {
 
 		> .punished {
-			font-size: 0.8em;
+			font-size: var(--meta);
 			padding: 16px;
 		}
 
@@ -388,7 +388,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						width: 100%;
 						height: 100%;
 						background-size: cover;
-						background-color: #4c5e6d;
+						background-color: var(--paper-2);
 						background-repeat: repeat-y;
 						background-position-x: center;
 						background-position-y: 50%;
@@ -401,7 +401,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						left: 0;
 						width: 100%;
 						height: 78px;
-						background: linear-gradient(transparent, rgba(#000, 0.7));
+						background: var(--paper);
 					}
 
 					> .followed {
@@ -409,29 +409,26 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						top: 12px;
 						left: 12px;
 						padding: 4px 8px;
-						color: #fff;
-						background: rgba(0, 0, 0, 0.7);
-						font-size: 0.7em;
-						border-radius: 6px;
+						color: var(--ink);
+						background: var(--paper);
+						font-size: var(--meta);
+						border-radius: 0;
 					}
 
 					> .actions {
 						position: absolute;
 						top: 12px;
 						right: 12px;
-						-webkit-backdrop-filter: var(--MI-blur, blur(8px));
-						backdrop-filter: var(--MI-blur, blur(8px));
-						background: rgba(0, 0, 0, 0.2);
+						background: var(--paper);
 						padding: 8px;
-						border-radius: 24px;
+						border-radius: 0;
 
 						> .menu {
 							vertical-align: bottom;
-							height: 31px;
-							width: 31px;
-							color: #fff;
-							text-shadow: 0 0 8px #000;
-							font-size: 16px;
+							height: 44px;
+							width: 44px;
+							color: var(--ink);
+							font-size: var(--body);
 						}
 
 						> .koudoku {
@@ -447,16 +444,16 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						width: 100%;
 						padding: 0 0 8px 154px;
 						box-sizing: border-box;
-						color: #fff;
+						color: var(--ink);
 
 						> .name {
 							display: block;
 							margin: -10px;
 							padding: 10px;
 							line-height: 32px;
-							font-weight: bold;
-							font-size: 1.8em;
-							filter: drop-shadow(0 0 4px #000);
+							font-weight: 700;
+							font-size: var(--title);
+
 						}
 
 						> .bottom {
@@ -467,18 +464,16 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 								opacity: 0.8;
 
 								&.username {
-									font-weight: bold;
+									font-weight: 700;
 								}
 							}
 
 							> .add-note-button {
-								background: rgba(0, 0, 0, 0.2);
-								color: #fff;
-								-webkit-backdrop-filter: var(--MI-blur, blur(8px));
-								backdrop-filter: var(--MI-blur, blur(8px));
-								border-radius: 24px;
+								background: var(--paper);
+								color: var(--ink);
+								border-radius: 0;
 								padding: 4px 8px;
-								font-size: 80%;
+								font-size: var(--meta);
 							}
 						}
 					}
@@ -488,7 +483,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 					display: none;
 					text-align: center;
 					padding: 50px 8px 16px 8px;
-					font-weight: bold;
+					font-weight: 700;
 					border-bottom: solid 0.5px var(--MI_THEME-divider);
 
 					> .bottom {
@@ -508,7 +503,6 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 					z-index: 2;
 					width: 120px;
 					height: 120px;
-					box-shadow: 1px 1px 3px rgba(#000, 0.2);
 				}
 
 				> .followedMessage {
@@ -518,18 +512,18 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						display: block;
 						--fukidashi-bg: color-mix(in srgb, var(--MI_THEME-accent), var(--MI_THEME-panel) 85%);
 						--fukidashi-radius: 16px;
-						font-size: 0.9em;
+						font-size: var(--meta);
 
 						.messageHeader {
 							opacity: 0.7;
-							font-size: 0.85em;
+							font-size: var(--meta);
 						}
 					}
 				}
 
 				> .roles {
 					padding: 24px 24px 0 154px;
-					font-size: 0.95em;
+					font-size: var(--meta);
 					display: flex;
 					flex-wrap: wrap;
 					gap: 8px;
@@ -551,15 +545,15 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 					background: transparent;
 					color: var(--MI_THEME-fg);
 					border: 1px solid var(--MI_THEME-divider);
-					border-radius: 8px;
+					border-radius: 0;
 					padding: 8px;
 					line-height: 0;
 
 					> .heading {
 						text-align: left;
-						color: color(from var(--MI_THEME-fg) srgb r g b / 0.5);
+						color: var(--ink-2);
 						line-height: 1.5;
-						font-size: 85%;
+						font-size: var(--meta);
 					}
 
 					textarea {
@@ -581,7 +575,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 
 				> .description {
 					padding: 24px 24px 24px 154px;
-					font-size: 0.95em;
+					font-size: var(--meta);
 
 					> .empty {
 						margin: 0;
@@ -591,7 +585,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 
 				> .fields {
 					padding: 24px;
-					font-size: 0.9em;
+					font-size: var(--meta);
 					border-top: solid 0.5px var(--MI_THEME-divider);
 
 					> .field {
@@ -609,7 +603,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 							overflow: hidden;
 							white-space: nowrap;
 							text-overflow: ellipsis;
-							font-weight: bold;
+							font-weight: 700;
 							text-align: center;
 						}
 
@@ -636,7 +630,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						text-align: center;
 
 						&.active {
-							color: var(--MI_THEME-accent);
+							color: var(--barley);
 						}
 
 						&:hover {
@@ -649,7 +643,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						}
 
 						> span {
-							font-size: 70%;
+							font-size: var(--meta);
 						}
 					}
 				}
@@ -743,7 +737,7 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 
 			> .contents {
 				> .nav {
-					font-size: 80%;
+					font-size: var(--meta);
 				}
 			}
 		}

@@ -5,8 +5,8 @@
 @use '../control-depth' as depth;
 .actions, .floating {
 	button {
-		min-inline-size: 36px;
-		min-block-size: 36px;
+		min-inline-size: 44px;
+		min-block-size: 44px;
 		font-variant-numeric: tabular-nums;
 
 		&:focus-visible {
@@ -28,9 +28,9 @@
 		inset-block-start: 12px;
 		inset-inline-end: 12px;
 		padding: 0 4px;
-		background: var(--MI_THEME-popup);
-		border-radius: 10px;
-		box-shadow: var(--MI-elev2);
+		background: var(--paper);
+		border: 1px solid var(--rule-strong);
+		border-radius: 0;
 
 		&[data-hovered="false"]:not(:focus-within) {
 			opacity: 0;
@@ -39,20 +39,13 @@
 	}
 }
 
-.portrait img:first-child {
-	box-shadow: 0 0 0 2px var(--paper, var(--MI_THEME-panel)), 0 0 0 3px var(--MI-hairline), 0 3px 5px var(--MI_THEME-shadow);
-}
-// Reading type scale (UI_DIRECTION D4, review T1–T3). Emphasis runs body >
-// author > meta: the body is the largest type at every width and never falls
-// under 15px, the name leads by weight rather than size, meta stays >= 12px.
-// `em` keeps all three following the user's font-size setting.
-.byline { font-size: max(14px, 1em); font-weight: 650; letter-spacing: -.008em; }
-.meta { font-size: max(12px, .857em); line-height: 1.5; }
-.handle { color: var(--ink, var(--MI_THEME-fg)); }
+.byline { font-size: var(--meta); font-weight: 700; }
+.meta { font-size: var(--meta); font-weight: 400; color: var(--ink-2); line-height: 1.6; }
+.handle { color: var(--ink-2); }
 .dot {
 	flex: none;
 	padding-inline: 6px 1px;
-	color: var(--ink, var(--MI_THEME-fg));
+	color: var(--ink-2);
 }
 .host {
 	display: inline-flex;
@@ -62,13 +55,13 @@
 	flex-shrink: 1;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	color: var(--ink, var(--MI_THEME-fg));
+	color: var(--ink-2);
 }
 .favicon {
 	flex: none;
 	inline-size: 1.15em;
 	block-size: 1.15em;
-	border-radius: 3px;
+	border-radius: 0;
 	object-fit: contain;
 }
 .swatch {
@@ -76,10 +69,9 @@
 	inline-size: 6px;
 	block-size: 6px;
 	border-radius: 50%;
-	box-shadow: 0 0 0 1px var(--MI-hairlineStrong);
 }
 .prose {
-	font-size: max(15px, 1.0715em);
+	font-size: var(--body);
 	line-height: 1.6;
 	overflow-wrap: anywhere;
 	&:not(:empty) { margin-top: 6px; }
@@ -96,7 +88,7 @@
 }
 .actions, .floating {
 	[data-action] {
-		font-size: .9em;
+		font-size: var(--meta);
 		&:enabled:hover, &:focus-visible {
 			@include depth.raised;
 		}
@@ -120,7 +112,8 @@
 // Reaction pills: the summary sits right above the action row. On touch the
 // pill grows to a 44px target (min-block-size wins over the inline height).
 .reaction {
-	min-inline-size: 36px;
+	min-inline-size: 44px;
+	min-block-size: 44px;
 	font-variant-numeric: tabular-nums;
 	&:focus-visible {
 		outline: 2px solid var(--MI_THEME-fg);
@@ -132,14 +125,14 @@
 	}
 }
 .mine {
-	font-size: .55em;
+	font-size: var(--meta);
 	margin-inline-start: 3px;
 	@media (forced-colors: active) { color: Highlight; }
 }
 .choice {
 	background-color: var(--MI-hairline);
 	@include depth.recessed;
-	&[aria-pressed=true] { font-weight: 650; }
+	&[aria-pressed=true] { font-weight: 700; }
 	&[aria-disabled=false]:hover, &:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: -3px;
@@ -167,10 +160,10 @@ button.mediaTool {
 	place-items: center;
 	position: relative;
 	isolation: isolate;
-	color: white;
+	color: var(--ink);
 	width: 44px;
 	height: 44px;
-	font-size: 13px;
+	font-size: var(--meta);
 	border-radius: 50%;
 	&::before {
 		content: "";
@@ -178,23 +171,21 @@ button.mediaTool {
 		inset: 5px;
 		z-index: -1;
 		border-radius: inherit;
-		background-color: rgb(15 14 13 / 70%);
+		background-color: var(--paper);
 		@include depth.raised;
 	}
-	&:focus-visible::before { outline: 2px solid white; outline-offset: -3px; }
+	&:focus-visible::before { outline: 2px solid var(--ink); outline-offset: -3px; }
 	&:active::before { @include depth.recessed; }
 }
 
 .stamp {
 	font-variant-numeric: tabular-nums;
-	letter-spacing: .02em;
 	color: var(--ink, var(--MI_THEME-fg));
 }
 .print {
 	margin-block: 10px 4px;
 	padding: 4px;
 	box-sizing: border-box;
-	border-radius: 12px;
+	border-radius: 0;
 	background: var(--MI_THEME-panel);
-	box-shadow: 0 0 0 1px var(--MI-hairline), 0 2px 3px var(--MI_THEME-shadow), 0 6px 14px -7px var(--MI_THEME-shadow);
 }

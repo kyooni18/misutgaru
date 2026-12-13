@@ -86,7 +86,7 @@ defineExpose({
 		.ad {
 			padding: 8px;
 			background-size: auto auto;
-			background-image: repeating-linear-gradient(45deg, transparent, transparent 8px, var(--MI_THEME-bg) 8px, var(--MI_THEME-bg) 14px);
+			background-image: none;
 			border-bottom: solid 0.5px var(--MI_THEME-divider);
 		}
 	}
@@ -103,7 +103,7 @@ defineExpose({
 
 .date {
 	display: flex;
-	font-size: 85%;
+	font-size: var(--meta);
 	align-items: center;
 	justify-content: center;
 	gap: 1em;

@@ -8,20 +8,31 @@
 	overflow-wrap: anywhere;
 
 	.icon {
-		font-size: 1.6em;
+		font-size: var(--title);
 	}
 
 	.art {
-		max-inline-size: 100%;
-		block-size: 96px;
-		object-fit: contain;
-		border-radius: var(--MI-radius);
+		width: 96px;
+		height: 24px;
+		overflow: hidden;
+		border-bottom: 1px solid var(--ink);
+		&::before {
+			content: "";
+			display: block;
+			width: 48px;
+			height: 48px;
+			margin: auto;
+			background: var(--sun);
+			border-radius: 50%;
+		}
 	}
+
+	.message[role=alert] { color: var(--brick); }
 
 	.message {
 		max-width: 40ch;
 		line-height: 1.5;
-		font-weight: 500;
+		font-weight: 400;
 	}
 
 	.retry {
@@ -31,9 +42,10 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 8px 16px;
-		border-radius: 10px;
-		background: var(--MI_THEME-buttonBg);
-		font-weight: 600;
+		border-radius: 0;
+		background: transparent;
+		border: 1px solid var(--ink);
+		font-weight: 700;
 
 		&:hover { background: var(--MI_THEME-buttonHoverBg); }
 		&:focus-visible { outline: 2px solid currentColor; }
@@ -45,7 +57,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 10px;
-	font-size: .9em;
+	font-size: var(--meta);
 	vertical-align: middle;
 	overflow-wrap: anywhere;
 }
@@ -60,6 +72,6 @@
 	border-top-color: currentColor;
 	border-inline-end-color: currentColor;
 
-	&.colored { color: var(--MI_THEME-accent); }
+	&.colored { color: var(--barley); }
 
 }

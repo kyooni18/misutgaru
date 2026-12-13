@@ -50,11 +50,11 @@ struct Indicator: View {
   var body: some View {
     Element("span", { title: title ?? undefined }) { content }
       .bold()
-      .fontSize("0.8em")
+      .fontSize("var(--meta)")
       .padding({ top: 2, bottom: 2, leading: 5, trailing: 5 })
-      .background("black")
-      .foregroundStyle(tint ?? `hsl(from ${theme.accent} h s calc(l + 10))`)
-      .cornerRadius(6)
+      .background(theme.panel)
+      .foregroundStyle(tint ?? theme.link)
+      .cornerRadius(0)
   }
 }
 
@@ -83,7 +83,7 @@ struct PlayIcon: View {
       .frame(width: 50, height: 50)
       .foregroundStyle("var(--MI_THEME-fgOnAccent)")
       .background(theme.accent)
-      .cornerRadius(25)
+      .cornerRadius(0)
       .scaleEffect(hovering ? 1.2 : 1)
       .allowsHitTesting(false)
   }
@@ -113,7 +113,7 @@ struct MediaTile: View {
       ? `${ts.sensitive}${prefs.dataSaver ? ` (${ts[kind]}${size ? " " + size : ""})` : ""}`
       : prefs.dataSaver && size ? size : ts[kind]
     let kindIcon = kind === "image" ? "ti-photo" : kind === "video" ? "ti-movie" : "ti-music"
-    let surface = hidden ? kind === "image" ? services.blurhashColor(file.blurhash) : "#000" : kind === "video" ? "#000" : kind === "audio" ? theme.panel : "var(--MI_THEME-bg)"
+    let surface = hidden ? kind === "image" ? services.blurhashColor(file.blurhash) : theme.panel : kind === "video" ? theme.panel : kind === "audio" ? theme.panel : "var(--MI_THEME-bg)"
 
     Group {
       if showImage {
@@ -135,6 +135,7 @@ struct MediaTile: View {
     }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(surface)
+      .border(theme.divider, 1)
       .withProps({
         role: "button", tabIndex: 0,
         "aria-label": hidden ? `${label} · ${ts.clickToShow}` : description,
@@ -171,8 +172,9 @@ struct MediaTile: View {
               .fixedSize()
             Text(ts.clickToShow)
           }
-            .fontSize("0.8em")
-            .foregroundStyle("#fff")
+            .fontSize("var(--meta)")
+            .foregroundStyle(theme.fg)
+            .background(theme.panel)
             .multilineTextAlignment(.center)
             .padding({ top: 12, bottom: 12 })
             .allowsHitTesting(false)
@@ -190,7 +192,7 @@ struct MediaTile: View {
             Icon(name: "ti-music")
             Text(ts.audio)
           }
-            .fontSize("0.85em")
+            .fontSize("var(--meta)")
             .padding(12)
             .allowsHitTesting(false)
         }
@@ -208,7 +210,7 @@ struct MediaTile: View {
               Indicator(content: Icon(name: "ti-eye-exclamation"), tint: theme.warn, title: ts.sensitive)
             }
           }
-            .opacity(0.5)
+            .foregroundStyle("var(--ink-2)")
             .padding(10)
             .allowsHitTesting(false)
             .transition(.opacity)
@@ -231,11 +233,11 @@ struct MediaTile: View {
           Element("div", {})
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .border(theme.warn, 4)
-            .cornerRadius(8)
+            .cornerRadius(0)
             .allowsHitTesting(false)
         }
       }
-      .cornerRadius(8)
+      .cornerRadius(0)
       .clipped()
       .onHover { h in hovering = h }
       .animation(motion(settings, "ease"), value: [hidden, hovering])
@@ -254,28 +256,28 @@ struct Banner: View {
     if hidden {
       Element("button", { type: "button", className: "_button", onClick: event => { event.stopPropagation(); onReveal() } }) {
         HStack(spacing: 6) {
-          Icon(name: "ti-alert-triangle").fontSize("1.6em")
+          Icon(name: "ti-alert-triangle").fontSize("var(--meta)")
           Text(ts.sensitive).bold()
           Text(ts.clickToShow)
         }
       }
-        .fontSize(12)
+        .fontSize("var(--meta)")
         .padding({ top: 8, bottom: 8, leading: 12, trailing: 12 })
-        .background("#111")
-        .foregroundStyle("#fff")
-        .cornerRadius(4)
+        .background(theme.panel)
+        .foregroundStyle(theme.fg)
+        .cornerRadius(0)
         .style({ cursor: "pointer", minHeight: "44px", overflowWrap: "anywhere" })
         .padding({ top: 4 })
     } else {
       Element("a", { href: file.url, title: file.name, download: file.name, onClick: event => event.stopPropagation() }) {
         HStack(spacing: 6) {
-          Icon(name: "ti-download").fontSize("1.6em")
+          Icon(name: "ti-download").fontSize("var(--meta)")
           Text(file.name).bold().lineLimit(1)
         }
       }
-        .fontSize(12)
+        .fontSize("var(--meta)")
         .padding({ top: 8, bottom: 8, leading: 12, trailing: 12 })
-        .cornerRadius(4)
+        .cornerRadius(0)
         .padding({ top: 4 })
     }
   }
