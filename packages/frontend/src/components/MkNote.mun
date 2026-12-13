@@ -81,7 +81,7 @@ struct Note: View {
       .animation(motion(input.settings, "ease"), value: hovering)
       .onHover { h in hovering = h }
       .style({ position: "relative", overflow: "clip", contain: "content", ...(input.settings.skipRender ? { contentVisibility: "auto", containIntrinsicSize: "0 150px" } : {}) })
-      .withProps({ ref: services.widthRef(w => { lastWidth.value = w; if (w !== width) width = w }) })
+      .withProps({ role: "article", ref: services.widthRef(w => { lastWidth.value = w; if (w !== width) width = w }) })
   }
 }
 

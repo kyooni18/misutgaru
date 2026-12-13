@@ -1,0 +1,40 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import c from "./MkSwitch.module.scss"
+
+export function switchView(input, toggle) {
+  return SettingSwitch(input: input, toggle: toggle)
+}
+
+struct SettingSwitch: View {
+  let input
+  let toggle
+  var body: some View {
+    Element("button", {
+      type: "button", role: "switch", id: input.id, className: "_button " + c.control,
+      "aria-checked": String(input.checked), "aria-describedby": input.description,
+      "aria-label": input.label, title: input.state, disabled: input.disabled,
+      "data-testid": "switch-toggle",
+      onClick: event => { event.stopPropagation(); toggle() },
+    }) {
+      Element("span", { className: c.track, "aria-hidden": "true" }) {
+        Element("span", { className: c.knob })
+      }
+    }
+  }
+}
+
+export function switchHelpView(label) {
+  return SwitchHelp(label: label)
+}
+
+struct SwitchHelp: View {
+  let label
+  var body: some View {
+    Element("button", { type: "button", className: "_button _help " + c.help, "aria-label": label }) {
+      Element("i", { className: "ti ti-help-circle", "aria-hidden": "true" })
+    }
+  }
+}

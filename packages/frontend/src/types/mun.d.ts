@@ -4,6 +4,8 @@
  */
 
 declare module '*.mun' {
+ export function switchHelpView(label: string): import('@mun-ui/core').ViewGraphValue;
+ export function switchView(input: import('../hybrid/switch.js').SwitchInputs, toggle: () => void): import('@mun-ui/core').ViewGraphValue;
  export function feedbackView(input: import('../hybrid/feedback.js').FeedbackInputs, retry: () => void): import('@mun-ui/core').ViewGraphValue;
  export function tabsView(inputs: import('../hybrid/tabs.js').TabsInputs, services: import('../hybrid/tabs.js').StripServices): import('@mun-ui/core').ViewGraphValue;
  export function mediaDownloadView(inputs: import('../hybrid/media-download.js').MediaDownloadInputs, emit: (name: string, payload?: unknown) => void): import('@mun-ui/core').ViewGraphValue;

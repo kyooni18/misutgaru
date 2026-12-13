@@ -5,31 +5,27 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div :class="[$style.root, { [$style.disabled]: disabled }]">
-	<input
-		ref="input"
-		type="checkbox"
-		:disabled="disabled"
-		:class="$style.input"
-		@click="toggle"
-	>
-	<XButton :class="$style.toggle" :checked="checked" :disabled="disabled" @toggle="toggle"/>
+	<MunIsland as="span" :class="$style.toggle" :load="load" :inputs="inputs" @event="toggle" @error="report"/>
 	<span v-if="!noBody" :class="$style.body">
 		<!-- TODO: 無名slotの方は廃止 -->
 		<span :class="$style.label">
-			<span @click="toggle">
+			<label :for="id">
 				<slot name="label"></slot><slot></slot>
-			</span>
-			<span v-if="helpText" v-tooltip:dialog="helpText" class="_button _help" :class="$style.help"><i class="ti ti-help-circle"></i></span>
+			</label>
+			<MunIsland v-if="helpText" v-tooltip:dialog="helpText" as="span" :load="loadHelp" :inputs="help" @error="report"/>
 		</span>
-		<p :class="$style.caption"><slot name="caption"></slot></p>
+		<p :id="captionId" :class="$style.caption"><slot name="caption"></slot></p>
 	</span>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { toRefs } from 'vue';
+import { computed, unref } from 'vue';
 import type { Ref } from 'vue';
-import XButton from '@/components/MkSwitch.button.vue';
+import MunIsland from '@/components/MunIsland.vue';
+import type { SwitchInputs } from '@/hybrid/switch.js';
+import { i18n } from '@/i18n.js';
+import { genId } from '@/utility/id.js';
 import { haptic } from '@/utility/haptic.js';
 
 const props = defineProps<{
@@ -37,6 +33,7 @@ const props = defineProps<{
 	disabled?: boolean;
 	helpText?: string;
 	noBody?: boolean;
+	ariaLabel?: string;
 }>();
 
 const emit = defineEmits<{
@@ -44,11 +41,26 @@ const emit = defineEmits<{
 	(ev: 'change', v: boolean): void;
 }>();
 
-const checked = toRefs(props).modelValue;
+const id = genId();
+const help = Object.freeze({ label: i18n.ts.help });
+const loadHelp = () => import('@/hybrid/switch.js').then(m => m.switchHelp);
+const captionId = id + '-caption';
+const inputs = computed<SwitchInputs>(() => Object.freeze({
+	id,
+	checked: unref(props.modelValue),
+	disabled: !!props.disabled,
+	description: props.noBody ? undefined : captionId,
+	label: props.ariaLabel,
+	state: unref(props.modelValue) ? i18n.ts.itsOn : i18n.ts.itsOff,
+}));
+const load = () => import('@/hybrid/switch.js').then(m => m.settingSwitch);
+const report = (error: unknown) => console.error('Switch island failed', error);
+
 const toggle = () => {
 	if (props.disabled) return;
-	emit('update:modelValue', !checked.value);
-	emit('change', !checked.value);
+	const next = !inputs.value.checked;
+	emit('update:modelValue', next);
+	emit('change', next);
 
 	haptic();
 };
@@ -61,59 +73,48 @@ const toggle = () => {
 	transition: opacity var(--MI-durFast) var(--MI-easeOut);
 	user-select: none;
 
-	&:hover {
-		> .button {
-			border-color: var(--MI_THEME-inputBorderHover) !important;
-		}
-	}
-
 	&.disabled {
 		opacity: 0.6;
 		cursor: not-allowed;
 	}
 }
 
-.input {
-	position: absolute;
-	width: 0;
-	height: 0;
-	opacity: 0;
-	margin: 0;
-
-	&:focus-visible ~ .toggle {
-		outline: 2px solid var(--MI_THEME-focus);
-		outline-offset: 2px;
-	}
+.toggle {
+	flex: none;
+	width: 44px;
+	min-height: 32px;
 }
 
 .body {
-	margin-left: 12px;
-	margin-top: 2px;
+	margin-inline-start: 8px;
+	padding-block-start: 5px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+
 	display: block;
 	transition: inherit;
 	color: var(--MI_THEME-fg);
+
+	@media (any-pointer: coarse) {
+		padding-block-start: 11px;
+	}
 }
 
 .label {
 	display: block;
-	line-height: 20px;
-	cursor: pointer;
+	line-height: 1.45;
 	transition: inherit;
+
+	label { cursor: pointer; }
 }
 
 .caption {
 	margin: 8px 0 0 0;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	color: var(--MI_THEME-fg);
 	font-size: 0.85em;
 
 	&:empty {
 		display: none;
 	}
-}
-
-.help {
-	margin-left: 0.5em;
-	font-size: 85%;
-	vertical-align: top;
 }
 </style>

@@ -497,7 +497,7 @@ test('native post form editor keeps the caret and defers IME input like v-model'
     const area = page.getByTestId('post-form-text');
     await area.click();
     await page.keyboard.type('hello world');
-    await page.keyboard.press('Home');
+    await area.evaluate(el => el.setSelectionRange(0, 0));
     await page.keyboard.type('> ');
     assert.equal(await area.inputValue(), '> hello world');
     assert.equal(await area.evaluate(el => el.selectionStart), 2);
@@ -569,6 +569,65 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
     const targets = await page.locator('article button').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
     assert.equal(targets.length, 6);
     for (const target of targets) assert.ok(target.left >= 0 && target.right <= 320 && target.width >= 44 && target.height >= 44);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('shared navigation, controlled switches and offline retry', { timeout: 60000 }, async () => {
+  const options = config();
+  const fixture = `
+    import { createApp, h, ref } from 'vue';
+    import Tabs from '/src/components/global/MkPageHeader.tabs.vue';
+    import Toggle from '/src/components/MkSwitch.vue';
+    import Failure from '/src/components/global/MkError.vue';
+    const tab = ref('0'), checked = ref(true), failed = ref(false);
+    const tabs = ['Home', '로컬', 'Social', 'Global', 'Notifications and updates'].map((title, i) => ({ title, key: String(i) }));
+    window.events = [];
+    window.fail = () => { failed.value = true; };
+    createApp({ render: () => [
+      h(Tabs, { tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } }),
+      h(Toggle, { modelValue: checked.value, 'onUpdate:modelValue': value => { checked.value = value; },
+        onChange: value => window.events.push(value) }, { default: () => 'Show replies' }),
+      failed.value ? h(Failure, { onRetry: () => window.events.push('retry') }) : null,
+    ] }).directive('tooltip', {}).mount('#app');
+  `;
+  const mocks = {
+    '/number.js': fixture,
+    '@/utility/haptic.js': 'export function haptic() {}',
+    '@/directives/tooltip.js': 'export function attachTooltip() {}',
+    '@/i18n.js': "export const i18n={ts:{itsOn:'On',itsOff:'Off',help:'Help',retry:'Retry',somethingHappened:'Failed'}}",
+    '@/instance.js': 'export const instance={}',
+  };
+  options.plugins.unshift({
+    name: 'shared-controls-fixture', enforce: 'pre',
+    resolveId(id) {
+      const key = id.startsWith(root + '/src/') ? '@/' + id.slice(root.length + 5) : id;
+      if (Object.hasOwn(mocks, key)) return '\0controls-' + key;
+    },
+    load(id) { if (id.startsWith('\0controls-')) return mocks[id.slice(10)]; },
+  });
+  const server = await createServer(options);
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 480 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
+    const toggle = page.getByRole('switch', { name: 'Show replies' });
+    await toggle.press('Space');
+    await page.getByRole('switch', { checked: false }).waitFor();
+    await page.locator('label').click();
+    await page.getByRole('switch', { checked: true }).waitFor();
+    await page.getByRole('button', { name: 'Home' }).press('End');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button', { name: 'Notifications and updates', pressed: true }).waitFor();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.route('**/*', route => route.abort());
+    await page.evaluate(() => window.fail());
+    await page.getByRole('button', { name: 'Retry' }).click();
+    assert.deepEqual(await page.evaluate(() => window.events), [false, true, 'retry']);
   } finally {
     await browser.close();
     await server.close();
