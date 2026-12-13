@@ -315,13 +315,15 @@ struct Byline: View {
       HStack(alignment: .firstTextBaseline, spacing: 0) {
         Handle(user: note.user, services: services)
         if showHost {
-          Element("span", { className: c.dot, "aria-hidden": "true" }, "·")
           HostLabel(user: note.user, services: services)
         }
       }
         .className(c.meta)
+        // Wraps rather than squeezing the server name away at narrow widths
+        // and large text; the separator dot travels with the server name.
+        // (Before .frame, which adds a wrapper that would take the style.)
+        .style({ whiteSpace: "nowrap", minWidth: 0, flexWrap: "wrap" })
         .frame({ maxWidth: "infinity" })
-        .style({ whiteSpace: "nowrap", minWidth: 0 })
     }
   }
 }
@@ -372,6 +374,7 @@ struct HostLabel: View {
   var body: some View {
     let ticker = services.instanceTicker(user.host, user.instance)
     Element("span", { className: c.host, title: ticker.name }) {
+      Element("span", { className: c.dot, "aria-hidden": "true" }, "·")
       if ticker.favicon {
         Element("img", { src: ticker.favicon, alt: "", className: c.favicon })
       } else {

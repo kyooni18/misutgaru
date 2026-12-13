@@ -106,7 +106,8 @@
 	&::before, &::after {
 		content: "";
 		height: 2px;
-		background: color-mix(in srgb, var(--ink) 45%, transparent);
+		// Full ink: the rule must reach 3:1 on paper (45% ink measured 1.9:1 on l-light).
+		background: var(--ink);
 		box-shadow: 0 1px var(--MI-highlight);
 	}
 	&::before { flex: 0 0 12px; }

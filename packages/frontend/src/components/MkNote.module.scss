@@ -51,7 +51,7 @@
 .handle { color: var(--ink, var(--MI_THEME-fg)); }
 .dot {
 	flex: none;
-	padding-inline: 6px;
+	padding-inline: 6px 1px;
 	color: var(--ink, var(--MI_THEME-fg));
 }
 .host {
@@ -59,7 +59,7 @@
 	align-items: center;
 	gap: 5px;
 	min-inline-size: 0;
-	flex-shrink: 9999;
+	flex-shrink: 1;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	color: var(--ink, var(--MI_THEME-fg));
