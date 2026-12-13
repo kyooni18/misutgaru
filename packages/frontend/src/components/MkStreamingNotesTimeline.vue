@@ -400,6 +400,7 @@ function reloadTimeline() {
 // A null entry is a note hidden by a hard mute or a plugin: like the former
 // empty MkNote, its row keeps the day separator and ad.
 const entries = shallowReactive(new Map<string, NoteEntry | null>());
+
 function register(id: string, entry: NoteEntry | null | undefined) {
 	if (entry === undefined) entries.delete(id);
 	else entries.set(id, entry);
@@ -411,6 +412,7 @@ const toTimelineAd = (ad: Ad | null): TimelineAd | null => ad && Object.freeze({
 });
 // One ad per row for the row's lifetime, as each MkAd chose once.
 const rowAds = new Map<string, TimelineAd | null>();
+
 function adFor(id: string) {
 	if (shouldHideAds) return null;
 	if (!rowAds.has(id)) rowAds.set(id, toTimelineAd(chooseAd(['horizontal', 'horizontal-big'])));
