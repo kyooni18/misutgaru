@@ -25,7 +25,7 @@ export interface SidebarInputs extends Record<string, unknown> {
 	readonly widgetsVisible?: boolean;
 	readonly blur: boolean;
 	readonly homeActive: boolean;
-	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread', string>>;
+	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread' | 'skip', string>>;
 }
 export interface SidebarServices {
 	/** Runs an action, or navigates to a place (`inWindow` opens it as a page window instead). */
@@ -36,6 +36,8 @@ export interface SidebarServices {
 	home(): void;
 	widgets(): void;
 	close(): void;
+	/** Moves focus past the navigation into the page landmark. */
+	skip(): void;
 }
 export interface SidebarBlurInputs extends Record<string, unknown> {
 	readonly kind: 'top' | 'bottom' | 'backdrop' | 'sheet';

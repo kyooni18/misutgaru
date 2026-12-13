@@ -19,6 +19,13 @@ struct Sidebar: View {
       className: [c.root, input.rail && c.rail, input.drawer && c.drawer].filter(Boolean).join(" "),
       "aria-label": t.navbar,
     }) {
+      if !input.drawer && t.skip {
+        // First stop for the keyboard: past the navigation, into the page.
+        Element("a", {
+          href: "#MI-main", className: c.skip,
+          onClick: event => { event.preventDefault(); services.skip() },
+        }) { Text(t.skip) }
+      }
       Element("div", { className: c.masthead }) {
         Element("div", { className: c.landscape, "aria-hidden": "true" }) {
           if !input.rail { Text("misutgaru") }

@@ -86,6 +86,9 @@ const services = Object.freeze<SidebarServices>({
 	open,
 	close: () => emit('navigate'),
 	widgets: () => emit('widgets'),
+	// The host's page landmark (universal/deck/zen/visitor all use #MI-main). The
+	// hash is not written: Nirax would read it as navigation.
+	skip: () => window.document.getElementById('MI-main')?.focus({ preventScroll: true }),
 	async accountMenu(anchor) {
 		const items = await getAccountMenu({ withExtraOperation: true });
 		// How this device shows Misutgaru is a preference, not a place, so it lives
@@ -186,6 +189,7 @@ const inputs = computed<SidebarInputs>(() => {
 			account: i18n.ts.accounts, home: i18n.ts.home, note: i18n.ts.note,
 			navbar: i18n.ts.navbar, edit: i18n.ts.editNavbar, pinned: i18n.ts.pinned,
 			widgets: i18n.ts.widgets, close: i18n.ts.close, unread: i18n.ts.unread,
+			skip: i18n.ts.skipToMainContent,
 		}),
 	});
 });
