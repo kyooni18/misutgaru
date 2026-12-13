@@ -69,6 +69,8 @@ struct ReactionButton: View {
     Element("button", {
       type: "button",
       className: "_button",
+      "aria-pressed": String(reacted),
+      "aria-disabled": String(!canToggle),
       ref: services.reactionDetails(noteId, reaction, mock),
       onClick: event => { event.stopPropagation(); if (canToggle) services.toggleReaction(noteId, reaction, myReaction, mock) },
       onContextmenu: event => services.reactionMenu(event, reaction),

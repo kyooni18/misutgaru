@@ -73,8 +73,8 @@ struct CornerButton: View {
     }) { Icon(name: icon) }
       .fontSize("0.8em")
       .foregroundStyle("#fff")
-      .background("rgba(0, 0, 0, 0.3)")
-      .style({ width: "28px", height: "28px", borderRadius: top ? "0 8px 0 8px" : "8px 0 8px 0", backdropFilter: "var(--MI-blur, blur(15px))", WebkitBackdropFilter: "var(--MI-blur, blur(15px))" })
+      .background("rgba(0, 0, 0, 0.65)")
+      .style({ width: "32px", height: "32px", borderRadius: top ? "0 8px 0 8px" : "8px 0 8px 0", backdropFilter: "var(--MI-blur, blur(15px))", WebkitBackdropFilter: "var(--MI-blur, blur(15px))" })
   }
 }
 
@@ -140,7 +140,15 @@ struct MediaTile: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(surface)
       .withProps({
-        title: kind === "image" ? description : undefined,
+        role: "button", tabIndex: 0,
+        "aria-label": hidden ? `${label} · ${ts.clickToShow}` : description,
+        title: !hidden && kind === "image" ? description : undefined,
+        onKeydown: event => {
+          if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return
+          event.preventDefault()
+          event.stopPropagation()
+          if (!event.repeat) event.currentTarget.click()
+        },
         onClick: event => { event.stopPropagation(); if (hidden) onReveal(); else onOpen() },
         onContextmenu: event => services.fileMenu(event, file, onSetHidden, true),
       })
@@ -248,7 +256,7 @@ struct Banner: View {
   var body: some View {
     let ts = services.i18n.ts
     if hidden {
-      Element("div", { onClick: event => { event.stopPropagation(); onReveal() } }) {
+      Element("button", { type: "button", className: "_button", onClick: event => { event.stopPropagation(); onReveal() } }) {
         HStack(spacing: 6) {
           Icon(name: "ti-alert-triangle").fontSize("1.6em")
           Text(ts.sensitive).bold()
@@ -260,8 +268,7 @@ struct Banner: View {
         .background("#111")
         .foregroundStyle("#fff")
         .cornerRadius(4)
-        .lineLimit(1)
-        .style({ cursor: "pointer" })
+        .style({ cursor: "pointer", minHeight: "44px", overflowWrap: "anywhere" })
         .padding({ top: 4 })
     } else {
       Element("a", { href: file.url, title: file.name, download: file.name, onClick: event => event.stopPropagation() }) {

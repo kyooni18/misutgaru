@@ -17,6 +17,7 @@ export struct Poll: View {
   let services
   let settings
   @State var showing = false
+  @State var pending = false
   @State var mountedAt = Date.now()
   var body: some View {
     let poll = note.poll
@@ -36,8 +37,14 @@ export struct Poll: View {
           choice: x.choice,
           ratio: showResult && total > 0 ? x.choice.votes / total : 0,
           showResult: showResult,
-          votable: !done,
-          vote: () => { services.pollVote(note.id, x.i, x.choice.text).then(sent => { if (sent && !showing) showing = !poll.multiple }) },
+          votable: !done && !x.choice.isVoted && !pending,
+          vote: () => {
+            if (pending) return
+            pending = true
+            services.pollVote(note.id, x.i, x.choice.text)
+              .then(sent => { if (sent && !poll.multiple) showing = true })
+              .finally(() => { pending = false })
+          },
           services: services,
           settings: settings
         )
@@ -46,10 +53,10 @@ export struct Poll: View {
         Text(tsx.totalVotes({ n: total }))
         Text(" · ")
         if !done {
-          Element("a", { onClick: event => { event.stopPropagation(); showing = !showing } }) {
+          Element("button", { type: "button", className: "_textButton", onClick: event => { event.stopPropagation(); showing = !showing } }) {
             Text(showing ? ts.vote : ts.showResult)
           }
-            .style({ cursor: "pointer" })
+            .style({ minHeight: "32px", textDecoration: "underline" })
         }
         if isVoted {
           Text(ts.voted)
@@ -76,11 +83,16 @@ struct PollChoice: View {
   let services
   let settings
   var body: some View {
-    Element("div", { onClick: event => { event.stopPropagation(); if (votable) vote() } }) {
-      Element("div", {})
-        .background("linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB))")
+    Element("button", {
+      type: "button", className: "_button",
+      "aria-disabled": String(!votable),
+      "aria-pressed": String(!!choice.isVoted),
+      onClick: event => { event.stopPropagation(); if (votable) vote() },
+    }) {
+      Element("span", { "aria-hidden": "true" })
+        .background("color-mix(in srgb, var(--MI_THEME-accent) 28%, transparent)")
         .scaleEffect({ x: ratio, y: 1 }, anchor: .leading)
-        .animation(settings.animation ? Animation.easeInOut(duration: 1) : null, value: ratio)
+        .animation(settings.animation ? Animation.easeInOut(duration: 0.18) : null, value: ratio)
         .style({ position: "absolute", inset: 0 })
       Element("span", {}) {
         if choice.isVoted {
@@ -88,7 +100,7 @@ struct PollChoice: View {
         }
         mfmView({ text: choice.text, plain: true, author: note.user, emojiUrls: note.emojis, services: services, settings: settings })
         if showResult {
-          Text(`(${services.i18n.tsx._poll.votesCount({ n: choice.votes })})`).opacity(0.7).padding({ leading: 4 })
+          Text(`(${services.i18n.tsx._poll.votesCount({ n: choice.votes })})`).padding({ leading: 4 })
         }
       }
         .padding({ top: 3, bottom: 3, leading: 5, trailing: 5 })
@@ -98,8 +110,8 @@ struct PollChoice: View {
     }
       .padding(4)
       .background(accentedBg)
-      .cornerRadius(4)
+      .cornerRadius(8)
       .clipped()
-      .style({ position: "relative", margin: "4px 0", cursor: votable ? "pointer" : "default", alignSelf: "stretch" })
+      .style({ position: "relative", margin: "3px 0", minHeight: "44px", width: "100%", textAlign: "start", overflowWrap: "anywhere", cursor: votable ? "pointer" : "default", alignSelf: "stretch" })
   }
 }

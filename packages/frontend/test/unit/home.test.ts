@@ -4,7 +4,7 @@
  */
 
 import { afterEach, assert, describe, test } from 'vitest';
-import { cleanup, render, type RenderResult } from '@testing-library/vue';
+import { cleanup, render, waitFor, type RenderResult } from '@testing-library/vue';
 import * as Misskey from 'misskey-js';
 import { directives } from '@/directives/index.js';
 import { components } from '@/components/index.js';
@@ -38,9 +38,11 @@ describe('XHome', () => {
 			avatarDecorations: [],
 		});
 
-		const anchor = home.container.querySelector<HTMLAnchorElement>('a[href^="https://example.com/"]');
-		assert.exists(anchor, 'anchor to the remote exists');
-		assert.strictEqual(anchor?.href, 'https://example.com/@user/profile');
+		await waitFor(() => {
+			const anchor = home.container.querySelector<HTMLAnchorElement>('a[href^="https://example.com/"]');
+			assert.exists(anchor, 'anchor to the remote exists');
+			assert.strictEqual(anchor.href, 'https://example.com/@user/profile');
+		});
 	});
 
 	test('The remote caution should fall back to uri if url is null', async () => {
@@ -58,8 +60,10 @@ describe('XHome', () => {
 			avatarDecorations: [],
 		});
 
-		const anchor = home.container.querySelector<HTMLAnchorElement>('a[href^="https://example.com/"]');
-		assert.exists(anchor, 'anchor to the remote exists');
-		assert.strictEqual(anchor?.href, 'https://example.com/@user');
+		await waitFor(() => {
+			const anchor = home.container.querySelector<HTMLAnchorElement>('a[href^="https://example.com/"]');
+			assert.exists(anchor, 'anchor to the remote exists');
+			assert.strictEqual(anchor.href, 'https://example.com/@user');
+		});
 	});
 });

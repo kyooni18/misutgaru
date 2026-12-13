@@ -8,7 +8,6 @@
 import { host } from '@@/js/config.js';
 import type { NoteServiceContext } from '@/utility/note-native-services.js';
 import * as os from '@/os.js';
-import { misskeyApi } from '@/utility/misskey-api.js';
 import { pleaseLogin } from '@/utility/please-login.js';
 import { i18n } from '@/i18n.js';
 
@@ -30,8 +29,8 @@ export function createNotePollServices(context: NoteServiceContext): NotePollSer
 				text: i18n.tsx.voteConfirm({ choice: text }),
 			});
 			if (canceled) return false;
-			await misskeyApi('notes/polls/vote', { noteId, choice });
-			return true;
+			// The shared dialog owns error reporting. Never replay an uncertain vote.
+			return os.apiWithDialog('notes/polls/vote', { noteId, choice }).then(() => true, () => false);
 		},
 		pollRemaining: seconds => i18n.tsx._poll[
 			seconds >= 86400 ? 'remainingDays' :

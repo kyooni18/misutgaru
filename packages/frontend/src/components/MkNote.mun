@@ -95,7 +95,7 @@ struct MutedNote: View {
     let name = slotted(template, "name")
     let word = slotted(name.after, "word")
     let words = Array.isArray(input.muted) ? input.muted.map(w => Array.isArray(w) ? w.join() : w).slice(0, 3).join(" ") : ""
-    Element("div", { onClick: () => services.unmute() }) {
+    Element("div", {}) {
       Element("small", {}) {
         Text(name.before)
         Element("a", { ...services.link(services.userPage(appear.user)), ref: services.userPreview(appear.userId) }) {
@@ -109,9 +109,12 @@ struct MutedNote: View {
           Text(name.after)
         }
       }
+      Element("button", { type: "button", className: "_textButton", onClick: () => services.unmute() }) {
+        Text(services.i18n.ts.showMore)
+      }
+        .style({ minHeight: "36px", marginInlineStart: "8px", textDecoration: "underline" })
     }
       .padding(8)
-      .opacity(0.7)
       .multilineTextAlignment(.center)
   }
 }
@@ -161,7 +164,7 @@ struct NoteBody: View {
       } else if input.renoteCollapsed {
         HStack(alignment: .center, spacing: 8) {
           Avatar(user: appear.user, size: 28, services: services, settings: input.settings)
-          Element("span", { onClick: () => services.expandRenote() }) {
+          Element("button", { type: "button", className: "_button", onClick: () => services.expandRenote() }) {
             mfmView({ text: services.noteSummary(appear), plain: true, nowrap: true, author: appear.user, services: services, settings: input.settings })
           }
             .fontSize("90%")
@@ -248,7 +251,8 @@ struct RenoteBar: View {
         Element("button", {
           type: "button", className: "_button",
           ref: services.ref("renoteTime"),
-          onMousedown: event => { event.preventDefault(); services.showRenoteMenu() },
+          "aria-label": services.i18n.ts.renoteDetails,
+          onClick: event => { event.stopPropagation(); services.showRenoteMenu() },
         }) {
           Icon(name: "ti-dots").padding({ trailing: 4 })
           Time(time: note.createdAt, services: services)
