@@ -2,81 +2,21 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { floatingBarView } from "../../components/global/MkPageHeader.actions.mun"
-import c from "./mobile-post-button.module.scss"
-import { motion } from "../../hybrid/motion.js"
+
+// Native Mün floating compose button for mobile layouts. The Vue host owns the
+// scroll tracking and the compose service; this view only renders the button.
+
+import { Element } from '@mun-ui/core'
+import c from './mobile-post-button.module.scss'
+
+const cls = (...names) => names.filter(Boolean).join(' ')
 
 export function mobilePostButtonView(inputs, services) {
-  return MobileControls(input: inputs, services: services)
-}
-
-struct MobileControls: View {
-  let input
-  let services
-  var body: some View {
-    if input.dock {
-      Element("div", { className: c.bottom }) {
-        if input.blur {
-          Element("div", { className: c.blur, "aria-hidden": "true" }) {
-            floatingBarView("bottom")
-          }
-        }
-        Element("nav", { className: c.dock }) {
-          ForEach(input.destinations, { id: item => item.key }) { item in
-            Element("button", {
-              type: "button", className: "_button " + c.destination,
-              "aria-label": item.label, title: item.label,
-              "aria-current": input.section === item.key ? "page" : undefined,
-              onClick: () => services.select(item.key),
-            }) {
-              Element("i", { className: item.icon, "aria-hidden": "true" })
-              if item.unread {
-                Element("span", { className: c.unread, "aria-hidden": "true" })
-              }
-            }
-          }
-        }
-        Compose(label: input.label, action: services.post, tucked: false, animation: input.animation)
-      }
-    } else {
-      Compose(label: input.label, action: services.post, tucked: input.tucked, animation: input.animation)
-    }
-  }
-}
-
-// Tucks away while reading down the feed (quick exit) and springs back on
-// scroll-up. Hover and press answer on the same element in the feedback tempo.
-// A keyboard user tabbing onto a tucked button must still see it.
-// (Keep comments out of the first line of `body`: the Mün compiler turns a
-// leading comment into an implicit `return;`, and the view renders nothing.)
-struct Compose: View {
-  let label
-  let action
-  let tucked
-  let animation
-  @State var hovering = false
-  @State var pressed = false
-  @State var focused = false
-  var body: some View {
-    let hidden = tucked && !focused
-    Element("button", {
-      type: "button", className: "_button " + c.root + (tucked ? " " + c.tucked : ""),
-      "aria-label": label, onClick: action,
-      onPointerdown: () => { pressed = true },
-      onPointerup: () => { pressed = false },
-      onPointercancel: () => { pressed = false },
-      onPointerleave: () => { pressed = false },
-      onFocus: () => { focused = true },
-      onBlur: () => { focused = false },
-    }) {
-      Element("i", { className: "ti ti-pencil", "aria-hidden": "true" })
-    }
-    .style({ filter: pressed ? "brightness(0.94)" : hovering ? "brightness(1.08)" : "brightness(1)" })
-    .scaleEffect(pressed ? 0.95 : 1)
-    .animation(motion(animation, "feedback"), value: hovering || pressed)
-    .opacity(hidden ? 0 : 1)
-    .offset(0, hidden ? 16 : 0)
-    .animation(motion(animation, hidden ? "exit" : "move"), value: hidden)
-    .onHover { h in hovering = h }
-  }
+  return Element('button', {
+    className: cls('_button', c.root, inputs.tucked && c.tucked),
+    'aria-label': inputs.label,
+    onClick: () => services.post(),
+  },
+    Element('i', { className: 'ti ti-pencil' }),
+  )
 }

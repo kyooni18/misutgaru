@@ -6,10 +6,10 @@
 // Native port of MkPoll. Votes go through note-native-poll.ts; the result
 // bars grow with a Mün animation.
 import { now } from "../hybrid/note-clock.js"
-import { theme, Icon, motion } from "./MkNote.parts.mun"
+import { theme, Icon } from "./MkNote.parts.mun"
 import { mfmView } from "./MkNote.mfm.mun"
 
-import c from "./MkNote.module.scss"
+const accentedBg = "var(--MI_THEME-accentedBg)"
 
 export struct Poll: View {
   let note
@@ -30,7 +30,7 @@ export struct Poll: View {
     let isVoted = !poll.multiple && choices.some(c => c.isVoted)
     let showResult = showing || isVoted || closed
     let done = closed || isVoted
-    VStack(alignment: .stretch, spacing: 0) {
+    VStack(alignment: .leading, spacing: 0) {
       ForEach(choices.map((choice, i) => ({ choice: choice, i: i })), { id: x => x.i }) { x in
         PollChoice(
           note: note,
@@ -68,9 +68,8 @@ export struct Poll: View {
         }
       }
         .foregroundStyle(theme.fg)
-        .style({ margin: "6px 0 0", fontSize: "0.92em" })
+        .style({ margin: "1em 0" })
     }
-      .style({ marginBlockStart: "8px" })
   }
 }
 
@@ -85,29 +84,33 @@ struct PollChoice: View {
   let settings
   var body: some View {
     Element("button", {
-      type: "button", className: "_button " + c.choice,
+      type: "button", className: "_button",
       "aria-disabled": String(!votable),
       "aria-pressed": String(!!choice.isVoted),
       onClick: event => { event.stopPropagation(); if (votable) vote() },
     }) {
       Element("span", { "aria-hidden": "true" })
-        .className(c.fill)
+        .background("color-mix(in srgb, var(--MI_THEME-accent) 28%, transparent)")
         .scaleEffect({ x: ratio, y: 1 }, anchor: .leading)
-        .animation(motion(settings, "ease"), value: ratio)
+        .animation(settings.animation ? Animation.easeInOut(duration: 0.18) : null, value: ratio)
         .style({ position: "absolute", inset: 0 })
-      Element("span", { className: c.answer }) {
+      Element("span", {}) {
         if choice.isVoted {
-          Icon(name: "ti-check").foregroundStyle(theme.fg)
+          Icon(name: "ti-check").foregroundStyle(theme.accent).padding({ trailing: 4 })
         }
         mfmView({ text: choice.text, plain: true, author: note.user, emojiUrls: note.emojis, services: services, settings: settings })
         if showResult {
-          Element("span", { className: c.votes }) {
-            Text(services.i18n.tsx._poll.votesCount({ n: choice.votes }))
-          }
+          Text(`(${services.i18n.tsx._poll.votesCount({ n: choice.votes })})`).padding({ leading: 4 })
         }
       }
+        .padding({ top: 3, bottom: 3, leading: 5, trailing: 5 })
+        .background(theme.panel)
+        .cornerRadius(3)
+        .style({ position: "relative", display: "inline-block" })
     }
-      .cornerRadius(13)
+      .padding(4)
+      .background(accentedBg)
+      .cornerRadius(8)
       .clipped()
       .style({ position: "relative", margin: "3px 0", minHeight: "44px", width: "100%", textAlign: "start", overflowWrap: "anywhere", cursor: votable ? "pointer" : "default", alignSelf: "stretch" })
   }

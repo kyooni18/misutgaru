@@ -256,6 +256,15 @@ export function pageWindow(path: string) {
 	});
 }
 
+/**
+ * Opens a sidebar destination over the timeline instead of navigating away.
+ * MkWindow decides its own form: a floating window, or a bottom sheet on the
+ * compact tier.
+ */
+export function openDestination(path: string) {
+	pageWindow(path);
+}
+
 export function threadWindow(note: Misskey.entities.Note) {
 	const { dispose } = popup(MkThreadWindow, {
 		note,
@@ -627,8 +636,6 @@ export async function cropImageFile<F extends File | Blob>(imageFile: F, options
 }
 
 export function popupMenu(items: (MenuItem | null)[], anchorElement?: HTMLElement | EventTarget | null, options?: {
-	/** Accessible name for a menu that stands for a place, such as the phone feed picker. */
-	label?: string;
 	align?: string;
 	width?: number;
 	onClosing?: () => void;
@@ -645,7 +652,6 @@ export function popupMenu(items: (MenuItem | null)[], anchorElement?: HTMLElemen
 		const { dispose } = popup(MkPopupMenu, {
 			items: items.filter(x => x != null),
 			anchorElement,
-			label: options?.label,
 			width: options?.width,
 			align: options?.align,
 			returnFocusTo,

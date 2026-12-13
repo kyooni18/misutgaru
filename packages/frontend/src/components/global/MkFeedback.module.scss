@@ -8,31 +8,20 @@
 	overflow-wrap: anywhere;
 
 	.icon {
-		font-size: var(--title);
+		font-size: 1.6em;
 	}
 
 	.art {
-		width: 96px;
-		height: 24px;
-		overflow: hidden;
-		border-bottom: 1px solid var(--ink);
-		&::before {
-			content: "";
-			display: block;
-			width: 48px;
-			height: 48px;
-			margin: auto;
-			background: var(--sun);
-			border-radius: 50%;
-		}
+		max-inline-size: 100%;
+		block-size: 96px;
+		object-fit: contain;
+		border-radius: var(--MI-radius);
 	}
-
-	.message[role=alert] { color: var(--brick); }
 
 	.message {
 		max-width: 40ch;
 		line-height: 1.5;
-		font-weight: 400;
+		font-weight: 500;
 	}
 
 	.retry {
@@ -42,10 +31,9 @@
 		gap: 8px;
 		min-height: 44px;
 		padding: 8px 16px;
-		border-radius: 0;
-		background: transparent;
-		border: 1px solid var(--ink);
-		font-weight: 700;
+		border-radius: 10px;
+		background: var(--MI_THEME-buttonBg);
+		font-weight: 600;
 
 		&:hover { background: var(--MI_THEME-buttonHoverBg); }
 		&:focus-visible { outline: 2px solid currentColor; }
@@ -57,7 +45,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 10px;
-	font-size: var(--meta);
+	font-size: .9em;
 	vertical-align: middle;
 	overflow-wrap: anywhere;
 }
@@ -72,6 +60,13 @@
 	border-top-color: currentColor;
 	border-inline-end-color: currentColor;
 
-	&.colored { color: var(--barley); }
+	&.colored { color: var(--MI_THEME-accent); }
 
+	@media (prefers-reduced-motion: no-preference) {
+		&:not(.paused) { animation: spin .9s linear infinite; }
+	}
+}
+
+@keyframes spin {
+	to { transform: rotate(1turn); }
 }

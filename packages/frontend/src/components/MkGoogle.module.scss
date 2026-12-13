@@ -12,6 +12,7 @@
 	border-radius: 8px;
 	overflow: clip;
 	background: var(--MI_THEME-panel);
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
 	&:focus-within {
 		border-color: var(--MI_THEME-accent);

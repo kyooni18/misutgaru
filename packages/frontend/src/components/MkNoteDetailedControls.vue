@@ -136,7 +136,7 @@ function handleReply(): void {
 .noteFooterInfo {
 	margin: 16px 0;
 	opacity: 0.7;
-	font-size: var(--meta);
+	font-size: 0.9em;
 }
 
 .noteFooterButton {
@@ -163,7 +163,7 @@ function handleReply(): void {
 	opacity: 0.7;
 
 	&.reacted {
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
 	}
 }
 
@@ -182,5 +182,4 @@ function handleReply(): void {
 		}
 	}
 }
-.noteFooterButton { min-width: 44px; min-height: 44px; }
 </style>

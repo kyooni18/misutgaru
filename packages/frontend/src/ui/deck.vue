@@ -13,15 +13,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div :class="[$style.main, { [$style.withWallpaper]: withWallpaper, [$style.withSidebarAndTitlebar]: !isMobile && prefer.r['deck.navbarPosition'].value === 'left' && prefer.r.showTitlebar.value }]" :style="{ backgroundImage: prefer.s['deck.wallpaper'] != null ? `url(${ prefer.s['deck.wallpaper'] })` : '' }">
 			<XNavbarH v-if="!isMobile && prefer.r['deck.navbarPosition'].value === 'top'" :acrylic="withWallpaper"/>
 
-			<!-- One notice at a time, most urgent first (notice-queue.ts). -->
-			<XReloadSuggestion v-if="currentNotice === 'reload'"/>
-			<XThemePreviewing v-else-if="currentNotice === 'themePreview'"/>
-			<XPreferenceRestore v-else-if="currentNotice === 'restoreBackup'"/>
-			<XAnnouncements v-else-if="currentNotice === 'announcements'"/>
+			<XReloadSuggestion v-if="shouldSuggestReload"/>
+			<XPreferenceRestore v-if="shouldSuggestRestoreBackup"/>
+			<XThemePreviewing v-if="isThemePreviewMode"/>
+			<XAnnouncements v-if="$i"/>
 			<XStatusBars/>
 			<div :class="$style.columnsWrapper">
 				<!-- passive: https://bugs.webkit.org/show_bug.cgi?id=281300 -->
-				<main id="MI-main" ref="columnsEl" :class="[$style.columns, { [$style.center]: prefer.r['deck.columnAlign'].value === 'center', [$style.snapScroll]: snapScroll }]" @contextmenu.self.prevent="onContextmenu" @wheel.passive.self="onWheel">
+				<div ref="columnsEl" :class="[$style.columns, { [$style.center]: prefer.r['deck.columnAlign'].value === 'center', [$style.snapScroll]: snapScroll }]" @contextmenu.self.prevent="onContextmenu" @wheel.passive.self="onWheel">
 					<!-- sectionを利用しているのは、deck.vue側でcolumnに対してfirst-of-typeを効かせるため -->
 					<section
 						v-for="ids in layout"
@@ -47,7 +46,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<button class="_textButton" @click="showTour">{{ i18n.ts._deck.showHowToUse }}</button>
 						</MkInfo>
 					</div>
-				</main>
+				</div>
 
 				<div v-if="prefer.r['deck.menuPosition'].value === 'right'" :class="$style.sideMenu">
 					<div :class="$style.sideMenuTop">
@@ -105,7 +104,7 @@ import { deviceKind } from '@/utility/device-kind.js';
 import { shellTier } from '@/utility/shell-tier.js';
 import { prefer } from '@/preferences.js';
 import { store } from '@/store.js';
-import { currentNotice } from '@/ui/_common_/notice-queue.js';
+import { isPreviewMode as isThemePreviewMode } from '@/theme.js';
 import XMainColumn from '@/ui/deck/main-column.vue';
 import XTlColumn from '@/ui/deck/tl-column.vue';
 import XAntennaColumn from '@/ui/deck/antenna-column.vue';
@@ -121,6 +120,8 @@ import XChatColumn from '@/ui/deck/chat-column.vue';
 import MkInfo from '@/components/MkInfo.vue';
 import { mainRouter } from '@/router.js';
 import { columns, layout, columnTypes, switchProfileMenu, addColumn as addColumnToStore, deleteProfile as deleteProfile_ } from '@/deck.js';
+import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
+import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 import { startTour } from '@/utility/tour.js';
 import { closeTip } from '@/tips.js';
 

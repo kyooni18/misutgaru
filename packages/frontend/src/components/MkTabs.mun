@@ -5,7 +5,6 @@
 import { floatingBarView } from "./global/MkPageHeader.actions.mun"
 import bar from "./global/MkPageHeader.actions.module.scss"
 import c from "./MkTabs.module.scss"
-import { motion } from "../hybrid/motion.js"
 
 export function tabsView(inputs, services) {
   if (inputs.upper) return FloatingTabs(input: inputs, services: services)
@@ -16,7 +15,7 @@ struct FloatingTabs: View {
   let input
   let services
   var body: some View {
-    Element("div", { className: bar.bar + " " + bar.bottom, "data-bottom-tabs": "" }) {
+    Element("div", { className: bar.bar + " " + bar.bottom }) {
       if input.blur {
         Element("div", { className: bar.blur, "aria-hidden": "true" }) {
           floatingBarView("bottom")
@@ -33,30 +32,22 @@ struct TabStrip: View {
   var body: some View {
     Element("div", {
       className: [c.strip, input.centered && c.center, input.upper && c.upper, input.segmented && c.segmented].filter(Boolean).join(" "),
-      role: "group", "aria-label": input.label, ref: services.observe(),
+      role: "group", "aria-label": input.label, ref: services.observe,
       onKeydown: services.navigate, onWheel: services.scroll,
     }) {
       HStack(alignment: .center, spacing: 2) {
         ForEach(input.items, { id: item => item.id }) { item in
-          TabChoice(item: item, animation: input.animation, services: services)
+          TabChoice(item: item, services: services)
         }
       }
         .className(c.row)
-        .style({ width: "max-content", maxWidth: "none" })
     }
   }
 }
 
-/**
- * One destination. Its selected pill and hover wash are their own layers, so
- * the Mün engine moves fill, gradient and raised shadow together instead of
- * the shadow snapping while a CSS background transition runs.
- */
 struct TabChoice: View {
   let item
-  let animation: Bool
   let services
-  @State var hovering = false
   var body: some View {
     Element("button", {
       type: "button", className: "_button " + c.choice + (item.compact && item.icon ? " " + c.compact : ""),
@@ -65,13 +56,6 @@ struct TabChoice: View {
       ref: services.tooltip(item.title),
       onClick: event => services.select(item.index, event),
     }) {
-      Element("span", { className: c.wash, "aria-hidden": "true" })
-        .opacity(hovering && !item.selected ? 1 : 0)
-        .animation(motion(animation, "feedback"), value: hovering)
-      Element("span", { className: c.lamp, "aria-hidden": "true" })
-        .opacity(item.selected ? 1 : 0)
-        .scaleEffect(item.selected ? 1 : 0.92)
-        .animation(motion(animation, "move"), value: item.selected)
       if item.icon {
         Element("i", { className: item.icon, "aria-hidden": "true" })
       }
@@ -81,6 +65,5 @@ struct TabChoice: View {
         }
       }
     }
-      .onHover { h in hovering = h }
   }
 }

@@ -6,8 +6,8 @@
 import { watch, version as vueVersion } from 'vue';
 import { compareVersions } from 'compare-versions';
 import { version, lang, isSafeMode } from '@@/js/config.js';
-import defaultLightTheme from '@@/themes/l-misutgaru.json5';
-import defaultDarkTheme from '@@/themes/d-misutgaru.json5';
+import defaultLightTheme from '@@/themes/l-light.json5';
+import defaultDarkTheme from '@@/themes/d-green-lime.json5';
 import { storeBootloaderErrors } from '@@/js/store-boot-errors';
 import type { App } from 'vue';
 import widgets from '@/widgets/index.js';
@@ -309,11 +309,11 @@ export async function common(createVue: () => Promise<App<Element>>) {
 	if (!_DEV_) {
 		console.log(
 			`%c${i18n.ts._selfXssPrevention.warning}`,
-			'color: firebrick; background-color: wheat; font-size: 36px; padding: 4px;',
+			'color: #f00; background-color: #ff0; font-size: 36px; padding: 4px;',
 		);
 		console.log(
 			`%c${i18n.ts._selfXssPrevention.title}`,
-			'color: firebrick; font-weight: 900; font-family: "Hiragino Sans W9", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 24px;',
+			'color: #f00; font-weight: 900; font-family: "Hiragino Sans W9", "Hiragino Kaku Gothic ProN", sans-serif; font-size: 24px;',
 		);
 		console.log(
 			`%c${i18n.ts._selfXssPrevention.description1}`,
@@ -322,7 +322,7 @@ export async function common(createVue: () => Promise<App<Element>>) {
 		console.log(
 			`%c${i18n.ts._selfXssPrevention.description2}`,
 			'font-size: 16px;',
-			'font-size: 20px; font-weight: 700; color: firebrick;',
+			'font-size: 20px; font-weight: 700; color: #f00;',
 		);
 		console.log(i18n.tsx._selfXssPrevention.description3({ link: 'https://misskey-hub.net/docs/for-users/resources/self-xss/' }));
 	}

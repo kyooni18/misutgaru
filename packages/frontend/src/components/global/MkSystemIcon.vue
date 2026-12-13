@@ -48,7 +48,7 @@ const props = defineProps<{
 	stroke-linejoin: round;
 
 	&.info {
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
 	}
 
 	&.question {
@@ -68,7 +68,7 @@ const props = defineProps<{
 	}
 
 	&.waiting {
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
 	}
 }
 

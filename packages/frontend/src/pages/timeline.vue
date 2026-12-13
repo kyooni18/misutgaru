@@ -4,14 +4,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="src" role="reading" :feed="feedHeader" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
+<PageWithHeader role="reading" v-model:tab="src" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
 	<div v-if="mobileView === 'notifications'" class="_spacer">
 		<MkMobileNotifications/>
 	</div>
 	<div v-else-if="mobileView === 'widgets'" class="_spacer">
 		<XWidgets/>
 	</div>
-	<div v-show="mobileView === 'timeline'" ref="timelineBody" class="_spacer">
+	<div v-show="mobileView === 'timeline'" class="_spacer">
 		<MkTip v-if="isBasicTimeline(src)" :k="`tl.${src}`" style="margin-bottom: var(--MI-margin);">
 			{{ i18n.ts._timelineDescription[src] }}
 		</MkTip>
@@ -64,19 +64,6 @@ const XWidgets = defineAsyncComponent(() => import('@/ui/_common_/widgets.vue'))
 const shell = inject(DI.mobileShell, null);
 // On phones, notifications and widgets are views of this page rather than drawers.
 const mobileView = computed(() => shell?.isMobile.value ? mobileSection.value : 'timeline');
-
-// Sections share a page scroller. Preserve the reading position before v-show
-// hides the feed and the browser clamps its scroll offset to a shorter panel.
-const timelineBody = useTemplateRef('timelineBody');
-let feedOffset = 0;
-watch(mobileView, (_, previous) => {
-	const scroller = timelineBody.value?.closest('._pageScrollable');
-	if (scroller && previous === 'timeline') feedOffset = scroller.scrollTop;
-});
-watch(mobileView, section => {
-	const scroller = timelineBody.value?.closest('._pageScrollable');
-	if (scroller) scroller.scrollTop = section === 'timeline' ? feedOffset : 0;
-}, { flush: 'post' });
 
 const src = computed<TimelinePageSrc>({
 	get: () => ($i ? store.r.tl.value.src : srcWhenNotSignin.value),
@@ -231,25 +218,17 @@ onActivated(() => {
 	switchTlIfNeeded();
 });
 
-const feedHeader = computed(() => {
-	const selected = src.value;
-	const basic = isBasicTimeline(selected);
-	const replies = basic && hasWithReplies(selected);
-	const filter = (key: string, label: string, icon: string, value: { value: boolean }, disabled = false) => Object.freeze({
-		key, label, icon, enabled: value.value, disabled,
-		toggle: () => { if (!disabled) value.value = !value.value; },
-	});
-	return Object.freeze({
-		name: basic ? i18n.ts._timelines[selected] : prefer.r.pinnedUserLists.value.find(list => 'list:' + list.id === selected)?.name ?? i18n.ts.lists,
-		icon: basic ? basicTimelineIconClass(selected) : 'ti ti-star',
-		filters: Object.freeze([
-			filter('renotes', i18n.ts.showRenotes, 'ti ti-repeat', withRenotes),
-			...(replies && $i ? [filter('replies', i18n.ts.withReplies, 'ti ti-messages', withReplies, onlyFiles.value)] : []),
-			filter('files', i18n.ts.fileAttachedOnly, 'ti ti-photo', onlyFiles, !!replies && withReplies.value),
-			filter('sensitive', i18n.ts.withSensitive, 'ti ti-eye-exclamation', withSensitive),
-		]),
-	});
-});
+async function chooseList(ev: PointerEvent): Promise<void> {
+	os.popupMenu(await listMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
+}
+
+async function chooseAntenna(ev: PointerEvent): Promise<void> {
+	os.popupMenu(await antennaMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
+}
+
+async function chooseChannel(ev: PointerEvent): Promise<void> {
+	os.popupMenu(await channelMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
+}
 
 const headerActions = computed<PageHeaderItem[]>(() => {
 	const items: PageHeaderItem[] = [{
@@ -258,7 +237,8 @@ const headerActions = computed<PageHeaderItem[]>(() => {
 		handler: (ev) => {
 			const menuItems: MenuItem[] = [];
 
-			if ($i) {
+			if ($i && shell?.isMobile.value) {
+				// the picker only holds timelines; lists, antennas and channels live here on phones
 				menuItems.push({
 					type: 'parent',
 					icon: 'ti ti-list',
@@ -280,6 +260,36 @@ const headerActions = computed<PageHeaderItem[]>(() => {
 			}
 
 			menuItems.push({
+				type: 'switch',
+				icon: 'ti ti-repeat',
+				text: i18n.ts.showRenotes,
+				ref: withRenotes,
+			});
+
+			if (isBasicTimeline(src.value) && hasWithReplies(src.value)) {
+				menuItems.push({
+					type: 'switch',
+					icon: 'ti ti-messages',
+					text: i18n.ts.showRepliesToOthersInTimeline,
+					ref: withReplies,
+					disabled: onlyFiles,
+				});
+			}
+
+			menuItems.push({
+				type: 'switch',
+				icon: 'ti ti-eye-exclamation',
+				text: i18n.ts.withSensitive,
+				ref: withSensitive,
+			}, {
+				type: 'switch',
+				icon: 'ti ti-photo',
+				text: i18n.ts.fileAttachedOnly,
+				ref: onlyFiles,
+				disabled: isBasicTimeline(src.value) && hasWithReplies(src.value) ? withReplies : false,
+			}, {
+				type: 'divider',
+			}, {
 				type: 'switch',
 				text: i18n.ts.showFixedPostForm,
 				ref: showFixedPostForm,
@@ -306,19 +316,34 @@ const headerTabs = computed(() => [...(prefer.r.pinnedUserLists.value.map(l => (
 	key: 'list:' + l.id,
 	title: l.name,
 	icon: 'ti ti-star',
-	iconOnly: false,
+	iconOnly: true,
 }))), ...availableBasicTimelines().map(tl => ({
 	key: tl,
 	title: i18n.ts._timelines[tl],
 	icon: basicTimelineIconClass(tl),
-	iconOnly: false,
-}))] as Tab[]);
+	iconOnly: true,
+})), {
+	icon: 'ti ti-list',
+	title: i18n.ts.lists,
+	iconOnly: true,
+	onClick: chooseList,
+}, {
+	icon: 'ti ti-antenna',
+	title: i18n.ts.antennas,
+	iconOnly: true,
+	onClick: chooseAntenna,
+}, {
+	icon: 'ti ti-device-tv',
+	title: i18n.ts.channel,
+	iconOnly: true,
+	onClick: chooseChannel,
+}].filter(t => !(shell?.isMobile.value && 'onClick' in t)) as Tab[]);
 
 const headerTabsWhenNotLogin = computed(() => [...availableBasicTimelines().map(tl => ({
 	key: tl,
 	title: i18n.ts._timelines[tl],
 	icon: basicTimelineIconClass(tl),
-	iconOnly: false,
+	iconOnly: true,
 }))] as Tab[]);
 
 definePage(() => ({

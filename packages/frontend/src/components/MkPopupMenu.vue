@@ -21,7 +21,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<MkMenu
 		ref="menu"
 		:items="items"
-		:label="label"
 		:align="align"
 		:width="width"
 		:max-height="maxHeight"
@@ -46,7 +45,6 @@ import type { MenuItem } from '@/types/menu.js';
 
 defineProps<{
 	items: MenuItem[];
-	label?: string;
 	align?: 'center' | string;
 	width?: number;
 	anchorElement?: HTMLElement | null;
@@ -109,9 +107,7 @@ function close() {
 
 <style lang="scss" module>
 .drawer {
-	background: var(--paper);
-	border-top: 1px solid var(--rule-strong);
-	border-radius: 0;
+	border-radius: 24px;
 	border-bottom-right-radius: 0;
 	border-bottom-left-radius: 0;
 }

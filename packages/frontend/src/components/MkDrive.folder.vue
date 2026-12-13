@@ -326,9 +326,8 @@ function onContextmenu(ev: PointerEvent) {
 <style lang="scss" module>
 .root {
 	position: relative;
-	min-height: 52px;
-	border-bottom: 1px solid var(--rule);
-	padding: 12px 52px 12px 8px;
+	height: 90px;
+	padding: 24px 16px;
 	box-sizing: border-box;
 	cursor: pointer;
 
@@ -342,15 +341,12 @@ function onContextmenu(ev: PointerEvent) {
 			bottom: -4px;
 			left: -4px;
 			border: 2px dashed var(--MI_THEME-focus);
-			border-radius: 0;
+			border-radius: 4px;
 		}
 	}
 }
 
-.root:has(.checked) { background: var(--paper-2); outline: 1px solid var(--rule-strong); outline-offset: -1px; }
-
 .shape {
-	display: none;
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -363,20 +359,20 @@ function onContextmenu(ev: PointerEvent) {
 	border-radius: 50%;
 	bottom: 2px;
 	right: 2px;
-	padding: 13px;
+	padding: 8px;
 	box-sizing: border-box;
 
 	> .checkbox {
 		position: relative;
 		width: 18px;
 		height: 18px;
-		background: var(--paper);
-		border: solid 2px var(--rule-strong);
-		border-radius: 0;
+		background: #fff;
+		border: solid 2px var(--MI_THEME-divider);
+		border-radius: 4px;
 		box-sizing: border-box;
 
 		&.checked {
-			border-color: var(--MI_THEME-focus);
+			border-color: var(--MI_THEME-accent);
 			background: var(--MI_THEME-accent);
 
 			&::before {
@@ -384,8 +380,8 @@ function onContextmenu(ev: PointerEvent) {
 				top: 50%;
 				left: 50%;
 				transform: translate(-50%, -50%);
-				color: var(--MI_THEME-fgOnAccent);
-				font-size: var(--meta);
+				color: #fff;
+				font-size: 12px;
 				line-height: 18px;
 			}
 		}
@@ -397,7 +393,7 @@ function onContextmenu(ev: PointerEvent) {
 }
 
 .name {
-	font-size: var(--meta);
+	font-size: 0.9em;
 }
 
 .icon {
@@ -407,7 +403,7 @@ function onContextmenu(ev: PointerEvent) {
 }
 
 .upload {
-	font-size: var(--meta);
+	font-size: 0.8em;
 	text-align: right;
 }
 </style>

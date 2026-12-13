@@ -1374,7 +1374,6 @@ overrideByAccount: "アカウントで上書き"
 untitled: "無題"
 noName: "名前はありません"
 skip: "スキップ"
-skipToMainContent: "メインコンテンツへ移動"
 restore: "復元"
 syncBetweenDevices: "デバイス間で同期"
 preferenceSyncConflictTitle: "サーバーに設定値が存在します"
@@ -3615,12 +3614,6 @@ _drafts:
   listScheduledNotes: "予約投稿一覧"
   cancelSchedule: "予約解除"
 
-_reading:
-  tideLine: "ここより上は新着 {n}件"
-  newNotesWaiting: "新しいノートが届いています"
-  olderNotLoaded: "以前のノートを読み込めませんでした"
-  retryOlder: "以前のノートの読み込みを再試行"
-
 qr: "二次元コード"
 _qr:
   showTabTitle: "表示"
@@ -3637,13 +3630,3 @@ _qr:
   scanFile: "端末の画像をスキャン"
   raw: "テキスト"
   mfm: "MFM"
-
-_compose:
-  unsavedHint: "まだ保存されていません。Escキーで元に戻せます"
-  draftRestored: "書きかけの内容を復元しました"
-  clearDraft: "下書きを消去"
-  notSent: "送信できませんでした"
-  inputKept: "入力した内容はそのまま残っています"
-  chatMessage: "メッセージ"
-  removeAttachment: "添付を外す: {name}"
-  openFile: "ファイルを開く: {name}"

@@ -11,7 +11,6 @@ export type MobileShell = {
 	openDrawer: () => void;
 	openWidgets: () => void;
 	isMobile: Ref<boolean>;
-	timelineDock?: ComputedRef<boolean>;
 };
 
 export const DI = {

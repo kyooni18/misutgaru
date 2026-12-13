@@ -2,20 +2,23 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../../control-depth' as depth;
 .root {
 	--gutter: 10px;
-	--dock: calc(178px + env(safe-area-inset-bottom, 0px));
+	--dock: calc(78px + env(safe-area-inset-bottom, 0px));
 	position: relative;
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr);
 	height: 100%;
-	color: var(--MI_THEME-fg);
+	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
+	background: var(--MI_THEME-panel);
+	border-radius: 28px;
+	box-shadow: 0 0 0 1px var(--MI-hairline), 0 6px 24px -12px var(--MI_THEME-shadow);
 	overflow: hidden;
 }
 .drawer {
 	background: transparent;
 	border-radius: 0;
+	box-shadow: none;
 }
 .identity {
 	display: flex;
@@ -30,10 +33,10 @@
 	width: 100%;
 	box-sizing: border-box;
 	min-height: 46px;
-	border-radius: 0;
+	border-radius: 16px;
 	padding: 8px 14px;
 	text-align: start;
-	font-weight: 400;
+	font-weight: 520;
 }
 .identity .account { padding: 8px; gap: 9px; }
 .avatar {
@@ -48,7 +51,7 @@
 	min-width: 0;
 	flex: 1;
 	gap: 3px;
-	span { font-size: var(--meta); }
+	span { font-size: .8em; }
 	> * { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
 }
 .viewport { position: relative; min-height: 0; }
@@ -64,22 +67,12 @@
 .links .destination {
 	position: relative;
 	margin-bottom: 2px;
-	// Places are links; keep them looking like the rest of the list.
-	color: inherit;
-	text-decoration: none;
-	// Reserves the edge that marks the current place, so marking it moves nothing.
-	border: 1px solid transparent;
 
 	&[aria-pressed=true] { background: var(--MI-hairline); }
-	// "You are here" by shape as well as tint: a recessed well with a drawn edge
-	// and a heavier label, so it still differs from hover in greyscale and
-	// forced colours.
 	&[aria-current] {
-		background: var(--paper-2);
-		border-color: var(--rule-strong);
+		background: color-mix(in srgb, var(--MI_THEME-accent) 17%, var(--MI_THEME-panel));
 		font-weight: 700;
-		@include depth.recessed;
-		@media (forced-colors: active) { border-color: Highlight; }
+		box-shadow: inset 3px 0 currentColor;
 	}
 }
 .label { overflow-wrap: anywhere; }
@@ -93,8 +86,8 @@
 	align-items: center;
 	justify-content: space-between;
 	padding-inline-start: 14px;
-	font-size: var(--meta);
-	font-weight: 700;
+	font-size: .84em;
+	font-weight: 650;
 }
 .root .edit {
 	display: grid;
@@ -108,11 +101,11 @@
 	margin-inline-start: auto;
 	min-width: 8px;
 	min-height: 8px;
-	border-radius: 0;
+	border-radius: 30px;
 	background: var(--MI_THEME-fg);
 	color: var(--MI_THEME-panel);
-	font-size: var(--meta);
-	font-weight: 700;
+	font-size: 12px;
+	font-weight: 650;
 	&:not(:empty) { padding: 2px 6px; }
 }
 .top, .bottom {
@@ -127,49 +120,26 @@
 	position: absolute;
 	inset: auto 0 0;
 	padding: 12px calc(var(--gutter) + 4px) calc(14px + env(safe-area-inset-bottom, 0px));
-	background: var(--paper);
+	background: linear-gradient(transparent, var(--MI_THEME-panel) 68%);
 	pointer-events: none;
 }
 .dock .compose {
 	pointer-events: auto;
 	position: relative;
 	justify-content: center;
-	border-radius: 0;
-	background: var(--sun);
-	color: var(--MI_THEME-fgOnAccent);
-	font-weight: 700;
-	@include depth.raised;
-	&:active { @include depth.recessed; }
+	border-radius: 28px;
+	background: var(--MI_THEME-fg);
+	color: var(--MI_THEME-panel);
+	font-weight: 650;
+	box-shadow: 0 5px 14px var(--MI_THEME-shadow);
 }
-.root button, .root a, .preview {
+.root button, .preview {
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 	&:active { opacity: .78; }
 }
-.preview { width: 100%; height: 100%; border-radius: 0; }
-// Skip link: out of the grid and out of sight until it has keyboard focus.
-.skip {
-	position: absolute;
-	z-index: 1;
-	inset-block-start: var(--gutter);
-	inset-inline-start: var(--gutter);
-	padding: 10px 14px;
-	border-radius: 0;
-	background: var(--MI_THEME-accent);
-	color: var(--MI_THEME-fgOnAccent);
-	font-weight: 700;
-	text-decoration: none;
-	white-space: nowrap;
-	&:not(:focus) {
-		clip-path: inset(50%);
-		width: 1px;
-		height: 1px;
-		padding: 0;
-		overflow: hidden;
-	}
-	&:focus-visible { outline: 2px solid var(--MI_THEME-fg); outline-offset: 2px; }
-}
+.preview { width: 100%; height: 100%; border-radius: 20px; }
 @media (hover: hover) {
-	.root button:hover:not(.compose), .root a:hover, .preview:hover { background: var(--paper-2); }
+	.root button:hover:not(.compose), .preview:hover { background: var(--MI-hairlineStrong); }
 	.compose:hover { filter: brightness(1.15); }
 }
 .rail {
@@ -181,10 +151,9 @@
 		justify-content: center;
 		gap: 4px;
 		padding: 9px 2px;
-		// 11px at the default 14px root, and it follows the text-size setting.
-		font-size: max(11px, .7857rem);
+		font-size: 11px;
 		text-align: center;
-		i { font-size: var(--body); }
+		i { font-size: 17px; }
 	}
 	.label {
 		max-width: 100%;
@@ -194,52 +163,4 @@
 	}
 	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
 	.compose { width: 48px; height: 48px; margin-inline: auto; }
-}
-
-.landscape {
-	height: 92px;
-	margin-top: 8px;
-	border-top: 1px solid var(--rule);
-	box-sizing: border-box;
-	background: url('./barley.svg') center bottom / 100% 90px no-repeat;
-
-}
-.masthead .identity { padding-top: 0; }
-.rail .landscape {
-	height: 66px;
-	background-position: right bottom;
-	background-size: 164px auto;
-}
-.root:not(.rail) .pins {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 4px;
-	.destination {
-		flex-direction: column;
-		justify-content: center;
-		gap: 4px;
-		padding: 5px 2px;
-		text-align: center;
-		font-size: var(--meta);
-		i {
-			display: grid;
-			place-items: center;
-			width: 36px;
-			height: 36px;
-			border-radius: 50%;
-			font-size: var(--body);
-			@include depth.raised;
-		}
-		&:active i { @include depth.recessed; }
-	}
-	.badge { position: absolute; top: 0; inset-inline-end: 10%; }
-}
-@media (max-height: 620px) {
-	.landscape { display: none; }
-}
-
-.top, .bottom { display: none; }
-@media (max-height: 520px) {
-	.root { --dock: calc(78px + env(safe-area-inset-bottom, 0px)); }
-	.root .landscape { display: none; }
 }

@@ -4,13 +4,13 @@
  */
 
 .root {
-	font-size: var(--body);
+	font-size: 15px;
 	background: var(--MI_THEME-panel);
 }
 
 .item {
-	--height: 44px;
-	font-size: var(--meta);
+	--height: 24px;
+	font-size: 0.85em;
 
 	display: flex;
 	vertical-align: bottom;
@@ -19,8 +19,8 @@
 	height: var(--height);
 	overflow: clip;
 	contain: strict;
-	background: var(--paper-2);
-	color: var(--ink);
+	background: var(--MI_THEME-accent);
+	color: var(--MI_THEME-fgOnAccent);
 
 	@container (max-width: 1000px) {
 		display: block;
@@ -38,7 +38,7 @@
 
 .title {
 	padding: 0 10px;
-	font-weight: 700;
+	font-weight: bold;
 
 	&:empty {
 		display: none;

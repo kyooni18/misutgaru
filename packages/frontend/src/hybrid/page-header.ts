@@ -15,19 +15,6 @@ import type { entities } from 'misskey-js';
 
 export type HeaderUser = Pick<entities.User, 'id' | 'host' | 'username' | 'name' | 'avatarUrl' | 'isCat' | 'emojis'> & { readonly avatarDecorations: Readonly<entities.User['avatarDecorations']> };
 
-export interface FeedHeader {
-	readonly name: string;
-	readonly icon: string;
-	readonly filters: readonly Readonly<{
-		key: string;
-		label: string;
-		icon: string;
-		enabled: boolean;
-		disabled: boolean;
-		toggle(): void;
-	}>[];
-}
-
 export interface PageHeaderInputs extends Record<string, unknown> {
 	readonly title: string;
 	readonly subtitle?: string;
@@ -41,12 +28,10 @@ export interface PageHeaderInputs extends Record<string, unknown> {
 	readonly thin: boolean;
 	readonly mobile: boolean;
 	readonly compact: boolean;
-	readonly feed?: FeedHeader;
-	readonly docked: boolean;
 	readonly section: MobileSection;
 	readonly indicated: boolean;
 	readonly unread: boolean;
-	readonly text: Readonly<Record<'timeline' | 'menu' | 'account' | 'notifications' | 'widgets' | 'unread' | 'filter', string>>;
+	readonly text: Readonly<Record<'timeline' | 'menu' | 'account' | 'notifications' | 'widgets' | 'unread', string>>;
 	readonly tabs: TabsInputs;
 	readonly actions: readonly HeaderAction[];
 	readonly settings: NoteSettings;
@@ -60,8 +45,8 @@ export interface HeaderServices extends TabsServices {
 }
 export type PageHeaderServices = HeaderServices & typeof identityServices;
 
-export const pageHeader = defineMunIsland<PageHeaderInputs, PageHeaderServices>((inputs, { services }) =>
-	pageHeaderView(inputs, { ...services, ...stripServices(services) }));
+export const pageHeader = defineMunIsland<PageHeaderInputs, PageHeaderServices>((inputs, { services, signal }) =>
+	pageHeaderView(inputs, { ...services, ...stripServices(services, signal) }));
 if (import.meta.hot) import.meta.hot.accept('../components/global/MkPageHeader.mun', module => {
-	if (module) pageHeader.replaceRender((inputs, { services }) => module.pageHeaderView(inputs, { ...services, ...stripServices(services) }));
+	if (module) pageHeader.replaceRender((inputs, { services, signal }) => module.pageHeaderView(inputs, { ...services, ...stripServices(services, signal) }));
 });

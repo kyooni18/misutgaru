@@ -2,12 +2,11 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../control-depth' as depth;
 .strip {
 	overflow-x: auto;
 	overscroll-behavior-inline: contain;
 	scrollbar-width: none;
-	font-size: var(--meta);
+	font-size: .9em;
 }
 
 .strip .row {
@@ -29,42 +28,44 @@
 	flex: none;
 	max-width: none;
 	min-inline-size: 44px;
-	min-block-size: max(44px, calc(var(--height, 48px) - 8px));
+	min-block-size: max(36px, calc(var(--height, 48px) - 8px));
 	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: 0;
-	font-weight: 400;
-	isolation: isolate;
+	border-radius: 999px;
+	font-weight: 500;
+	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: -3px;
 	}
 
+	@media (hover: hover) {
+		&:hover { background: var(--MI-hairline); }
+	}
+
 	&:active { background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
-		font-weight: 700;
-		border-block-end: 2px solid var(--ink);
+		font-weight: 650;
+		background: color-mix(in srgb, var(--MI_THEME-accent) 14%, var(--MI_THEME-panel));
+		box-shadow: inset 0 0 0 1px var(--MI-hairline);
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset-inline: calc(50% - 7px);
+			inset-block-end: 3px;
+			height: 2px;
+			border-radius: 3px;
+			background: currentColor;
+			background: color-mix(in srgb, currentColor 65%, var(--MI_THEME-accent));
+		}
 	}
-
-	> i, > .label { position: relative; }
 }
 
-// Motion layers driven by Mün (MkTabs.mun); they never take pointer input.
-.wash, .lamp {
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	pointer-events: none;
-	z-index: -1;
-}
-
-.wash { background: var(--MI-hairline); }
-
-.lamp {
-	background-color: var(--MI_THEME-panel);
-	@include depth.raised;
+.upper .choice[aria-pressed="true"]::after {
+	inset-block: 3px auto;
 }
 
 .segmented .row {
@@ -84,10 +85,8 @@
 @container timeline (max-width: 200px) {
 	.row .compact {
 		padding-inline: 0;
-		min-inline-size: 44px;
+		min-inline-size: clamp(36px, calc((100cqi - 6px) / 4), 44px);
 
 		.label { display: none; }
 	}
 }
-
-.row .choice:enabled:active { @include depth.recessed; }

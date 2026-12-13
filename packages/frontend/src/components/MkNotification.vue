@@ -134,7 +134,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</template>
 			<template v-else-if="notification.type === 'followRequestAccepted'">
 				<div :class="$style.text" style="opacity: 0.6;">{{ i18n.ts.followRequestAccepted }}</div>
-				<div v-if="notification.message" :class="$style.text" style="opacity: 0.6; font-style: normal;">
+				<div v-if="notification.message" :class="$style.text" style="opacity: 0.6; font-style: oblique;">
 					<i class="ti ti-quote" :class="$style.quote"></i>
 					<Mfm :text="notification.message" :author="notification.user" :plain="true" :nowrap="true"/>
 					<i class="ti ti-quote" :class="$style.quote"></i>
@@ -239,7 +239,7 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	position: relative;
 	box-sizing: border-box;
 	padding: 24px 32px;
-	font-size: var(--meta);
+	font-size: 0.9em;
 	overflow-wrap: break-word;
 	display: flex;
 	contain: content;
@@ -249,14 +249,14 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 		contain-intrinsic-size: 0 100px;
 	}
 
-	--eventFollow: var(--ink);
-	--eventRenote: var(--ink);
-	--eventReply: var(--ink);
+	--eventFollow: #36aed2;
+	--eventRenote: #36d298;
+	--eventReply: #007aff;
 	--eventReactionHeart: var(--MI_THEME-love);
-	--eventReaction: var(--ink);
-	--eventAchievement: var(--ink);
-	--eventLogin: var(--ink);
-	--eventOther: var(--ink);
+	--eventReaction: #e99a0b;
+	--eventAchievement: #cb9a11;
+	--eventLogin: #007aff;
+	--eventOther: #88a6b7;
 }
 
 .head {
@@ -282,9 +282,9 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	justify-items: center;
 	width: 80%;
 	height: 80%;
-	font-size: var(--body);
+	font-size: 15px;
 	border-radius: 100%;
-	color: var(--paper);
+	color: #fff;
 }
 
 .icon_reactionGroup {
@@ -300,7 +300,7 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 }
 
 .icon_app {
-	border-radius: 0;
+	border-radius: 6px;
 }
 
 .subIcon {
@@ -314,9 +314,10 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	box-sizing: border-box;
 	border-radius: 100%;
 	background: var(--MI_THEME-panel);
-	font-size: var(--meta);
+	box-shadow: 0 0 0 3px var(--MI_THEME-panel);
+	font-size: 11px;
 	text-align: center;
-	color: var(--paper);
+	color: #fff;
 
 	&:empty {
 		display: none;
@@ -421,7 +422,7 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	flex-shrink: 0;
 	margin-left: auto;
 	padding-left: 8px;
-	font-size: var(--meta);
+	font-size: 0.9em;
 }
 
 .text {
@@ -432,7 +433,7 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 
 .quote {
 	vertical-align: super;
-	font-size: var(--meta);
+	font-size: 50%;
 	opacity: 0.5;
 }
 
@@ -484,23 +485,23 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 	box-sizing: border-box;
 	border-radius: 100%;
 	background: var(--MI_THEME-panel);
-	font-size: var(--meta);
+	box-shadow: 0 0 0 3px var(--MI_THEME-panel);
+	font-size: 11px;
 	text-align: center;
-	color: var(--paper);
+	color: #fff;
 }
 
 @container (max-width: 600px) {
 	.root {
 		padding: 16px;
-		font-size: var(--meta);
+		font-size: 0.9em;
 	}
 }
 
 @container (max-width: 500px) {
 	.root {
 		padding: 12px;
-		font-size: var(--meta);
+		font-size: 0.85em;
 	}
 }
-.root { border-bottom: 1px solid var(--rule); }
 </style>

@@ -2,11 +2,10 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../control-depth' as depth;
 .actions, .floating {
 	button {
-		min-inline-size: 44px;
-		min-block-size: 44px;
+		min-inline-size: 36px;
+		min-block-size: 36px;
 		font-variant-numeric: tabular-nums;
 
 		&:focus-visible {
@@ -28,164 +27,13 @@
 		inset-block-start: 12px;
 		inset-inline-end: 12px;
 		padding: 0 4px;
-		background: var(--paper);
-		border: 1px solid var(--rule-strong);
-		border-radius: 0;
+		background: var(--MI_THEME-popup);
+		border-radius: 10px;
+		box-shadow: var(--MI-elev2);
 
 		&[data-hovered="false"]:not(:focus-within) {
 			opacity: 0;
 			pointer-events: none;
 		}
 	}
-}
-
-.byline { font-size: var(--meta); font-weight: 700; }
-.meta { font-size: var(--meta); font-weight: 400; color: var(--ink-2); line-height: 1.6; }
-.handle { color: var(--ink-2); }
-.dot {
-	flex: none;
-	padding-inline: 6px 1px;
-	color: var(--ink-2);
-}
-.host {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	min-inline-size: 0;
-	flex-shrink: 1;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	color: var(--ink-2);
-}
-.favicon {
-	flex: none;
-	inline-size: 1.15em;
-	block-size: 1.15em;
-	border-radius: 0;
-	object-fit: contain;
-}
-.swatch {
-	flex: none;
-	inline-size: 6px;
-	block-size: 6px;
-	border-radius: 50%;
-}
-.prose {
-	font-size: var(--body);
-	line-height: 1.6;
-	overflow-wrap: anywhere;
-	&:not(:empty) { margin-top: 6px; }
-}
-.quote {
-	background-color: var(--MI_THEME-panel);
-	@include depth.recessed;
-}
-.fade {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
-}
-.actions, .floating {
-	[data-action] {
-		font-size: var(--meta);
-		&:enabled:hover, &:focus-visible {
-			@include depth.raised;
-		}
-		&:enabled:active, &[aria-pressed=true] { @include depth.recessed; }
-	}
-}
-// React leads the row and is the one action with a resting surface; details,
-// clip and menu form a trailing group pushed to the end.
-.actions {
-	[data-action="ti-message-2"], [data-action="ti-paperclip"], [data-action="ti-dots"] { margin-inline-start: auto; }
-	[data-action="ti-message-2"] + [data-action="ti-paperclip"],
-	[data-action="ti-message-2"] + [data-action="ti-dots"],
-	[data-action="ti-paperclip"] + [data-action="ti-dots"] { margin-inline-start: 0; }
-	[data-primary] {
-		min-inline-size: 48px;
-		background-color: var(--MI-hairline);
-		@include depth.raised;
-	}
-}
-
-// Reaction pills: the summary sits right above the action row. On touch the
-// pill grows to a 44px target (min-block-size wins over the inline height).
-.reaction {
-	min-inline-size: 44px;
-	min-block-size: 44px;
-	font-variant-numeric: tabular-nums;
-	&:focus-visible {
-		outline: 2px solid var(--MI_THEME-fg);
-		outline-offset: 1px;
-	}
-	@media (any-pointer: coarse) {
-		min-block-size: 44px;
-		min-inline-size: 44px;
-	}
-}
-.mine {
-	font-size: var(--meta);
-	margin-inline-start: 3px;
-	@media (forced-colors: active) { color: Highlight; }
-}
-.choice {
-	background-color: var(--MI-hairline);
-	@include depth.recessed;
-	&[aria-pressed=true] { font-weight: 700; }
-	&[aria-disabled=false]:hover, &:focus-visible {
-		outline: 2px solid currentColor;
-		outline-offset: -3px;
-	}
-}
-.fill {
-	background: color-mix(in srgb, var(--MI_THEME-accent) 19%, transparent);
-	border-inline-end: 2px solid color-mix(in srgb, var(--MI_THEME-accent) 55%, var(--MI_THEME-fg));
-}
-.answer {
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 8px 14px;
-}
-.votes {
-	margin-inline-start: auto;
-	flex: none;
-	max-width: 45%;
-	font-variant-numeric: tabular-nums;
-}
-button.mediaTool {
-	display: grid;
-	place-items: center;
-	position: relative;
-	isolation: isolate;
-	color: var(--ink);
-	width: 44px;
-	height: 44px;
-	font-size: var(--meta);
-	border-radius: 50%;
-	&::before {
-		content: "";
-		position: absolute;
-		inset: 5px;
-		z-index: -1;
-		border-radius: inherit;
-		background-color: var(--paper);
-		@include depth.raised;
-	}
-	&:focus-visible::before { outline: 2px solid var(--ink); outline-offset: -3px; }
-	&:active::before { @include depth.recessed; }
-}
-
-.stamp {
-	font-variant-numeric: tabular-nums;
-	color: var(--ink, var(--MI_THEME-fg));
-}
-.print {
-	margin-block: 10px 4px;
-	padding: 4px;
-	box-sizing: border-box;
-	border-radius: 0;
-	background: var(--MI_THEME-panel);
 }

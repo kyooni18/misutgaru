@@ -2,7 +2,6 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../../control-depth' as depth;
 
 .root {
 	position: fixed;
@@ -15,92 +14,47 @@
 	width: 52px;
 	height: 52px;
 	border-radius: 100%;
-	font-size: var(--body);
+	font-size: 18px;
 	color: var(--MI_THEME-fgOnAccent);
 	background: var(--MI_THEME-accent);
+	box-shadow: 0 4px 12px -4px var(--MI_THEME-shadow);
+	transition:
+		filter var(--MI-durFast) var(--MI-easeOut),
+		opacity var(--MI-dur) var(--MI-easeOut),
+		transform var(--MI-dur) var(--MI-easeOut);
+	animation: pop-in var(--MI-dur) var(--MI-easeOut) backwards;
 
-	// Tucked while reading down the feed; the view animates opacity and offset.
 	&.tucked {
+		opacity: 0;
 		pointer-events: none;
+		transform: translateY(16px);
+		transition:
+			opacity var(--MI-dur) var(--MI-easeOut),
+			transform var(--MI-dur) cubic-bezier(0.4, 0, 1, 1);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+		transition: filter var(--MI-durFast) var(--MI-easeOut), opacity var(--MI-dur) var(--MI-easeOut);
+
+		&.tucked {
+			transform: none;
+		}
+	}
+
+	&:hover {
+		filter: brightness(1.08);
+	}
+
+	&:active {
+		filter: brightness(0.94);
+		transform: scale(0.95);
 	}
 }
 
-.bottom {
-	position: fixed;
-	z-index: 10;
-	inset: auto 0 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 12px;
-	padding: 12px 8px max(12px, env(safe-area-inset-bottom, 0px));
-	pointer-events: none;
-	.root {
-		position: relative;
-		inset: auto;
-		background: var(--sun);
-		color: var(--MI_THEME-fgOnAccent);
-		pointer-events: auto;
-		@include depth.raised;
-		&:active { @include depth.recessed; }
+@keyframes pop-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
 	}
 }
-.blur {
-	position: absolute;
-	inset: -14px 0 0;
-	z-index: -1;
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
-}
-.dock {
-	display: flex;
-	gap: 2px;
-	padding: 4px;
-	border-radius: 0;
-	pointer-events: auto;
-	background: var(--MI_THEME-panel);
-}
-.bottom:has(.blur [data-pb-quality="full"]) .dock {
-	@media (prefers-reduced-transparency: no-preference) {
-		background: var(--paper);
-	}
-}
-.dock .destination {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: clamp(44px, 17vw, 68px);
-	height: 44px;
-	border-radius: 0;
-	font-size: var(--body);
-	&[aria-current] {
-		background: var(--paper-2);
-		outline: 1px solid var(--rule-strong);
-		font-weight: 700;
-		@include depth.recessed;
-	}
-}
-.unread {
-	position: absolute;
-	top: 7px;
-	inset-inline-end: 10px;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--MI_THEME-indicator);
-}
-.root:focus-visible, .destination:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: -4px;
-}
-
-// A user-selected bottom source strip occupies the dock's usual position.
-:global(._pageScrollable):has([data-bottom-tabs]) {
-	--MI-minBottomSpacing: calc(84px + env(safe-area-inset-bottom, 0px));
-}
-:global(body):has([data-bottom-tabs]) .root {
-	bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-}
-
-.bottom { background: var(--paper); border-top: 1px solid var(--rule); }
-.blur { display: none; }
-.unread { outline: 1px solid var(--ink); }

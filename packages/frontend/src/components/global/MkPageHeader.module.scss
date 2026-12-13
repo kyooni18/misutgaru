@@ -2,7 +2,6 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-@use '../../control-depth' as depth;
 .header {
 	container-type: inline-size;
 }
@@ -51,9 +50,11 @@
 	width: min(var(--height), 44px);
 	height: min(var(--height), 44px);
 	border-radius: 50%;
+	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&[aria-pressed="true"] {
 		background: var(--MI_THEME-accentedBg);
+		box-shadow: inset 0 0 0 1.5px currentColor;
 	}
 
 	@media (hover: hover) {
@@ -76,14 +77,15 @@
 	height: 7px;
 	border-radius: 50%;
 	background: var(--MI_THEME-indicator);
+	box-shadow: 0 0 0 2px var(--MI_THEME-pageHeaderBg);
 }
 
 .heading, .section {
 	min-width: 0;
 	margin: 0;
-	font-size: var(--body);
+	font-size: 1.05em;
 	line-height: 1.25;
-	font-weight: 700;
+	font-weight: 650;
 }
 
 .section {
@@ -107,7 +109,7 @@
 	padding-inline: 12px;
 	text-align: start;
 	font-weight: inherit;
-	border-radius: 0;
+	border-radius: 20px;
 }
 
 .lines {
@@ -116,7 +118,7 @@
 }
 
 .subtitle {
-	font-size: var(--meta);
+	font-size: .82em;
 	font-weight: 400;
 }
 
@@ -138,198 +140,24 @@
 	.row .account { display: none; }
 }
 
-// Keep four timeline destinations visible alongside the four shell controls.
-@container (max-width: 359px) {
-	.compact .control {
-		width: clamp(36px, calc((100cqi - 6px) / 8), 44px);
-	}
-}
-
-// The backdrop spans the header. The title, tools and source strip float independently.
-.header.layered {
-	&::before {
-		inset: 0;
-		border-radius: 0;
-		background: var(--paper);
-	}
-}
-.feedBody {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 8px;
-	--height: 50px;
-}
-.srTitle {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-}
-.source {
-	flex: 1;
-	min-width: 0;
-	margin: 0;
-	font-size: var(--body);
-}
-.source .sourceButton {
-	font: inherit;
-	max-width: 100%;
-	min-height: 44px;
-}
-.feedBody .row {
-	--height: 48px;
-	gap: 6px;
-}
-.tools, .sources, .filters, .layered .actions, .layered .tabs, .layered .sections {
-	border-radius: 0;
-	background: var(--bar-fill);
-	@include depth.recessed;
-	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-		background: var(--MI_THEME-panel);
-		border: 1px solid currentColor;
-	}
-}
-.tools {
-	display: flex;
-	align-items: center;
-	padding: 2px;
-	gap: 2px;
-	.control {
-		background-color: var(--MI_THEME-panel);
-		@include depth.raised;
-	}
-	.control:active, .control[aria-expanded=true] {
-		background: var(--MI_THEME-fg);
-		color: var(--MI_THEME-panel);
-		@include depth.recessed;
-	}
-}
-.sources {
-	flex: 1;
-	padding-inline: 4px;
-	min-width: 0;
-	overflow: hidden;
-}
-.filters {
-	padding: 6px;
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
-	gap: 4px;
-	max-height: 36dvh;
-	overflow: auto;
-	overscroll-behavior: contain;
-}
-.filters .filter {
-	display: flex;
-	align-items: center;
-	text-align: start;
-	gap: 10px;
-	min-height: 44px;
-	padding: 8px 12px;
-	overflow-wrap: anywhere;
-	border-radius: 0;
-	background-color: var(--MI_THEME-panel);
-	@include depth.raised;
-	&[aria-pressed=true] {
-		font-weight: 700;
-		@include depth.recessed;
-		background: var(--paper-2);
-	}
-
-	&:disabled { opacity: .52; }
-	@media (hover: hover) {
-		&:enabled:hover { outline: 1px solid currentColor; }
-	}
-}
-.layered {
-	.heading {
-		flex: 1;
-		font-size: var(--body);
-	}
-	.heading .title {
-		max-width: 100%;
-		padding-inline: 4px;
-	}
+@container (max-width: 499.98px) {
 	.titled {
-		flex-wrap: nowrap;
-		gap: 6px;
-		.heading { max-width: 100%; }
-	}
-	.tabs {
-		flex: 1 1 18%;
-		order: 0;
-		--height: 48px;
-		box-sizing: border-box;
-		padding: 0 5px;
-		overflow: hidden;
-	}
-	.actions, .sections { padding: 2px; }
-	.actions .control > span { display: none; }
-}
+		flex-wrap: wrap;
+		gap: 0;
+		.heading { max-width: 100%; flex: 1 1 0; }
 
-@container (min-width: 600px) {
-	.layered .actions .control:has(> span) {
-		display: flex;
-		width: auto;
-		max-width: 11em;
-		padding: 0 14px;
-		gap: 8px;
-		border-radius: 0;
-		span {
-			display: block;
-			white-space: nowrap;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			font-size: var(--meta);
+		.tabs {
+			order: 1;
+			flex-basis: 100%;
+			--height: 44px;
+			padding-block-end: 4px;
 		}
 	}
 }
 
-// A recessed indicator lens gives each filter a stable on/off position.
-.lamp {
-	display: grid;
-	place-items: center;
-	flex: none;
-	margin-inline-start: auto;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	font-size: var(--meta);
-	background-color: var(--MI-hairline);
-	@include depth.recessed;
-}
-.filter[aria-pressed=true] .lamp {
-	color: var(--MI_THEME-panel);
-	background-color: var(--MI_THEME-fg);
-	background-image: none;
-}
-
-
-@container (max-width: 499px) {
-	.layered .titled:has(.tabs) {
-		.heading { font-size: var(--body); }
-		.title > i { display: none; }
-		.actions { max-width: 30%; }
-		.tabs { min-width: 76px; }
-	}
-}
-
-.layered .heading .title {
-	font-size: var(--title);
-	font-weight: 700;
-}
-.subtitle { color: var(--ink-2); opacity: 1; }
-.dot { outline: 1px solid var(--ink); }
-.row .control[aria-pressed=true], .filters .filter[aria-pressed=true] {
-	outline: 1px solid var(--rule-strong);
-	outline-offset: -1px;
-	font-weight: 700;
-}
-
-@container (max-width: 499px) {
-	.layered .titled:has(.tabs) {
-		flex-wrap: wrap;
-		.tabs { flex-basis: 100%; order: 1; }
+// Keep four timeline destinations visible alongside the four shell controls.
+@container (max-width: 359px) {
+	.compact .control {
+		width: clamp(36px, calc((100cqi - 6px) / 8), 44px);
 	}
 }

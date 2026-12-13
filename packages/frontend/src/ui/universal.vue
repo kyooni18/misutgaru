@@ -8,33 +8,31 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<XTitlebar v-if="prefer.r.showTitlebar.value" style="flex-shrink: 0;"/>
 
 	<div :class="$style.nonTitlebarArea">
-		<XSidebar v-if="!isMobile" :class="$style.sidebar" :widgetsVisible="sideFits ? activityVisible : undefined" @widgets="toggleWidgets"/>
+		<XSidebar v-if="!isMobile" :class="$style.sidebar"/>
 
 		<div :class="[$style.contents, !isMobile && prefer.r.showTitlebar.value ? $style.withSidebarAndTitlebar : null]" @contextmenu.stop="onContextmenu">
 			<div>
-				<!-- One notice at a time, most urgent first (notice-queue.ts). -->
-				<XReloadSuggestion v-if="currentNotice === 'reload'"/>
-				<XThemePreviewing v-else-if="currentNotice === 'themePreview'"/>
-				<XPreferenceRestore v-else-if="currentNotice === 'restoreBackup'"/>
-				<XAnnouncements v-else-if="currentNotice === 'announcements'"/>
+				<XReloadSuggestion v-if="shouldSuggestReload"/>
+				<XPreferenceRestore v-if="shouldSuggestRestoreBackup"/>
+				<XThemePreviewing v-if="isThemePreviewMode"/>
+				<XAnnouncements v-if="$i"/>
 				<XStatusBars :class="$style.statusbars"/>
 			</div>
-			<!-- The page landmark: named after the page, and where focus lands after following a navigation link. -->
-			<main id="MI-main" ref="mainEl" tabindex="-1" :aria-label="pageMetadata?.title" :class="$style.content">
+			<div :class="$style.content">
 				<StackingRouterView v-if="prefer.s['experimental.stackingRouterView']" :class="$style.contentInner"/>
 				<RouterView v-else :class="$style.contentInner"/>
-			</main>
-			<XMobilePostButton v-if="isMobile" :dock="timelineDock"/>
+			</div>
+			<XMobilePostButton v-if="isMobile"/>
 		</div>
-		<XActivity v-if="sideFits && activityVisible && !widgetsShowing" :class="$style.widgets"/>
+
 	</div>
 
-	<XCommon v-model:drawerMenuShowing="drawerMenuShowing" v-model:widgetsShowing="widgetsShowing" useActivity/>
+	<XCommon v-model:drawerMenuShowing="drawerMenuShowing" v-model:widgetsShowing="widgetsShowing"/>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, provide, computed, nextTick, ref, useTemplateRef } from 'vue';
+import { defineAsyncComponent, provide, onMounted, computed, ref } from 'vue';
 import { instanceName } from '@@/js/config.js';
 import { isLink } from '@@/js/is-link.js';
 import XCommon from './_common_/common.vue';
@@ -45,18 +43,19 @@ import XReloadSuggestion from '@/ui/_common_/ReloadSuggestion.vue';
 import XThemePreviewing from '@/ui/_common_/ThemePreviewing.vue';
 import XTitlebar from '@/ui/_common_/titlebar.vue';
 import XSidebar from '@/ui/_common_/sidebar.vue';
-import { currentNotice } from '@/ui/_common_/notice-queue.js';
+import { isPreviewMode as isThemePreviewMode } from '@/theme.js';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
-import { shellTier, widgetsSideFits } from '@/utility/shell-tier.js';
+import { shellTier } from '@/utility/shell-tier.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { mainRouter } from '@/router.js';
 import { prefer } from '@/preferences.js';
+import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
 import { DI } from '@/di.js';
+import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 
-const XActivity = defineAsyncComponent(() => import('./_common_/activity.vue'));
 const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.vue'));
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
@@ -66,16 +65,8 @@ const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
 // so it follows window resizes and short landscape phones.
 const isMobile = computed(() => shellTier.value === 'compact');
 
-const timelineDock = computed(() => !!$i && (isRoot.value || mainRouter.currentRoute.value.path === '/timeline') && isMobile.value && !prefer.s.showPageTabBarBottom);
 const pageMetadata = ref<null | PageMetadata>(null);
 const widgetsShowing = ref(false);
-const activityVisible = ref(true);
-const sideFits = computed(() => widgetsSideFits.value && pageMetadata.value?.role !== 'workspace');
-
-function toggleWidgets() {
-	if (sideFits.value) activityVisible.value = !activityVisible.value;
-	else widgetsShowing.value = true;
-}
 
 provide(DI.router, mainRouter);
 provideMetadataReceiver((metadataGetter) => {
@@ -94,23 +85,14 @@ provideReactiveMetadata(pageMetadata);
 const drawerMenuShowing = ref(false);
 provide(DI.mobileShell, {
 	openDrawer: () => { drawerMenuShowing.value = true; },
-	openWidgets: toggleWidgets,
+	openWidgets: () => { widgetsShowing.value = true; },
 	isMobile,
-	timelineDock,
 });
-
-const mainEl = useTemplateRef('mainEl');
 
 // Navigation replaces the route content itself. Do not animate its entire parent:
 // doing so also moves the sticky header and stacks animations on rapid navigation.
 mainRouter.on('change', () => {
-	// Someone who followed a link outside the page (the sidebar or rail) lands in
-	// the new page instead of back at the top of the navigation. Links inside the
-	// page keep their focus; the phone drawer returns focus itself when it closes.
-	const active = window.document.activeElement;
-	const fromShell = !drawerMenuShowing.value && active instanceof HTMLElement && active !== window.document.body && !mainEl.value?.contains(active);
 	drawerMenuShowing.value = false;
-	if (fromShell) nextTick(() => mainEl.value?.focus({ preventScroll: true }));
 });
 
 if (window.innerWidth > 1024) {
@@ -150,7 +132,7 @@ function onContextmenu(ev: PointerEvent) {
 	contain: strict;
 	display: flex;
 	flex-direction: column;
-	background: var(--MI_THEME-bg);
+	background: var(--MI_THEME-navBg);
 }
 
 .nonTitlebarArea {
@@ -162,6 +144,7 @@ function onContextmenu(ev: PointerEvent) {
 .sidebar {
 	position: relative;
 	z-index: 1;
+	border-right: solid 0.5px var(--MI_THEME-divider);
 }
 
 .contents {
@@ -172,7 +155,7 @@ function onContextmenu(ev: PointerEvent) {
 	min-width: 0;
 
 	&.withSidebarAndTitlebar {
-		background: var(--MI_THEME-bg);
+		background: var(--MI_THEME-navBg);
 		border-radius: 12px 0 0 0;
 		overflow: clip;
 	}
@@ -183,8 +166,6 @@ function onContextmenu(ev: PointerEvent) {
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	// Focus lands here only programmatically (tabindex=-1); the page inside has its own focus rings.
-	outline: none;
 }
 
 .contentInner {
@@ -199,7 +180,12 @@ function onContextmenu(ev: PointerEvent) {
 }
 
 .widgets {
-	flex: none;
-	width: clamp(280px, 23vw, 340px);
+	width: 350px;
+	height: 100%;
+	box-sizing: border-box;
+	overflow: auto;
+	padding: var(--MI-margin) var(--MI-margin) calc(var(--MI-margin) + env(safe-area-inset-bottom, 0px));
+	border-left: solid 0.5px var(--MI_THEME-divider);
+	background: var(--MI_THEME-bg);
 }
 </style>

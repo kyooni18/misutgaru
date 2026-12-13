@@ -134,7 +134,6 @@ onMounted(() => {
 .searchResultItem {
 	padding: 12px;
 	border: solid 1px var(--MI_THEME-divider);
-	border-radius: 0;
+	border-radius: 12px;
 }
-.searchResultItem { border-bottom: 1px solid var(--rule); }
 </style>

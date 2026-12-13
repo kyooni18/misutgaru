@@ -20,8 +20,6 @@ export interface TabsInputs extends Record<string, unknown> {
 	readonly centered: boolean;
 	readonly upper: boolean;
 	readonly segmented: boolean;
-	/** The in-app animation setting; Mün itself honors OS reduced motion. */
-	readonly animation: boolean;
 }
 
 export interface TabsServices {
@@ -39,9 +37,6 @@ function observeStrip() {
 		if (!strip) return;
 
 		const reveal = () => {
-			// Mün may attach the ref before the row exists. Observe it after
-			// insertion too, so loading icon fonts cannot push a tab offscreen.
-			if (strip.firstElementChild) resize?.observe(strip.firstElementChild);
 			const item = strip.querySelector<HTMLElement>('[aria-pressed="true"]');
 			if (!item || strip.contains(window.document.activeElement) && window.document.activeElement !== item) return;
 			const viewport = strip.getBoundingClientRect();
@@ -51,6 +46,7 @@ function observeStrip() {
 		};
 		resize = new ResizeObserver(reveal);
 		resize.observe(strip);
+		if (strip.firstElementChild) resize.observe(strip.firstElementChild);
 		changes = new MutationObserver(reveal);
 		changes.observe(strip, { subtree: true, childList: true, attributeFilter: ['aria-pressed'] });
 	};
@@ -82,20 +78,24 @@ function scroll(event: WheelEvent) {
 	}
 }
 
+const observers = new WeakMap<AbortSignal, ReturnType<typeof observeStrip>>();
 export interface StripServices extends TabsServices {
-	observe: typeof observeStrip;
+	observe: ReturnType<typeof observeStrip>;
 	navigate: typeof navigate;
 	scroll: typeof scroll;
 }
 
-export function stripServices(services: TabsServices): StripServices {
-	// Each mounted strip owns its own cleanup. A header transition can mount
-	// the next strip before Mün detaches the outgoing one.
-	return { ...services, observe: observeStrip, navigate, scroll };
+export function stripServices(services: TabsServices, signal: AbortSignal): StripServices {
+	let observe = observers.get(signal);
+	if (!observe) {
+		observe = observeStrip();
+		observers.set(signal, observe);
+	}
+	return { ...services, observe, navigate, scroll };
 }
 
 function render(view: typeof tabsView) {
-	return (inputs: TabsInputs, { services }: { services: TabsServices }) => view(inputs, stripServices(services));
+	return (inputs: TabsInputs, { services, signal }: { services: TabsServices; signal: AbortSignal }) => view(inputs, stripServices(services, signal));
 }
 
 export const tabs = defineMunIsland<TabsInputs, TabsServices>(render(tabsView));

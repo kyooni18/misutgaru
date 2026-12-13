@@ -30,7 +30,7 @@ import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { useStream } from '@/stream.js';
-import { mainRouter } from '@/router.js';
+import * as os from '@/os.js';
 
 const emit = defineEmits<{ navigate: [] }>();
 const latest = shallowRef<entities.Notification | null>(null);
@@ -41,8 +41,7 @@ const top = Object.freeze({ kind: 'top' as const });
 const bottom = Object.freeze({ kind: 'bottom' as const });
 const services = Object.freeze({
 	open() {
-		// A place like any sidebar destination (구름 turns it into a window).
-		mainRouter.pushByPath('/my/notifications');
+		os.openDestination('/my/notifications');
 		emit('navigate');
 	},
 });

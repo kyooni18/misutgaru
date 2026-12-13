@@ -6,8 +6,8 @@ button.control {
 	display: grid;
 	place-items: center;
 	width: 44px;
-	height: 44px;
-	border-radius: 0;
+	height: 32px;
+	border-radius: 8px;
 	color: var(--MI_THEME-fg);
 
 	@media (any-pointer: coarse) {
@@ -59,9 +59,9 @@ button.control {
 }
 
 button.help {
-	min-width: 44px;
-	min-height: 44px;
+	min-width: 28px;
+	min-height: 28px;
 	margin-inline-start: .5em;
-	font-size: var(--meta);
+	font-size: 85%;
 	vertical-align: middle;
 }

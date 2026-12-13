@@ -71,7 +71,6 @@ defineExpose({
 
 <style lang="scss" module>
 .root {
-	outline: 1px solid var(--rule-strong);
 	margin: auto;
 	overflow: hidden;
 	display: flex;
@@ -106,6 +105,8 @@ defineExpose({
 	display: flex;
 	flex-shrink: 0;
 	background: var(--MI_THEME-windowHeader);
+	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
+	backdrop-filter: var(--MI-blur, blur(15px));
 }
 
 .headerButton {
@@ -122,7 +123,7 @@ defineExpose({
 	flex: 1;
 	line-height: var(--MI_THEME-headerHeight);
 	padding-left: 32px;
-	font-weight: 700;
+	font-weight: bold;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;

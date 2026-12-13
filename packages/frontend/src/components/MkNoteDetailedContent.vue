@@ -159,11 +159,11 @@ defineExpose({ openGallery });
 	flex-direction: column;
 	justify-content: center;
 	padding-left: 16px;
-	font-size: var(--meta);
+	font-size: 0.95em;
 }
 
 .noteHeaderName {
-	font-weight: 700;
+	font-weight: bold;
 	line-height: 1.3;
 }
 
@@ -171,10 +171,10 @@ defineExpose({ openGallery });
 	display: inline-block;
 	margin: 0 0.5em;
 	padding: 4px 6px;
-	font-size: var(--meta);
+	font-size: 80%;
 	line-height: 1;
 	border: solid 0.5px var(--MI_THEME-divider);
-	border-radius: 0;
+	border-radius: 4px;
 }
 
 .noteHeaderInfo {
@@ -219,13 +219,13 @@ defineExpose({ openGallery });
 }
 
 .noteReplyTarget {
-	color: var(--barley);
+	color: var(--MI_THEME-accent);
 	margin-right: 0.5em;
 }
 
 .rn {
 	margin-left: 4px;
-	font-style: normal;
+	font-style: oblique;
 	color: var(--MI_THEME-renote);
 }
 
@@ -241,7 +241,7 @@ defineExpose({ openGallery });
 }
 
 .poll {
-	font-size: var(--meta);
+	font-size: 80%;
 }
 
 .quote {
@@ -251,13 +251,13 @@ defineExpose({ openGallery });
 .quoteNote {
 	padding: 16px;
 	border: dashed 1px var(--MI_THEME-renote);
-	border-radius: 0;
+	border-radius: 8px;
 	overflow: clip;
 }
 
 .channel {
 	opacity: 0.7;
-	font-size: var(--meta);
+	font-size: 80%;
 }
 
 @container (max-width: 450px) {
@@ -266,6 +266,4 @@ defineExpose({ openGallery });
 		height: 50px;
 	}
 }
-.noteContent { font-size: var(--body); line-height: 1.6; }
-.noteHeaderInfo, .noteHeaderUsername { color: var(--ink-2); font-size: var(--meta); }
 </style>

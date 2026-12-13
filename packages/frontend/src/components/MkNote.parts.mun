@@ -8,7 +8,6 @@
 // colors are the application's theme variables.
 import { now } from "../hybrid/note-clock.js"
 import { channelState } from "../hybrid/note-channels.js"
-import { motion as motionPreset, motionPresets } from "../hybrid/motion.js"
 
 export const theme = {
   fg: "var(--MI_THEME-fg)",
@@ -36,13 +35,10 @@ export const theme = {
   muted: "color-mix(in srgb, var(--MI_THEME-panel), var(--MI_THEME-fg) 70%)",
 }
 
-/**
- * Motion for note views, from the shared Mün vocabulary in hybrid/motion.ts:
- * "fast" is pointer feedback, "ease" a control state change, "spring" movement, "bounce" a playful accent.
- * With animations disabled every change is immediate.
- */
+/** Motion presets. With animations disabled every change is immediate. */
 export function motion(settings, kind = "fast") {
-  return motionPreset(settings.animation, kind === "fast" ? "feedback" : kind === "spring" ? "move" : kind === "bounce" ? "bounce" : "control")
+  if (!settings.animation) return null
+  return kind === "fast" ? Animation.easeOut(duration: 0.1) : kind === "spring" ? Animation.spring(response: 0.3, dampingFraction: 0.8) : Animation.easeOut(duration: 0.2)
 }
 
 /** A Tabler icon glyph. */
@@ -93,7 +89,7 @@ export struct PillButton: View {
       .padding({ top: 6, bottom: 6, leading: 12, trailing: 12 })
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
       .cornerRadius(999)
-      .style({ border: "1px solid currentColor", minHeight: "44px", display: "block", textAlign: "center", minWidth: "100px", width: full ? "100%" : "max-content", boxSizing: "border-box" })
+      .style({ boxShadow: `0 0 0 1px ${theme.hairline}`, display: "block", textAlign: "center", minWidth: "100px", width: full ? "100%" : "max-content", boxSizing: "border-box" })
       .offset(0, pressed ? 0.5 : 0)
       .onHover { h in hovering = h }
       .animation(motion(settings, "ease"), value: hovering || pressed)
@@ -121,7 +117,6 @@ export struct FooterButton: View {
       type: "button",
       className: "_button",
       disabled: disabled,
-      "data-action": icon,
       "aria-label": count == null ? label : `${label} (${count})`,
       title: label,
       ref: elementRef ?? undefined,
@@ -159,7 +154,7 @@ export struct Avatar: View {
   let settings
   @State var hovering = false
   var body: some View {
-    let radius = settings.squareAvatars ? "0" : "100%"
+    let radius = settings.squareAvatars ? "20%" : "100%"
     let to = services.userPage(user)
     let props = link ? { ...services.link(to), title: services.acct(user), ref: preview ? services.userPreview(user.id) : undefined } : { title: services.acct(user) }
     Element(link ? "a" : "span", props) {
@@ -200,12 +195,12 @@ struct CatEar: View {
     let angle = left ? 37.5 : -37.5
     Element("span", {}) {
       Element("span", {})
-        .background(theme.link)
+        .background("#df548f")
         .style({ display: "block", width: "60%", height: "60%", margin: "20%", borderRadius: left ? "25% 75% 75%" : "75% 25% 75% 75%" })
     }
       .background("currentColor")
       .rotationEffect(hovering && settings.animation ? angle * 0.25 : angle)
-      .animation(motion(settings, "bounce"), value: hovering)
+      .animation(settings.animation ? Animation.spring(response: 0.35, dampingFraction: 0.45) : null, value: hovering)
       .allowsHitTesting(false)
       .style({
         position: "absolute", top: "-12%", [left ? "left" : "right"]: "-2%", width: "50%", height: "50%",
@@ -308,7 +303,7 @@ export struct CustomEmoji: View {
       })
         .scaleEffect(!normal && hovering ? 1.2 : 1)
         .onHover { h in hovering = h }
-        .animation(motion(settings, "ease"), value: hovering)
+        .animation(settings.animation ? Animation.easeOut(duration: 0.2) : null, value: hovering)
         .style({ height: normal ? "1.25em" : "2em", verticalAlign: normal ? "-0.25em" : "middle" })
     }
   }
@@ -348,7 +343,7 @@ export struct MfmCode: View {
         .monospaced()
         .padding({ top: 1, bottom: 1, leading: 4, trailing: 4 })
         .background(theme.wash(8))
-        .cornerRadius(0)
+        .cornerRadius(4)
         .style({ display: "inline", overflowWrap: "anywhere" })
     } else {
       Element("pre", {}) { Element("code", { lang: lang ?? undefined }) { Text(code) } }
@@ -356,7 +351,7 @@ export struct MfmCode: View {
         .fontSize("85%")
         .padding(12)
         .background(theme.wash(6))
-        .cornerRadius(0)
+        .cornerRadius(8)
         .style({ overflow: "auto", whiteSpace: "pre", margin: "4px 0" })
     }
   }
@@ -377,7 +372,7 @@ export struct MfmSearch: View {
         onKeydown: event => { if (event.key === "Enter") services.search(edited ? text : query) },
       })
         .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
-        .style({ flex: 1, border: `solid 1px ${theme.divider}`, borderRadius: "0", font: "inherit", color: "inherit", background: "transparent", minWidth: 0 })
+        .style({ flex: 1, border: `solid 1px ${theme.divider}`, borderRadius: "6px 0 0 6px", font: "inherit", color: "inherit", background: "transparent", minWidth: 0 })
       Element("button", { type: "button", className: "_button", onClick: () => services.search(edited ? text : query) }) {
         Icon(name: "ti-search")
         Text(services.i18n.ts.searchByGoogle).padding({ leading: 4 })
@@ -437,12 +432,11 @@ export struct MfmEffect: View {
     if kind === "blur" {
       Element("span", { onPointerenter: () => { revealed = true }, onPointerleave: () => { revealed = false } }, ...content)
         .blur(revealed ? 0 : 6)
-        .animation(active ? motionPresets.control : null, value: revealed)
+        .animation(Animation.easeOut(duration: 0.3), value: revealed)
         .style({ display: "inline-block" })
     } else if kind === "rainbowFallback" {
       Element("span", {}, ...content)
-        .style({ display: "inline-block" })
-        .className("_mfm_rainbow_fallback_")
+        .style({ display: "inline-block", backgroundImage: "linear-gradient(to right, rgb(255, 0, 0) 0%, rgb(255, 165, 0) 17%, rgb(255, 255, 0) 33%, rgb(0, 255, 0) 50%, rgb(0, 255, 255) 67%, rgb(0, 0, 255) 83%, rgb(255, 0, 255) 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" })
     } else if kind === "sparkle" {
       Sparkle(content: content, active: active)
     } else if mfmKeyframes[kind] != null || kind === "spin" {
@@ -455,7 +449,7 @@ export struct MfmEffect: View {
   }
 }
 
-const sparkleColors = [theme.link, theme.renote, theme.accent]
+const sparkleColors = ["#FF1493", "#00FFFF", "#FFE202", "#FFE202", "#FFE202"]
 const sparklePath = "M29.427,2.011C29.721,0.83 30.782,0 32,0C33.218,0 34.279,0.83 34.573,2.011L39.455,21.646C39.629,22.347 39.991,22.987 40.502,23.498C41.013,24.009 41.653,24.371 42.354,24.545L61.989,29.427C63.17,29.721 64,30.782 64,32C64,33.218 63.17,34.279 61.989,34.573L42.354,39.455C41.653,39.629 41.013,39.991 40.502,40.502C39.991,41.013 39.629,41.653 39.455,42.354L34.573,61.989C34.279,63.17 33.218,64 32,64C30.782,64 29.721,63.17 29.427,61.989L24.545,42.354C24.371,41.653 24.009,41.013 23.498,40.502C22.987,39.991 22.347,39.629 21.646,39.455L2.011,34.573C0.83,34.279 0,33.218 0,32C0,30.782 0.83,29.721 2.011,29.427L21.646,24.545C22.347,24.371 22.987,24.009 23.498,23.498C24.009,22.987 24.371,22.347 24.545,21.646L29.427,2.011Z"
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 let sparkleId = 0

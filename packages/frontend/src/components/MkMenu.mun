@@ -2,15 +2,11 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { Animation, Element, viewHost } from '@mun-ui/core'
+import { Element, viewHost } from '@mun-ui/core'
 import { BlurProfile, ProgressiveBlur, focus } from '@mun-ui/progressive-blur'
 import c from './MkMenu.module.scss'
 import { material } from './MkMaterial.mun'
-import { attentionAnimation, attentionKeyframes, motion } from '../hybrid/motion.js'
 
-// Loading dots breathe in sequence; the engine settles them visible under reduced motion.
-const ellipsisKeyframes = [{ opacity: 1, offset: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1, offset: 0.8 }, { opacity: 1, offset: 1 }]
-const ellipsisTiming = [0, 0.16, 0.32].map(delay => Animation.easeInOut(1.4).delay(delay).repeatForever(false))
 const cls = (...values) => values.filter(Boolean).join(' ')
 const div = (className, ...children) => Element('div', { className }, ...children)
 const icon = className => Element('i', { className })
@@ -18,40 +14,27 @@ const icon = className => Element('i', { className })
 // explicitly owned by a legacy leaf renderer (avatars, names and custom rows).
 const leafView = ({ ref }) => Element('span', { className: c.leaf, ref })
 const leaf = ref => ref ? viewHost('MenuLeaf', leafView, { ref }, leafView) : null
-const indicate = animated => Element('span', { className: c.indicator }, icon('_indicatorCircle'))
-  .keyframeAnimation(attentionKeyframes, attentionAnimation, animated)
-const content = (item, menu, trailing = null, switchText = false) => div(c.item_content,
+const indicate = () => Element('span', { className: `${c.indicator} _blink` }, icon('_indicatorCircle'))
+const content = (item, trailing = null, switchText = false) => div(c.item_content,
   div(cls(c.item_content_text, switchText && c.switchText),
     div(c.item_content_text_title, item.text ?? ''),
     item.caption ? div(c.item_content_text_caption, item.caption) : null),
-  trailing ?? (item.indicate ? indicate(menu.animated) : null))
+  trailing ?? (item.indicate ? indicate() : null))
 
-// The track colour cross-fades while the knob rides a carriage exactly one
-// travel wide, so translateX(100%) lands on the far stop at any font size.
 function switchButton(item, menu, caret = false) {
-  const on = !!item.checked
-  const track = on ? 'var(--MI_THEME-switchOnBg)' : 'var(--MI_THEME-switchOffBg)'
   return Element('span', {
-    className: cls(c.button, c.switchButton, caret && c.caret, item.disabled && c.buttonDisabled),
+    className: cls(c.button, c.switchButton, caret && c.caret, item.checked && c.buttonChecked, item.disabled && c.buttonDisabled),
     'data-testid': 'switch-toggle',
-    ref: menu.services.tooltip(on ? menu.services.onText : menu.services.offText),
+    ref: menu.services.tooltip(item.checked ? menu.services.onText : menu.services.offText),
     onClick: event => { event.preventDefault(); event.stopPropagation(); if (!item.disabled) item.toggle() },
-  }, Element('span', { className: c.carriage },
-    div(c.knob)
-      .style({ backgroundColor: on ? 'var(--MI_THEME-switchOnFg)' : 'var(--MI_THEME-switchOffFg)' })
-      .animation(motion(menu.animated, 'control'), on))
-    .style({ transform: on ? 'translateX(100%)' : 'translateX(0%)' })
-    .animation(motion(menu.animated, 'move'), on))
-    .style({ backgroundColor: track, borderColor: track })
-    .animation(motion(menu.animated, 'control'), on)
+  }, div(cls(c.knob, item.checked && c.knobChecked)))
 }
 
 function row(item, menu) {
   if (item.type === 'divider') return Element('div', { role: 'separator', tabIndex: -1, className: c.divider })
   if (item.type === 'label') return Element('div', { role: 'menuitem', tabIndex: -1, className: c.label }, Element('span', {}, item.text))
   if (item.type === 'pending') return Element('span', { role: 'menuitem', tabIndex: 0, 'aria-busy': 'true', className: `${c.pending} ${c.item}` },
-    Element('span', {}, Element('span', {}, ...[0, 1, 2].map(index => Element('span', {}, '.')
-      .keyframeAnimation(ellipsisKeyframes, ellipsisTiming[index], menu.animated)))))
+    Element('span', {}, Element('span', {}, ...[0, 1, 2].map(() => Element('span', { className: c.dot }, '.')))))
   if (item.type === 'component') return Element('div', { role: 'menuitem', tabIndex: -1 }, leaf(item.component))
   const parent = item.type === 'parent' || item.type === 'radio'
   const isLink = item.type === 'link' || item.type === 'a'
@@ -83,10 +66,10 @@ function row(item, menu) {
   }
   const leading = item.icon ? icon(`${c.icon} ti-fw ${item.icon}`) : null
   let children
-  if (item.type === 'user') children = [leaf(item.avatar), leaf(item.userName), item.indicate ? div(c.item_content, indicate(menu.animated)) : null]
-  else if (item.type === 'switch') children = [leading ?? switchButton(item, menu), content(item, menu, item.icon ? switchButton(item, menu, true) : null, !item.icon)]
-  else if (item.type === 'radioOption') children = [div(c.icon, Element('span', { className: cls(c.radioIcon, item.active && c.radioChecked) })), content(item, menu)]
-  else children = [leading, leaf(item.avatar), content(item, menu, parent ? Element('span', { className: c.caret, style: { pointerEvents: 'none' } }, icon('ti ti-chevron-right ti-fw')) : null)]
+  if (item.type === 'user') children = [leaf(item.avatar), leaf(item.userName), item.indicate ? div(c.item_content, indicate()) : null]
+  else if (item.type === 'switch') children = [leading ?? switchButton(item, menu), content(item, item.icon ? switchButton(item, menu, true) : null, !item.icon)]
+  else if (item.type === 'radioOption') children = [div(c.icon, Element('span', { className: cls(c.radioIcon, item.active && c.radioChecked) })), content(item)]
+  else children = [leading, leaf(item.avatar), content(item, parent ? Element('span', { className: c.caret, style: { pointerEvents: 'none' } }, icon('ti ti-chevron-right ti-fw')) : null)]
   return Element(isLink ? 'a' : 'button', attrs, ...children)
 }
 
@@ -124,7 +107,7 @@ export function menuView(menu) {
     ? Element('div', { className: c.viewportBlur, 'aria-hidden': 'true' }, ProgressiveBlur(BlurProfile.radial({ around: focus(`menu-${menu.id}`), inner: 120, outer: 320 }).easing('easeOut'), { radius: 3.8, fadeMs: 0 }))
     : null
   const root = Element('div', {
-    role: 'menu', 'aria-label': input.label, ref: menu.setRoot,
+    role: 'menu', ref: menu.setRoot,
     className: cls(c.root, input.align === 'center' && c.center, input.big && c.big, input.asDrawer && c.asDrawer, input.width != null && c.widthSpecified),
     onFocusin: event => event.stopPropagation(),
   }, viewportBlur, blur, panel, child ? viewHost('NativeMenuChild', menuView, { child }, () =>

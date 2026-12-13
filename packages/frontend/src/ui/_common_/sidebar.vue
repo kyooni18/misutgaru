@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<MunIsland :class="[$style.host, { [$style.rail]: rail, [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
+<MunIsland :class="[$style.host, { [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
 </template>
 
 <script lang="ts" setup>
@@ -31,10 +31,8 @@ const report = (error: unknown) => console.error('Sidebar failed', error);
 const load = () => import('@/hybrid/sidebar.js').then(m => m.sidebar);
 
 // ---- Destinations ----
-// Places navigate the main router, so the URL, Back, reload and aria-current
-// all name the place. The host decides what navigation means: 구름 turns it
-// into a page window through mainRouter.navHook; the universal shell keeps the
-// timeline alive in the page cache. Shift-click asks for a window explicitly.
+// Everything except the timeline opens as a window (a bottom sheet on phones),
+// so the timeline below always stays in place.
 const special: Record<string, { title: string; icon: string; to?: string; show?: () => boolean; run?: (anchor: HTMLElement) => void }> = {
 	settings: { title: i18n.ts.settings, icon: 'ti ti-settings', to: '/settings' },
 	controlPanel: { title: i18n.ts.controlPanel, icon: 'ti ti-dashboard', to: '/admin', show: () => $i != null && ($i.isAdmin || $i.isModerator) },
@@ -48,34 +46,23 @@ const special: Record<string, { title: string; icon: string; to?: string; show?:
 	},
 };
 
-// The real path, not currentRoute.path (a route pattern such as /@:acct).
-const pathOf = (fullPath: string) => fullPath.split(/[?#]/)[0];
-const here = ref(pathOf(router.getCurrentFullPath()));
-router.useListener('change', () => { here.value = pathOf(router.getCurrentFullPath()); });
-
-// A place stays current on its sub-pages (/settings/profile marks Settings).
-function isHere(to: string) {
-	return here.value === to || here.value.startsWith(to.endsWith('/') ? to : to + '/');
-}
-
 function describe(key: string): SidebarItem | null {
 	const s = special[key];
-	if (s) return s.show && !s.show() ? null : Object.freeze({ key, title: s.title, icon: s.icon, href: s.to, active: s.to != null && isHere(s.to) });
+	if (s) return s.show && !s.show() ? null : Object.freeze({ key, title: s.title, icon: s.icon });
 	const def = navbarItemDef[key];
 	// navbarItemDef is reactive, so its computed refs arrive already unwrapped.
 	if (def == null || unref(def.show) === false) return null;
-	return Object.freeze({ key, count: unref(def.indicateValue), title: def.title, icon: def.icon, href: def.to, indicated: unref(def.indicated) ?? false, active: def.to != null && isHere(def.to) });
+	return Object.freeze({ key, count: unref(def.indicateValue), title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, active: def.to != null && router.currentRoute.value.path === def.to });
 }
 
 // navbarItemDef actions anchor their popups to ev.currentTarget.
-function open(key: string, anchor: HTMLElement, inWindow = false) {
+function open(key: string, anchor: HTMLElement) {
 	const s = special[key];
 	const def = navbarItemDef[key];
 	if (s?.run) { s.run(anchor); return; }
-	const to = key === 'home' ? '/' : s?.to ?? def?.to;
+	const to = s?.to ?? def?.to;
 	if (to != null) {
-		if (inWindow) os.pageWindow(to);
-		else mainRouter.pushByPath(to);
+		os.openDestination(to);
 		emit('navigate');
 		return;
 	}
@@ -86,18 +73,10 @@ const services = Object.freeze<SidebarServices>({
 	open,
 	close: () => emit('navigate'),
 	widgets: () => emit('widgets'),
-	// The host's page landmark (universal/deck/zen/visitor all use #MI-main). The
-	// hash is not written: Nirax would read it as navigation.
-	skip: () => window.document.getElementById('MI-main')?.focus({ preventScroll: true }),
 	async accountMenu(anchor) {
 		const items = await getAccountMenu({ withExtraOperation: true });
-		// How this device shows Misutgaru is a preference, not a place, so it lives
-		// here beside "edit navbar" rather than among the destinations.
-		const switchUi = navbarItemDef.ui;
-		os.popupMenu([...items, { type: 'divider' }, {
-			type: 'button', icon: switchUi.icon, text: switchUi.title,
-			action: () => switchUi.action?.({ currentTarget: anchor, target: anchor } as unknown as PointerEvent),
-		}, { type: 'button', icon: 'ti ti-apps', text: i18n.ts.editNavbar, action: () => editSlots(anchor) }], anchor);
+		// Retain the account-menu shortcut in addition to the visible edit button.
+		os.popupMenu([...items, { type: 'divider' }, { type: 'button', icon: 'ti ti-apps', text: i18n.ts.editNavbar, action: () => editSlots(anchor) }], anchor);
 	},
 	compose() { void os.post(); emit('navigate'); },
 	// Home is the one destination that replaces the main view instead of opening a window.
@@ -154,8 +133,6 @@ function editSlots(anchor: HTMLElement) {
 	], anchor);
 }
 
-const rail = computed(() => !props.asDrawer && shellTier.value === 'rail');
-
 const inputs = computed<SidebarInputs>(() => {
 	const used = new Set<string>();
 
@@ -179,17 +156,16 @@ const inputs = computed<SidebarInputs>(() => {
 			name: $i.name || $i.username, username: $i.username, host,
 			avatarUrl: identityServices.avatarUrl($i),
 		}) : null,
-		rail: rail.value,
+		rail: !props.asDrawer && shellTier.value === 'rail',
 		drawer: !!props.asDrawer,
 		blur: prefer.s.useBlurEffect,
 		widgetsVisible: props.widgetsVisible,
-		homeActive: here.value === '/timeline' || here.value === '/',
+		homeActive: router.currentRoute.value.path === '/timeline' || router.currentRoute.value.path === '/',
 		primary, slots, secondary: group(sidebarSheetKeys),
 		text: Object.freeze({
 			account: i18n.ts.accounts, home: i18n.ts.home, note: i18n.ts.note,
 			navbar: i18n.ts.navbar, edit: i18n.ts.editNavbar, pinned: i18n.ts.pinned,
 			widgets: i18n.ts.widgets, close: i18n.ts.close, unread: i18n.ts.unread,
-			skip: i18n.ts.skipToMainContent,
 		}),
 	});
 });
@@ -198,15 +174,12 @@ const inputs = computed<SidebarInputs>(() => {
 <style module lang="scss">
 .host {
 	box-sizing: border-box;
-	// Grows with the text size (17.75rem is 248px at the default 14px) so labels
-	// keep whole words at large text, but never takes more than a third of the window.
-	width: calc(clamp(248px, 17.75rem, 33vw) + env(safe-area-inset-left, 0px));
+	width: calc(248px + env(safe-area-inset-left, 0px));
 	padding: 8px 4px 8px calc(10px + env(safe-area-inset-left, 0px));
 	flex: none;
 	height: 100%;
+	@media (max-width: 1279px) { width: calc(86px + env(safe-area-inset-left, 0px)); }
 }
-// Width follows the same tier as the rail layout inside (utility/shell-tier.ts).
-.rail { width: calc(clamp(86px, 6.125rem, 14vw) + env(safe-area-inset-left, 0px)); }
 .drawer {
 	width: min(90vw, 336px);
 	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);

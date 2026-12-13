@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader v-model:tab="tab" role="reading" :reversed="tab === 'chat'" :tabs="headerTabs" :actions="headerActions">
+<PageWithHeader role="reading" v-model:tab="tab" :reversed="tab === 'chat'" :tabs="headerTabs" :actions="headerActions">
 	<div v-if="tab === 'chat'" class="_spacer">
 		<div class="_gaps">
 			<div v-if="initializing">
@@ -537,8 +537,8 @@ definePage(computed(() => {
 	margin: 0;
 	padding: 0 12px;
 	line-height: 32px;
-	font-size: var(--meta);
-	border-radius: 0;
+	font-size: 12px;
+	border-radius: 16px;
 }
 
 .newIcon {
@@ -567,7 +567,7 @@ definePage(computed(() => {
 
 .dateDivider {
 	display: flex;
-	font-size: var(--meta);
+	font-size: 85%;
 	align-items: center;
 	justify-content: center;
 	gap: 0.5em;

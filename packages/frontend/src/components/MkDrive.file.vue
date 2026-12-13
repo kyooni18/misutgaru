@@ -30,7 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 		<p :class="$style.name">
 			<span>{{ file.name.lastIndexOf('.') != -1 ? file.name.substring(0, file.name.lastIndexOf('.')) : file.name }}</span>
-			<span v-if="file.name.lastIndexOf('.') != -1" style="color: var(--ink-2);">{{ file.name.substring(file.name.lastIndexOf('.')) }}</span>
+			<span v-if="file.name.lastIndexOf('.') != -1" style="opacity: 0.5;">{{ file.name.substring(file.name.lastIndexOf('.')) }}</span>
 		</p>
 	</div>
 </div>
@@ -90,38 +90,164 @@ function onDragend() {
 
 <style lang="scss" module>
 .root {
-	padding: 8px;
-	border-bottom: 1px solid var(--rule);
+	position: relative;
+	padding: 8px 0 0 0;
+	min-height: 180px;
+	border-radius: 8px;
 	cursor: pointer;
 
-	> div {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
+	&:hover {
+		background: rgba(#000, 0.05);
+
+		.label {
+			&::before,
+			&::after {
+				background: #0b65a5;
+			}
+
+			&.red {
+				&::before,
+				&::after {
+					background: #c12113;
+				}
+			}
+		}
 	}
-	&:hover, &.isSelected { background: var(--paper-2); }
+
+	&:active {
+		background: rgba(#000, 0.1);
+
+		.label {
+			&::before,
+			&::after {
+				background: #0b588c;
+			}
+
+			&.red {
+				&::before,
+				&::after {
+					background: #ce2212;
+				}
+			}
+		}
+	}
+
 	&.isSelected {
-		outline: 1px solid var(--rule-strong);
-		outline-offset: -1px;
-		font-weight: 700;
+		background: var(--MI_THEME-accent);
+
+		&:hover {
+			background: hsl(from var(--MI_THEME-accent) h s calc(l + 10));
+		}
+
+		&:active {
+			background: hsl(from var(--MI_THEME-accent) h s calc(l - 10));
+		}
+
+		.label {
+			&::before,
+			&::after {
+				display: none;
+			}
+		}
+
+		.name {
+			color: var(--MI_THEME-fgOnAccent);
+		}
+
+		.thumbnail {
+			color: var(--MI_THEME-fgOnAccent);
+		}
 	}
+
 	&.isDisabled {
 		cursor: not-allowed;
-		color: var(--ink-2);
-		.thumbnail { opacity: 0.5; }
+
+		.thumbnail {
+			opacity: 0.5;
+		}
+
+		.name {
+			opacity: 0.5;
+		}
+
+		&:hover,
+		&:active {
+			background: none;
+		}
 	}
 }
 
 .label {
-	order: 1;
-	color: var(--ink-2);
-	font-size: var(--meta);
-	&.red { color: var(--brick); font-weight: 700; }
+	position: absolute;
+	top: 0;
+	left: 0;
+	pointer-events: none;
+
+	&::before,
+	&::after {
+		content: "";
+		display: block;
+		position: absolute;
+		z-index: 1;
+		background: #0c7ac9;
+	}
+
+	&::before {
+		top: 0;
+		left: 57px;
+		width: 28px;
+		height: 8px;
+	}
+
+	&::after {
+		top: 57px;
+		left: 0;
+		width: 8px;
+		height: 28px;
+	}
+
+	&.red {
+		&::before,
+		&::after {
+			background: #c12113;
+		}
+	}
 }
 
-.labelImg { display: none; }
-.labelText { margin: 0; }
-.thumbnail { width: 48px; height: 48px; }
-.name { flex: 1 1 8rem; margin: 0; overflow-wrap: anywhere; }
+.labelImg {
+	position: absolute;
+	z-index: 2;
+	top: 0;
+	left: 0;
+}
+
+.labelText {
+	position: absolute;
+	z-index: 3;
+	top: 19px;
+	left: -28px;
+	width: 120px;
+	margin: 0;
+	text-align: center;
+	line-height: 28px;
+	color: #fff;
+	transform: rotate(-45deg);
+}
+
+.thumbnail {
+	width: 110px;
+	height: 110px;
+	margin: auto;
+}
+
+.name {
+	display: block;
+	margin: 8px 0 0 0;
+	padding: 0 2px;
+	font-size: 82%;
+	text-align: center;
+	word-break: break-all;
+	color: var(--MI_THEME-fg);
+	overflow: hidden;
+}
 </style>

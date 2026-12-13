@@ -5,14 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="_selectable">
-	<label v-if="$slots.label" :id="labelId" :for="inputId" :class="$style.label"><slot name="label"></slot></label>
+	<div :class="$style.label" @click="focus"><slot name="label"></slot></div>
 	<div :class="{ [$style.disabled]: disabled, [$style.focused]: focused, [$style.tall]: tall, [$style.pre]: pre }" style="position: relative;">
 		<textarea
-			:id="inputId"
 			ref="inputEl"
 			v-model="v"
 			v-adaptive-border
-			:aria-describedby="describedBy"
 			:class="[$style.textarea, { _monospace: code }]"
 			:disabled="disabled"
 			:required="required"
@@ -27,27 +25,23 @@ SPDX-License-Identifier: AGPL-3.0-only
 			@input="onInput"
 		></textarea>
 	</div>
-	<div v-if="$slots.caption" :id="captionId" :class="$style.caption"><slot name="caption"></slot></div>
-	<button v-if="mfmPreview" style="font-size: 0.85em;" class="_textButton" type="button" :aria-expanded="preview" @click="preview = !preview">{{ i18n.ts.preview }}</button>
+	<div :class="$style.caption"><slot name="caption"></slot></div>
+	<button v-if="mfmPreview" style="font-size: 0.85em;" class="_textButton" type="button" @click="preview = !preview">{{ i18n.ts.preview }}</button>
 	<div v-if="mfmPreview" v-show="preview" v-panel :class="$style.mfmPreview">
 		<Mfm :text="v"/>
 	</div>
 
-	<div v-if="manualSave && changed" :class="$style.unsaved">
-		<MkButton primary @click="updated"><i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}</MkButton>
-		<span :id="unsavedId" :class="$style.unsavedText">{{ i18n.ts._compose.unsavedHint }}</span>
-	</div>
+	<MkButton v-if="manualSave && changed" primary :class="$style.save" @click="updated"><i class="ti ti-device-floppy"></i> {{ i18n.ts.save }}</MkButton>
 </div>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, nextTick, ref, watch, computed, toRefs, useTemplateRef, useSlots } from 'vue';
+import { onMounted, onUnmounted, nextTick, ref, watch, computed, toRefs, useTemplateRef } from 'vue';
 import { debounce } from 'throttle-debounce';
 import type { SuggestionType } from '@/utility/autocomplete.js';
 import MkButton from '@/components/MkButton.vue';
 import { i18n } from '@/i18n.js';
 import { Autocomplete } from '@/utility/autocomplete.js';
-import { genId } from '@/utility/id.js';
 
 const props = defineProps<{
 	modelValue: string | null;
@@ -77,11 +71,6 @@ const emit = defineEmits<{
 }>();
 
 const { modelValue, autofocus } = toRefs(props);
-const inputId = `mk-textarea-${genId()}`;
-const labelId = `${inputId}-label`;
-const captionId = `${inputId}-caption`;
-const unsavedId = `${inputId}-unsaved`;
-const slots = useSlots();
 const v = ref<string>(modelValue.value ?? '');
 const focused = ref(false);
 const changed = ref(false);
@@ -100,23 +89,8 @@ function onInput(ev: InputEvent) {
 	emit('change', ev);
 }
 
-const describedBy = computed(() => [
-	slots.caption ? captionId : null,
-	props.manualSave && changed.value ? unsavedId : null,
-].filter(x => x != null).join(' ') || undefined);
-
 function onKeydown(ev: KeyboardEvent) {
 	if (ev.isComposing || ev.key === 'Process' || ev.keyCode === 229) return;
-
-	// A manual-save field backs out of its unsaved edit on Escape (Cancel is
-	// faithful); the surrounding dialog only closes when nothing was reverted.
-	if (ev.key === 'Escape' && props.manualSave && changed.value) {
-		ev.preventDefault();
-		ev.stopPropagation();
-		v.value = modelValue.value ?? '';
-		changed.value = false;
-		return;
-	}
 
 	emit('keydown', ev);
 
@@ -183,8 +157,7 @@ onUnmounted(() => {
 
 <style lang="scss" module>
 .label {
-	display: block;
-	font-size: var(--meta);
+	font-size: 0.85em;
 	padding: 0 0 8px 0;
 	user-select: none;
 
@@ -194,9 +167,9 @@ onUnmounted(() => {
 }
 
 .caption {
-	font-size: var(--meta);
+	font-size: 0.85em;
 	padding: 8px 0 0 0;
-	color: var(--ink-2);
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
 
 	&:empty {
 		display: none;
@@ -214,13 +187,14 @@ onUnmounted(() => {
 	margin: 0;
 	padding: 12px;
 	font: inherit;
-	font-weight: 400;
-	font-size: var(--body);
+	font-weight: normal;
+	font-size: 1em;
 	color: var(--MI_THEME-fg);
 	background: var(--MI_THEME-panel);
 	border: solid 1px var(--MI_THEME-panel);
-	border-radius: 0;
+	border-radius: 6px;
 	outline: none;
+	box-shadow: none;
 	box-sizing: border-box;
 	transition: border-color 0.1s ease-out;
 
@@ -231,7 +205,7 @@ onUnmounted(() => {
 
 .focused {
 	> .textarea {
-		outline: 2px solid var(--MI_THEME-focus);
+		border-color: var(--MI_THEME-accent) !important;
 	}
 }
 
@@ -256,17 +230,8 @@ onUnmounted(() => {
 	}
 }
 
-.unsaved {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 12px;
+.save {
 	margin: 8px 0 0 0;
-}
-
-.unsavedText {
-	font-size: var(--meta);
-	color: var(--ink-2);
 }
 
 .mfmPreview {

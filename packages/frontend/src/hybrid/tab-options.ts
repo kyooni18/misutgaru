@@ -5,7 +5,6 @@
 import type { Tab } from '@/components/global/MkPageHeader.tabs.vue';
 import type { TabsInputs } from './tabs.js';
 import { attachTooltip } from '@/directives/tooltip.js';
-import { prefer } from '@/preferences.js';
 
 export function tabOptions(props: {
 	tabs: readonly Tab[];
@@ -32,7 +31,6 @@ export function tabOptions(props: {
 		centered: props.centered,
 		upper: props.upper,
 		segmented: props.segmented,
-		animation: prefer.s.animation,
 	});
 }
 

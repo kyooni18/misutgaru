@@ -105,7 +105,7 @@ export class NativeMenu implements MenuHandle {
 			}
 		});
 	};
-	get animated() { return this.inputs.value.animated && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
+	private get animated() { return this.inputs.value.animated && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
 	private focus(direction: number) {
 		if (this.stopped || !this.items?.contains(window.document.activeElement)) return;
 		const focusable = Array.from(this.items.children).filter(isFocusable);

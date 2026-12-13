@@ -5,15 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div class="_selectable">
-	<label v-if="$slots.label" :id="labelId" :for="inputId" :class="$style.label"><slot name="label"></slot></label>
+	<div :class="$style.label" @click="focus"><slot name="label"></slot></div>
 	<div :class="[$style.input, { [$style.inline]: inline, [$style.disabled]: disabled, [$style.focused]: focused }]">
 		<div ref="prefixEl" :class="$style.prefix"><slot name="prefix"></slot></div>
 		<input
-			:id="inputId"
 			ref="inputEl"
 			v-model="v"
 			v-adaptive-border
-			:aria-describedby="describedBy"
 			:class="$style.inputCore"
 			:type="type"
 			:disabled="disabled"
@@ -39,12 +37,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</datalist>
 		<div ref="suffixEl" :class="$style.suffix"><slot name="suffix"></slot></div>
 	</div>
-	<div v-if="$slots.caption" :id="captionId" :class="$style.caption"><slot name="caption"></slot></div>
+	<div :class="$style.caption"><slot name="caption"></slot></div>
 
-	<div v-if="manualSave && changed" :class="$style.unsaved">
-		<MkButton primary @click="updated"><i class="ti ti-check"></i> {{ i18n.ts.save }}</MkButton>
-		<span :id="unsavedId" :class="$style.unsavedText">{{ i18n.ts._compose.unsavedHint }}</span>
-	</div>
+	<MkButton v-if="manualSave && changed" primary :class="$style.save" @click="updated"><i class="ti ti-check"></i> {{ i18n.ts.save }}</MkButton>
 </div>
 </template>
 
@@ -57,7 +52,7 @@ type ModelValueType<T extends SupportedTypes> =
 </script>
 
 <script lang="ts" setup generic="T extends SupportedTypes = 'text'">
-import { onMounted, onUnmounted, nextTick, ref, useTemplateRef, useSlots, watch, computed, toRefs } from 'vue';
+import { onMounted, onUnmounted, nextTick, ref, useTemplateRef, watch, computed, toRefs } from 'vue';
 import { throttle, debounce } from 'throttle-debounce';
 import type { InputHTMLAttributes } from 'vue';
 import type { SuggestionType } from '@/utility/autocomplete.js';
@@ -103,11 +98,6 @@ const emit = defineEmits<{
 const { modelValue } = toRefs(props);
 const v = ref<ModelValueType<T> | null>(modelValue.value);
 const id = genId();
-const inputId = `mk-input-${id}`;
-const labelId = `${inputId}-label`;
-const captionId = `${inputId}-caption`;
-const unsavedId = `${inputId}-unsaved`;
-const slots = useSlots();
 const focused = ref(false);
 const changed = ref(false);
 const invalid = ref(false);
@@ -126,23 +116,8 @@ const onInput = (event: InputEvent) => {
 	changed.value = true;
 	emit('change', event);
 };
-const describedBy = computed(() => [
-	slots.caption ? captionId : null,
-	props.manualSave && changed.value ? unsavedId : null,
-].filter(x => x != null).join(' ') || undefined);
-
 const onKeydown = (ev: KeyboardEvent) => {
 	if (ev.isComposing || ev.key === 'Process' || ev.keyCode === 229) return;
-
-	// A manual-save field backs out of its unsaved edit on Escape (Cancel is
-	// faithful); the surrounding dialog only closes when nothing was reverted.
-	if (ev.key === 'Escape' && props.manualSave && changed.value) {
-		ev.preventDefault();
-		ev.stopPropagation();
-		v.value = modelValue.value;
-		changed.value = false;
-		return;
-	}
 
 	emit('keydown', ev);
 
@@ -235,8 +210,7 @@ defineExpose({
 
 <style lang="scss" module>
 .label {
-	display: block;
-	font-size: var(--meta);
+	font-size: 0.85em;
 	padding: 0 0 8px 0;
 	user-select: none;
 
@@ -246,9 +220,9 @@ defineExpose({
 }
 
 .caption {
-	font-size: var(--meta);
+	font-size: 0.85em;
 	padding: 8px 0 0 0;
-	color: var(--ink-2);
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
 
 	&:empty {
 		display: none;
@@ -265,7 +239,8 @@ defineExpose({
 
 	&.focused {
 		> .inputCore {
-			outline: 2px solid var(--MI_THEME-focus);
+			border-color: var(--MI_THEME-accent) !important;
+			//box-shadow: 0 0 0 4px var(--MI_THEME-focus);
 		}
 	}
 
@@ -288,13 +263,14 @@ defineExpose({
 	margin: 0;
 	padding: 0 12px;
 	font: inherit;
-	font-weight: 400;
-	font-size: var(--body);
+	font-weight: normal;
+	font-size: 1em;
 	color: var(--MI_THEME-fg);
 	background: var(--MI_THEME-panel);
 	border: solid 1px var(--MI_THEME-panel);
-	border-radius: 0;
+	border-radius: 6px;
 	outline: none;
+	box-shadow: none;
 	box-sizing: border-box;
 	transition: border-color 0.1s ease-out;
 
@@ -311,7 +287,7 @@ defineExpose({
 	z-index: 1;
 	top: 0;
 	padding: 0 12px;
-	font-size: var(--body);
+	font-size: 1em;
 	height: v-bind("height + 'px'");
 	min-width: 16px;
 	max-width: 150px;
@@ -335,16 +311,7 @@ defineExpose({
 	right: 0;
 	padding-left: 6px;
 }
-.unsaved {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 12px;
+.save {
 	margin: 8px 0 0 0;
-}
-
-.unsavedText {
-	font-size: var(--meta);
-	color: var(--ink-2);
 }
 </style>

@@ -20,16 +20,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkA to="/" :class="$style.headerTitle">{{ instanceName }}</MkA>
 			<MkButton primary rounded :class="$style.headerButton" @click="goHome">{{ i18n.ts.signup }}</MkButton>
 		</div>
-		<main id="MI-main" :aria-label="pageMetadata?.title" :class="$style.content">
+		<div :class="$style.content">
 			<RouterView/>
-		</main>
+		</div>
 	</div>
 </div>
 <XCommon/>
 </template>
 
 <script lang="ts" setup>
-import { provide, ref, computed, defineAsyncComponent } from 'vue';
+import { onMounted, provide, ref, computed, defineAsyncComponent } from 'vue';
 import { instanceName } from '@@/js/config.js';
 import XCommon from './_common_/common.vue';
 import type { PageMetadata } from '@/page.js';
@@ -38,12 +38,13 @@ import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
 import { i18n } from '@/i18n.js';
 import { mainRouter } from '@/router.js';
 import { DI } from '@/di.js';
-import { shellTier } from '@/utility/shell-tier.js';
 import MkButton from '@/components/MkButton.vue';
 
 const MkVisitorDashboard = defineAsyncComponent(() => import('@/components/MkVisitorDashboard.vue'));
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
+
+const DESKTOP_THRESHOLD = 1100;
 
 const pageMetadata = ref<null | PageMetadata>(null);
 
@@ -61,28 +62,24 @@ provideMetadataReceiver((metadataGetter) => {
 });
 provideReactiveMetadata(pageMetadata);
 
-// The instance panel needs the sidebar tier; below it the header carries the
-// instance name instead. Same tier module as the signed-in shell, and live on resize.
-const narrow = computed(() => shellTier.value !== 'sidebar');
+const isDesktop = ref(window.innerWidth >= DESKTOP_THRESHOLD);
+const narrow = ref(window.innerWidth < 1280);
 
 function goHome() {
 	mainRouter.push('/');
 }
+
+onMounted(() => {
+	if (!isDesktop.value) {
+		window.addEventListener('resize', () => {
+			if (window.innerWidth >= DESKTOP_THRESHOLD) isDesktop.value = true;
+		}, { passive: true });
+	}
+});
 </script>
 
 <style>
 .github-corner:hover .octo-arm{animation:octocat-wave 560ms ease-in-out}@keyframes octocat-wave{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(-25deg)}40%,80%{transform:rotate(10deg)}}@media (max-width:500px){.github-corner:hover .octo-arm{animation:none}.github-corner .octo-arm{animation:octocat-wave 560ms ease-in-out}}
-.sideBanner { background-image: none !important; }
-.sideBanner::before {
-	content: "";
-	display: block;
-	width: 44px;
-	height: 22px;
-	margin: 12px auto;
-	border-radius: 999px 999px 0 0;
-	background: var(--sun);
-	border-bottom: 1px solid var(--ink);
-}
 </style>
 
 <style lang="scss" module>
@@ -109,12 +106,12 @@ function goHome() {
 .headerIcon {
 	width: 48px;
 	vertical-align: bottom;
-	border-radius: 0;
+	border-radius: 8px;
 }
 
 .headerTitle {
 	margin: 0 16px;
-	font-weight: 700;
+	font-weight: bold;
 }
 
 .headerButton {
@@ -136,7 +133,8 @@ function goHome() {
 	aspect-ratio: 1.5;
 	background-position: center;
 	background-size: cover;
-
+	-webkit-mask-image: linear-gradient(rgba(0, 0, 0, 1.0), transparent);
+	mask-image: linear-gradient(rgba(0, 0, 0, 1.0), transparent);
 }
 
 .sideDashboard {
@@ -146,8 +144,6 @@ function goHome() {
 .content {
 	display: flex;
 	flex-direction: column;
-	// Share the column with the narrow header instead of adding a full viewport under it.
-	flex: 1;
-	min-height: 0;
+	height: 100dvh;
 }
 </style>

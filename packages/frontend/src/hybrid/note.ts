@@ -20,7 +20,6 @@ export type NoteMuted = false | 'sensitiveMute' | Array<string | string[]>;
 
 /** Preference values the native view reads. Shared by every note. */
 export interface NoteSettings {
-	readonly blur: boolean;
 	readonly animation: boolean;
 	readonly showActionsOnlyHover: boolean;
 	readonly skipRender: boolean;

@@ -575,7 +575,7 @@ defineExpose({
 	}
 
 	> .body {
-		border-radius: 0;
+		border-radius: 20px 20px 0 0;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 		box-sizing: border-box;
 	}
@@ -596,10 +596,11 @@ defineExpose({
 
 	> .body {
 		position: relative;
-		border-radius: 0;
+		border-radius: 24px;
 		padding-bottom: 0;
 		// Short pages must not leave a see-through gap under their content.
 		background: var(--MI_THEME-bg);
+		box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 16px 48px rgba(0, 0, 0, 0.28);
 	}
 }
 
@@ -625,6 +626,8 @@ defineExpose({
 	bottom: calc(-8px - env(safe-area-inset-bottom, 0px));
 	z-index: -1;
 	pointer-events: none;
+	backdrop-filter: blur(22px);
+	-webkit-backdrop-filter: blur(22px);
 }
 
 .root {
@@ -651,6 +654,7 @@ defineExpose({
 	width: 100%;
 	height: 100%;
 	border-radius: var(--MI-radius);
+	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 8px 28px rgba(0, 0, 0, 0.18);
 }
 
 .header {
@@ -667,8 +671,8 @@ defineExpose({
 	padding: 0 4px;
 	background: var(--MI_THEME-panel);
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
-	font-size: var(--meta);
-	font-weight: 700;
+	font-size: 0.8em;
+	font-weight: 600;
 
 	&.mini {
 		--height: 26px;
@@ -678,7 +682,7 @@ defineExpose({
 .headerButton {
 	height: calc(var(--height) - 6px);
 	width: calc(var(--height) - 6px);
-	border-radius: 0;
+	border-radius: 6px;
 	opacity: 0.6;
 
 	&:hover {
@@ -688,7 +692,7 @@ defineExpose({
 
 	&.highlighted {
 		opacity: 1;
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
 	}
 }
 

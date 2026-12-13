@@ -814,8 +814,10 @@ onBeforeUnmount(() => {
 	padding: 0 8px;
 	box-sizing: border-box;
 	overflow: auto;
-	font-size: var(--meta);
-	background: var(--paper);
+	font-size: 0.9em;
+	background: color(from var(--MI_THEME-bg) srgb r g b / 0.75);
+	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
+	backdrop-filter: var(--MI-blur, blur(15px));
 	border-bottom: solid 0.5px var(--MI_THEME-divider);
 }
 
@@ -838,7 +840,7 @@ onBeforeUnmount(() => {
 	}
 
 	&.navCurrent {
-		font-weight: 700;
+		font-weight: bold;
 		cursor: default;
 
 		&:hover {
@@ -877,8 +879,8 @@ onBeforeUnmount(() => {
 .folders,
 .files {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	grid-gap: 0;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	grid-gap: 12px;
 	padding: 16px 32px;
 }
 
@@ -895,8 +897,10 @@ onBeforeUnmount(() => {
 
 .date {
 	padding: 8px 16px;
-	font-size: var(--meta);
-	background-color: var(--paper);
+	font-size: 90%;
+	-webkit-backdrop-filter: var(--MI-blur, blur(8px));
+	backdrop-filter: var(--MI-blur, blur(8px));
+	background-color: color(from var(--MI_THEME-bg) srgb r g b / 0.85);
 }
 
 .loadMore {
@@ -905,8 +909,10 @@ onBeforeUnmount(() => {
 
 .footer {
 	padding: 8px 16px;
-	font-size: var(--meta);
-	background-color: var(--paper);
+	font-size: 90%;
+	-webkit-backdrop-filter: var(--MI-blur, blur(8px));
+	backdrop-filter: var(--MI-blur, blur(8px));
+	background-color: color(from var(--MI_THEME-bg) srgb r g b / 0.85);
 }
 
 .empty {

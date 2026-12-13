@@ -45,7 +45,7 @@ import { instance as meta } from '@/instance.js';
 	top: 36px;
 	left: 36px;
 	flex: auto;
-	color: var(--ink);
+	color: #fff;
 	user-select: none;
 	pointer-events: none;
 }
@@ -67,16 +67,5 @@ import { instance as meta } from '@/instance.js';
 	width: min(430px, calc(100% - 32px));
 	margin: auto;
 	padding: 100px 0 100px 0;
-}
-.bg, .logoWrapper { display: none; }
-.contents::before {
-	content: "";
-	display: block;
-	width: 44px;
-	height: 22px;
-	margin: 12px auto;
-	border-radius: 999px 999px 0 0;
-	background: var(--sun);
-	border-bottom: 1px solid var(--ink);
 }
 </style>

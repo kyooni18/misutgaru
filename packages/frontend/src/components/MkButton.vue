@@ -140,22 +140,21 @@ function onMousedown(evt: MouseEvent): void {
 <style lang="scss" module>
 .root {
 	position: relative;
-	z-index: 1;
+	z-index: 1; // 他コンポーネントのbox-shadowに隠されないようにするため
 	display: block;
 	min-width: 100px;
 	width: max-content;
 	padding: 7px 14px;
 	text-align: center;
-	font-weight: 400;
-	font-size: var(--meta);
+	font-weight: normal;
+	font-size: 95%;
 	text-decoration: none;
-	background: transparent;
-	border: 1px solid var(--ink);
-	min-height: 44px;
-	border-radius: 0;
+	background: var(--MI_THEME-buttonBg);
+	border-radius: 5px;
 	overflow: clip;
 	box-sizing: border-box;
-	transition: background 0.15s var(--MI-easeOut), transform 0.1s var(--MI-easeOut);
+	box-shadow: 0 0 0 1px var(--MI-hairline);
+	transition: background 0.15s var(--MI-easeOut), box-shadow 0.15s var(--MI-easeOut), transform 0.1s var(--MI-easeOut);
 
 	&:hover {
 		text-decoration: none;
@@ -172,16 +171,16 @@ function onMousedown(evt: MouseEvent): void {
 
 	&.iconOnly {
 		padding: 7px;
-		min-width: 44px;
+		min-width: auto;
 	}
 
 	&.small {
-		font-size: var(--meta);
+		font-size: 90%;
 		padding: 6px 12px;
 	}
 
 	&.large {
-		font-size: var(--body);
+		font-size: 100%;
 		padding: 8px 16px;
 	}
 
@@ -193,31 +192,97 @@ function onMousedown(evt: MouseEvent): void {
 		border-radius: 999px;
 	}
 
+	&.primary {
+		font-weight: bold;
+		color: var(--MI_THEME-fgOnAccent) !important;
+		background: var(--MI_THEME-accent);
+		box-shadow: none;
+
+		&:not(:disabled):hover {
+			background: hsl(from var(--MI_THEME-accent) h s calc(l + 3));
+		}
+
+		&:not(:disabled):active {
+			background: hsl(from var(--MI_THEME-accent) h s calc(l - 3));
+		}
+	}
+
+	&.asLike {
+		background: rgba(255, 86, 125, 0.07);
+		color: #ff002f;
+
+		&:not(:disabled):hover {
+			background: rgba(255, 74, 116, 0.11);
+		}
+
+		&:not(:disabled):active {
+			background: rgba(224, 57, 96, 0.125);
+		}
+
+		> .ripples {
+			> .ripple {
+				background: rgba(255, 60, 106, 0.15);
+			}
+		}
+
+		&.primary {
+			background: rgb(241 97 132);
+
+			&:not(:disabled):hover {
+				background: rgb(241 92 128);
+			}
+
+			&:not(:disabled):active {
+				background: rgb(241 92 128);
+			}
+		}
+	}
+
 	&.transparent {
-		color: var(--barley);
-		border-color: transparent;
+		background: transparent;
+		box-shadow: none;
 	}
 
-	&.primary, &.gradate {
-		font-weight: 700;
-		color: var(--MI_THEME-fgOnAccent);
-		background: var(--sun);
-		border-color: var(--ink);
-		&:not(:disabled):hover { text-decoration: underline; }
+	&.gradate {
+		font-weight: bold;
+		color: var(--MI_THEME-fgOnAccent) !important;
+		background: var(--MI-actionGradient);
+
+		&:not(:disabled):hover {
+			background: var(--MI-actionGradient);
+			filter: brightness(1.04);
+		}
+
+		&:not(:disabled):active {
+			background: var(--MI-actionGradient);
+			filter: brightness(0.96);
+		}
 	}
 
-	&.asLike, &.danger {
-		color: var(--brick);
-		border-color: currentColor;
-		&.primary { color: var(--paper); background: var(--brick); }
+	&.danger {
+		font-weight: bold;
+		color: var(--MI_THEME-error);
+
+		&.primary {
+			color: #fff;
+			background: var(--MI_THEME-error);
+
+			&:not(:disabled):hover {
+				background: hsl(from var(--MI_THEME-error) h s calc(l + 10));
+			}
+
+			&:not(:disabled):active {
+				background: hsl(from var(--MI_THEME-error) h s calc(l - 10));
+			}
+		}
 	}
 
-	&.active { font-weight: 700; text-decoration: underline; }
+	&.active {
+		color: var(--MI_THEME-accent) !important;
+	}
 
 	&:disabled {
-		color: var(--ink-2);
-		background: var(--paper-2);
-		border: 1px dashed currentColor;
+		opacity: 0.5;
 	}
 
 	&.wait {
@@ -246,7 +311,7 @@ function onMousedown(evt: MouseEvent): void {
 	left: 0;
 	width: 100%;
 	height: 100%;
-	border-radius: 0;
+	border-radius: 6px;
 	overflow: clip;
 	pointer-events: none;
 }

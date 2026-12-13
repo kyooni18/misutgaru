@@ -19,27 +19,38 @@
 	border: solid 1px var(--MI_THEME-switchOffBg);
 	border-radius: 999px;
 	cursor: pointer;
+	transition: background-color var(--MI-durFast) var(--MI-easeOut), border-color var(--MI-durFast) var(--MI-easeOut);
 	user-select: none;
+}
+
+.buttonChecked {
+	background-color: var(--MI_THEME-switchOnBg) !important;
+	border-color: var(--MI_THEME-switchOnBg) !important;
 }
 
 .buttonDisabled {
 	cursor: not-allowed;
 }
 
-// Exactly as wide as the knob's travel; the view slides it by its own width.
-.carriage {
+.knob {
 	position: absolute;
+	box-sizing: border-box;
 	top: 3px;
 	left: 3px;
-	width: calc(var(--height) * 0.6 - 2px);
+	width: calc(var(--height) - 6px);
 	height: calc(var(--height) - 6px);
+	border-radius: 999px;
+	transition: transform var(--MI-dur) var(--MI-easeOut), background-color var(--MI-durFast) var(--MI-easeOut);
+
+	&:not(.knobChecked) {
+		left: 3px;
+		background: var(--MI_THEME-switchOffFg);
+	}
 }
 
-.knob {
-	box-sizing: border-box;
-	width: calc(var(--height) - 6px);
-	height: 100%;
-	border-radius: 999px;
+.knobChecked {
+	transform: translateX(calc(var(--height) * 0.6 - 2px));
+	background: var(--MI_THEME-switchOnFg);
 }
 
 
@@ -70,7 +81,7 @@
 
 			> .item {
 				padding: 6px 20px;
-				font-size: var(--meta);
+				font-size: 0.95em;
 				line-height: 24px;
 			}
 		}
@@ -84,17 +95,17 @@
 		> .menu {
 			padding: 12px 0 max(env(safe-area-inset-bottom, 0px), 12px) 0;
 			width: 100%;
-			border-radius: 0;
+			border-radius: 24px;
 			border-bottom-right-radius: 0;
 			border-bottom-left-radius: 0;
 
 			> .item {
-				font-size: var(--body);
+				font-size: 1em;
 				padding: 12px 24px;
 
 				&::before {
 					width: calc(100% - 24px);
-					border-radius: 0;
+					border-radius: 12px;
 				}
 
 				> .icon {
@@ -131,7 +142,7 @@
 	width: 100%;
 	box-sizing: border-box;
 	white-space: nowrap;
-	font-size: var(--meta);
+	font-size: 0.9em;
 	line-height: 20px;
 	text-align: left;
 	overflow: hidden;
@@ -150,7 +161,8 @@
 		margin: auto;
 		width: calc(100% - 16px);
 		height: 100%;
-		border-radius: 0;
+		border-radius: 6px;
+		transition: background-color 0.12s var(--MI-easeOut);
 	}
 
 	&:focus-visible {
@@ -191,19 +203,19 @@
 
 	&.danger {
 		--menuFg: var(--MI_THEME-error);
-		--menuHoverFg: var(--paper);
+		--menuHoverFg: #fff;
 		--menuHoverBg: var(--MI_THEME-error);
-		--menuActiveFg: var(--paper);
-		--menuActiveBg: var(--brick);
+		--menuActiveFg: #fff;
+		--menuActiveBg: hsl(from var(--MI_THEME-error) h s calc(l - 10));
 	}
 
 	&.radio {
-		--menuActiveFg: var(--barley);
+		--menuActiveFg: var(--MI_THEME-accent);
 		--menuActiveBg: var(--MI_THEME-accentedBg);
 	}
 
 	&.parent {
-		--menuActiveFg: var(--barley);
+		--menuActiveFg: var(--MI_THEME-accent);
 		--menuActiveBg: var(--MI_THEME-accentedBg);
 	}
 
@@ -239,7 +251,7 @@
 
 .item_content_text_caption {
 	text-wrap: auto;
-	font-size: var(--meta);
+	font-size: 85%;
 	opacity: 0.7;
 }
 
@@ -273,7 +285,7 @@
 	display: flex;
 	align-items: center;
 	color: var(--MI_THEME-indicator);
-	font-size: var(--meta);
+	font-size: 12px;
 }
 
 .label {
@@ -281,7 +293,7 @@
 	padding: 6px 16px;
 	box-sizing: border-box;
 	white-space: nowrap;
-	font-size: var(--meta);
+	font-size: 0.7em;
 	text-align: left;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -305,7 +317,7 @@
 	background-color: var(--MI_THEME-panel);
 
 	&.radioChecked {
-		border-color: var(--MI_THEME-focus);
+		border-color: var(--MI_THEME-accent);
 
 		&::after {
 			content: "";
@@ -317,7 +329,7 @@
 			width: 50%;
 			height: 50%;
 			border-radius: 50%;
-			background-color: var(--sun);
+			background-color: var(--MI_THEME-accent);
 		}
 	}
 }
@@ -330,10 +342,10 @@
 	cursor: pointer;
 
 	&.showGuard {
-		background: var(--paper-2);
+		background: #0f04;
 
 		&:hover {
-			background: var(--paper-2);
+			background: #f004;
 		}
 	}
 }
@@ -347,6 +359,29 @@
  pointer-events: none;
  padding: max(var(--MI-margin), env(safe-area-inset-top)) max(var(--MI-margin), env(safe-area-inset-right)) max(var(--MI-margin), env(safe-area-inset-bottom)) max(var(--MI-margin), env(safe-area-inset-left));
 }
-.blur, .viewportBlur { display: none; }
-.menu .item { min-block-size: 44px; }
-.menu { background: var(--paper); }
+.blur {
+ position: absolute;
+ inset: -48px;
+ z-index: -1;
+ pointer-events: none;
+}
+// Fade the backdrop-filter layers themselves, never their ancestor (which
+// would isolate the backdrop and make Safari blur the menu instead of the page).
+.viewportBlur {
+ position: fixed;
+ inset: 0;
+ z-index: -1;
+ pointer-events: none;
+}
+.blur > [data-pb-amount] > div,
+.viewportBlur > [data-pb-amount] > div { opacity: var(--menu-progress, 1) !important; }
+.blur > [data-pb-amount] > div {
+ mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
+ -webkit-mask-image: linear-gradient(to right, transparent, black 60px, black calc(100% - 60px), transparent), linear-gradient(to bottom, transparent, black 60px, black calc(100% - 60px), transparent) !important;
+ mask-composite: intersect;
+ -webkit-mask-composite: source-in;
+}
+@media (prefers-reduced-transparency: reduce) { .blur, .viewportBlur { display: none; } }
+
+@keyframes ellipsis { 0%, 80%, 100% { opacity: 1; } 40% { opacity: 0; } }
+.dot { animation: ellipsis 1.4s infinite ease-in-out both; &:nth-child(2) { animation-delay: .16s; } &:nth-child(3) { animation-delay: .32s; } }

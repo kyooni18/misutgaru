@@ -14,7 +14,6 @@ import type { Tab } from './MkPageHeader.tabs.vue';
 
 export type PageHeaderProps = {
 	overridePageMetadata?: PageMetadata;
-	feed?: import('@/hybrid/page-header.js').FeedHeader;
 	tabs?: Tab[];
 	tab?: string;
 	actions?: PageHeaderItem[] | null;
@@ -54,14 +53,12 @@ const injectedPageMetadata = inject(DI.pageMetadata, ref(null));
 const pageMetadata = computed(() => props.overridePageMetadata ?? injectedPageMetadata.value);
 
 const omit = inject('shouldOmitHeaderTitle', false);
-// A page may drop its name only when a feed identity names the place instead
-// (NAV-01): tabs name a section of a place, never the place itself.
-const hideTitle = computed(() => omit || props.hideTitle || (props.canOmitTitle && props.tabs.length > 0 && props.feed != null));
+const hideTitle = computed(() => omit || props.hideTitle || (props.canOmitTitle && props.tabs.length > 0));
 const thin_ = props.thin || inject('shouldHeaderThin', false);
 
 const hasTabs = computed(() => props.tabs.length > 0);
 const shell = inject(DI.mobileShell, null);
-// Detached page windows retain the header controls when the main dock is absent.
+// Phone shell: the bottom bar is gone, so nav / notifications / widgets live up here.
 const mobileNav = computed(() => shell != null && shell.isMobile.value && !thin_ && $i != null);
 const compactTimelineBar = computed(() => mobileNav.value && !!props.displayMyAvatar);
 
@@ -111,7 +108,7 @@ const services = Object.freeze<PageHeaderServices>({
 	select(index, event) {
 		const item = props.tabs[index];
 		if (!item) return;
-		if (!compactTimelineBar.value || item.key === props.tab) top(event);
+		if (!compactTimelineBar.value) top(event);
 		activateTab(item, event, key => emit('update:tab', key));
 	},
 });
@@ -125,8 +122,6 @@ const inputs = computed<PageHeaderInputs>(() => {
 		: i18n.ts.unknown;
 	const compact = compactTimelineBar.value;
 	return Object.freeze({
-		feed: props.feed,
-		docked: !!shell?.timelineDock?.value && !!props.feed,
 		title: meta?.title ?? '',
 		subtitle: meta?.subtitle,
 		icon: meta?.icon,
@@ -136,7 +131,7 @@ const inputs = computed<PageHeaderInputs>(() => {
 		status: Object.freeze({ status, label }),
 		settings: noteSettings.value,
 		blur: prefer.s.useBlurEffect,
-		hideTitle: !!hideTitle.value || !meta,
+		hideTitle: (compact && hasTabs.value) || !!hideTitle.value || !meta,
 		thin: thin_,
 		mobile: mobileNav.value,
 		compact,
@@ -144,12 +139,12 @@ const inputs = computed<PageHeaderInputs>(() => {
 		indicated: menuIndicated.value,
 		unread: !!$i?.hasUnreadNotification,
 		text: Object.freeze({
-			filter: i18n.ts.filter, timeline: i18n.ts.timeline, menu: i18n.ts.menu, account: i18n.ts.account,
+			timeline: i18n.ts.timeline, menu: i18n.ts.menu, account: i18n.ts.account,
 			notifications: i18n.ts.notifications, widgets: i18n.ts.widgets, unread: i18n.ts.unread,
 		}),
 		tabs: tabOptions({
-			tabs: props.tabs, tab: props.tab, compact: compact && !props.feed, centered: !compact && !props.feed,
-			upper: false, segmented: false, label: compact || props.feed ? i18n.ts.timeline : undefined,
+			tabs: props.tabs, tab: props.tab, compact, centered: !compact,
+			upper: false, segmented: false, label: compact ? i18n.ts.timeline : undefined,
 		}),
 		actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({
 			key, text: action.text ?? i18n.ts.options, icon: action.icon, highlighted: action.highlighted,

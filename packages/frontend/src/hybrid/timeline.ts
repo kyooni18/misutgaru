@@ -36,25 +36,14 @@ export interface TimelineRow {
 	readonly separator: { readonly prev: string; readonly next: string } | null;
 	/** The ad shown below the note, chosen once per row. */
 	readonly ad: TimelineAd | null;
-	/**
-	 * The tide line drawn above this note: it was the newest note shown before
-	 * the reader last released the held queue, so every row above it is new
-	 * since then. Session-only; null on every other row.
-	 */
-	readonly mark: { readonly newer: number; readonly label: string } | null;
 }
 
 export interface TimelineInputs extends Record<string, unknown> {
 	readonly rows: readonly TimelineRow[];
 	readonly queued: number;
-	readonly blur: boolean;
 	readonly canFetchOlder: boolean;
 	readonly fetchingOlder: boolean;
 	readonly animation: boolean;
-	/** Older notes were requested and none remain: the history has ended. */
-	readonly ended: boolean;
-	/** The last request for older notes failed; the notes already shown stay. */
-	readonly olderFailed?: boolean;
 }
 
 export interface TimelineServices {

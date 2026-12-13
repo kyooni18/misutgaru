@@ -370,7 +370,7 @@ async function search() {
 }
 
 .userSelectLabel {
-	font-size: var(--meta);
+	font-size: 0.85em;
 	padding: 0 0 8px;
 	user-select: none;
 }
@@ -405,6 +405,6 @@ async function search() {
 .userSelectedRemoveButton {
 	width: 32px;
 	height: 32px;
-	color: var(--brick);
+	color: #ff2a2a;
 }
 </style>

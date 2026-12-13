@@ -356,7 +356,7 @@ function menuEdit() {
 }
 
 .realtimeMode.on, .item.on {
-	color: var(--barley);
+	color: var(--MI_THEME-accent);
 }
 
 .item {
@@ -451,6 +451,7 @@ function menuEdit() {
 		outline: none;
 
 		> .avatar {
+			box-shadow: 0 0 0 4px var(--MI_THEME-focus);
 		}
 	}
 }
@@ -458,12 +459,12 @@ function menuEdit() {
 .itemIndicator {
 	position: absolute;
 	color: var(--MI_THEME-navIndicator);
-	font-size: var(--meta);
+	font-size: 8px;
 
 	&:has(.itemIndicateValueIcon) {
 		animation: none;
 		left: auto;
-		font-size: var(--meta);
+		font-size: 10px;
 	}
 }
 
@@ -484,7 +485,7 @@ function menuEdit() {
 		display: block;
 		width: 38px;
 		aspect-ratio: 1;
-		border-radius: 0;
+		border-radius: 8px;
 	}
 
 	.headButton {
@@ -507,7 +508,7 @@ function menuEdit() {
 		height: 44px;
 		margin-bottom: 12px;
 		color: var(--MI_THEME-fgOnAccent);
-		font-weight: 700;
+		font-weight: bold;
 		text-align: left;
 
 		&::before {
@@ -565,7 +566,7 @@ function menuEdit() {
 		display: block;
 		padding-left: 30px;
 		line-height: 2.75rem;
-		font-weight: 400;
+		font-weight: 500;
 		text-overflow: ellipsis;
 		overflow: hidden;
 		white-space: nowrap;
@@ -584,7 +585,7 @@ function menuEdit() {
 
 		&::before {
 			width: calc(100% - 24px);
-			border-radius: 0;
+			border-radius: 12px;
 			transform: scale(0.96);
 		}
 
@@ -595,7 +596,7 @@ function menuEdit() {
 
 	.activePill {
 		width: calc(100% - 24px);
-		border-radius: 0;
+		border-radius: 12px;
 	}
 
 	.itemIcon {
@@ -617,7 +618,7 @@ function menuEdit() {
 
 	.itemText {
 		position: relative;
-		font-size: var(--meta);
+		font-size: 0.9em;
 	}
 }
 
@@ -644,7 +645,7 @@ function menuEdit() {
 		display: inline-block;
 		width: 30px;
 		aspect-ratio: 1;
-		border-radius: 0;
+		border-radius: 8px;
 	}
 
 	.post {
@@ -710,7 +711,7 @@ function menuEdit() {
 
 		&::before {
 			width: calc(100% - 16px);
-			border-radius: 0;
+			border-radius: 14px;
 			transform: scale(0.9);
 		}
 
@@ -727,13 +728,13 @@ function menuEdit() {
 
 	.activePill {
 		width: calc(100% - 16px);
-		border-radius: 0;
+		border-radius: 14px;
 	}
 
 	.itemIcon {
 		display: block;
 		margin: 0 auto;
-		font-size: var(--body);
+		font-size: 1.15em;
 		opacity: 0.75;
 		transition: opacity var(--MI-durFast) var(--MI-easeOut), transform var(--MI-durFast) var(--MI-easeOut);
 	}
@@ -742,7 +743,7 @@ function menuEdit() {
 		display: block;
 		position: relative;
 		margin-top: 3px;
-		font-size: var(--meta);
+		font-size: 0.8rem;
 		line-height: 1.2;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -758,12 +759,5 @@ function menuEdit() {
 			right: 8px;
 		}
 	}
-}
-.scrollBlur { display: none; }
-.root .item.active {
-	background: var(--paper-2);
-	outline: 1px solid var(--rule-strong);
-	outline-offset: -1px;
-	font-weight: 700;
 }
 </style>

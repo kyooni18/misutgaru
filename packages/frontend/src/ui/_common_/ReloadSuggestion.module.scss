@@ -7,7 +7,7 @@
 
 .root {
 	--height: 24px;
-	font-size: var(--meta);
+	font-size: 0.85em;
 	display: flex;
 	vertical-align: bottom;
 	width: 100%;
@@ -21,11 +21,13 @@
 
 .icon {
 	margin-left: 10px;
+	animation: blink 2s infinite;
 }
 
 .title {
 	padding: 0 10px;
-	font-weight: 700;
+	font-weight: bold;
+	animation: blink 2s infinite;
 }
 
 .body {
@@ -38,4 +40,12 @@
 
 .action {
 	color: var(--MI_THEME-fgOnAccent);
+}
+
+@keyframes blink {
+	0% { opacity: 1; }
+	10% { opacity: 1; }
+	50% { opacity: 0; }
+	90% { opacity: 1; }
+	100% { opacity: 1; }
 }

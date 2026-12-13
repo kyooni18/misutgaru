@@ -14,7 +14,6 @@ import vue from '@vitejs/plugin-vue';
 import { munPlugin } from '@mun-ui/vite';
 import { chromium, webkit } from '@playwright/test';
 import { popupEntry, popupMocks } from './popup-fixture.mjs';
-import { formsMocks } from './forms-fixture.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixture = fileURLToPath(new URL('Counter.mun', import.meta.url));
@@ -52,10 +51,7 @@ const editorEntry = `import {postFormEditor} from '/src/hybrid/post-form.ts'; im
 const base={c:{},t:{annotation:'CW',hashtags:'Tags',note:'Note',tooLong:'Too long'},cw:'',useCw:false,cwRemaining:null,cwOver:false,text:'',textRemaining:null,textOver:false,disabled:false,readOnly:false,placeholder:'',channelColor:null,withHashtags:false,hashtags:'',datalistId:'tags',recentHashtags:[]};
 const inputs=createSnapshotChannel(Object.freeze(base)); const events=[]; const elements={};
 window.editor={events,elements,set:patch=>inputs.publish(Object.freeze({...inputs.getSnapshot(),...patch}))};
-postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});
-import {mount} from '@mun-ui/web'; import {postFormLedgerView} from '/src/components/MkPostForm.mun';
-const ledgerHost=document.createElement('div'); document.body.append(ledgerHost); let disposeLedger=()=>{}; window.ledgerEvents=[];
-window.showLedger=ledger=>{disposeLedger(); disposeLedger=mount(postFormLedgerView({c:{},t:{notSent:'Not sent',inputKept:'Your text is kept.',retry:'Retry',draftRestored:'Draft restored',clearDraft:'Clear draft'},ledger},name=>window.ledgerEvents.push(name)),ledgerHost)};`;
+postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});`;
 function config() {
   return {
     root, configFile: false,
@@ -530,90 +526,6 @@ test('native post form editor keeps the caret and defers IME input like v-model'
     // Shell-driven values (a cleared draft) replace the field.
     await page.evaluate(() => window.editor.set({ text: '', textRemaining: null, textOver: false }));
     await page.waitForFunction(() => document.querySelector('textarea').value === '');
-
-    // CW and hashtags keep a visible label once text is typed (no placeholder-only names).
-    await page.evaluate(() => window.editor.set({ useCw: true, withHashtags: true }));
-    for (const label of ['CW', 'Tags']) {
-      const named = page.locator('label', { hasText: label });
-      assert.equal(await named.evaluate(el => document.getElementById(el.htmlFor)?.tagName), 'INPUT', `${label} label points at its field`);
-      assert.equal(await page.getByLabel(label, { exact: true }).getAttribute('placeholder'), null);
-    }
-
-    // A failed send says why and offers Retry in place; a restored draft offers Clear.
-    await page.evaluate(() => window.showLedger({ kind: 'failed', reason: 'Network down', busy: false }));
-    const ledger = page.getByTestId('post-form-ledger');
-    assert.equal(await ledger.getAttribute('role'), 'alert');
-    assert.match(await ledger.textContent(), /Not sent.*Network down.*Your text is kept\./);
-    await page.getByRole('button', { name: 'Retry' }).click();
-    await page.evaluate(() => window.showLedger({ kind: 'restored' }));
-    assert.equal(await ledger.getAttribute('role'), 'status');
-    await page.getByRole('button', { name: 'Clear draft' }).click();
-    assert.deepEqual(await page.evaluate(() => window.ledgerEvents), ['retry', 'clearDraft']);
-  } finally {
-    await browser.close();
-    await server.close();
-  }
-});
-
-test('form labels name their fields, unsaved values revert, and dialogs keep focus and typed text', { timeout: 60000 }, async () => {
-  const options = config();
-  options.plugins.unshift(formsMocks(root));
-  const server = await createServer(options);
-  await server.listen();
-  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
-  try {
-    const page = await browser.newPage();
-    page.setDefaultTimeout(10000);
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/forms`);
-    const name = page.getByRole('textbox', { name: 'Display name' });
-    await name.waitFor();
-    assert.equal(await page.getByRole('textbox', { name: 'Bio' }).count(), 1, 'textarea is named by its label');
-    // Clicking the label text focuses the field natively; the caption describes it.
-    await page.locator('label', { hasText: 'Display name' }).click();
-    assert.equal(await name.evaluate(el => document.activeElement === el), true);
-    const description = () => name.evaluate(el => (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean).map(id => document.getElementById(id)?.textContent?.trim()).join('|'));
-    assert.equal(await description(), 'Shown on your profile');
-    // An unsaved manual-save value says so, and Escape returns it to the saved value.
-    await name.fill('Bob');
-    await page.getByText('Not saved yet. Esc reverts.').waitFor();
-    assert.equal(await description(), 'Shown on your profile|Not saved yet. Esc reverts.');
-    await name.press('Escape');
-    assert.equal(await name.inputValue(), 'Alice');
-    assert.equal(await page.getByText('Not saved yet. Esc reverts.').count(), 0);
-    assert.equal(await page.evaluate(() => window.forms.name.value), 'Alice');
-
-    // A destructive confirm rests on Cancel, is a named dialog, and returns focus to its opener.
-    await page.locator('#opener').focus();
-    await page.keyboard.press('Enter');
-    // The modal root is a zero-height positioning layer, so wait for it in the tree, not for a box.
-    await page.getByRole('dialog', { name: 'Delete this?' }).waitFor({ state: 'attached' });
-    await page.waitForFunction(() => document.activeElement?.dataset.testid === 'modal-dialog-cancel');
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => window.forms.results.length === 1);
-    assert.equal(await page.evaluate(() => window.forms.results[0].canceled), true, 'Enter on the resting focus cancels');
-    await page.waitForFunction(() => document.activeElement?.id === 'opener');
-    await page.waitForFunction(() => document.querySelector('[role=dialog]') == null);
-
-    // A backdrop click never throws away text typed into a dialog; Escape still cancels.
-    // (Opened from the keyboard: WebKit does not focus a mouse-clicked button, so there is no opener to return to.)
-    await page.locator('#asker').focus();
-    await page.keyboard.press('Enter');
-    const rename = page.getByRole('dialog', { name: 'Rename' });
-    await rename.waitFor({ state: 'attached' });
-    await page.waitForFunction(() => document.activeElement?.tagName === 'INPUT' && document.activeElement.closest('[role=dialog]'));
-    await page.keyboard.press('End');
-    await page.keyboard.type('er');
-    await page.mouse.click(4, 4);
-    await page.waitForTimeout(100);
-    assert.equal(await rename.count(), 1, 'edited input dialog survives a stray backdrop click');
-    assert.equal(await rename.getByRole('textbox').inputValue(), 'older');
-    assert.equal(await page.evaluate(() => window.forms.results.length), 1);
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => window.forms.results.length === 2);
-    await page.waitForFunction(() => document.activeElement?.id === 'asker');
-    assert.deepEqual(errors, []);
   } finally {
     await browser.close();
     await server.close();
@@ -628,7 +540,7 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
     const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
     await page.evaluate(async () => {
-      const { timeline } = await import('/src/hybrid/timeline.ts');
+      const { note } = await import('/src/hybrid/note.ts');
       const { createSnapshotChannel } = await import('/src/hybrid/contracts.ts');
       const host = document.body.appendChild(document.createElement('article'));
       const appear = {
@@ -657,32 +569,8 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
         showMenu: () => window.actions.push('menu'), renote: () => window.actions.push('renote'), clip: () => window.actions.push('clip'),
       };
       const inputs = createSnapshotChannel({ muted: false, appear, note: appear, canRenote: true, settings: { showActionsOnlyHover: true, showClipButton: true } });
-      const feed = createSnapshotChannel({
-        rows: [{ id: appear.id, entry: { inputs, services } }], queued: 4, animation: false, blur: true,
-      });
-      timeline.mount(host, {
-        inputs: feed, signal: new AbortController().signal, emit: () => {},
-        services: {
-          i18n: { ts: { newNote: 'New notes', newNotesWaiting: 'Notes are waiting', noMoreHistory: 'End of history' } },
-          // The host marks the previous top note when it releases the queue.
-          releaseQueue: () => feed.publish({ ...feed.getSnapshot(), queued: 0, ended: true,
-            rows: feed.getSnapshot().rows.map(row => ({ ...row, mark: { newer: 3, label: 'Above: 3 new' } })) }),
-        },
-      });
+      note.mount(host, { inputs, services, signal: new AbortController().signal, emit: () => {} });
     });
-    const release = page.getByRole('button', { name: /New notes.*4/ });
-    await page.locator('article [data-pb-amount]').waitFor({ state: 'attached' });
-    assert.equal(await page.locator('article [data-pb-amount]').isVisible(), false);
-    assert.equal(await page.getByRole('status').textContent(), 'Notes are waiting');
-    await release.press('Enter');
-    await release.waitFor({ state: 'detached' });
-    await page.locator('article [data-pb-amount]').waitFor({ state: 'detached' });
-    // The tide line names the boundary; held-note status clears; the history end is stated.
-    await page.getByRole('separator', { name: 'Above: 3 new' }).waitFor();
-    assert.equal(await page.getByRole('status').textContent(), '');
-    await page.getByText('End of history').waitFor();
-    // React leads the action row.
-    assert.equal(await page.locator('[data-hovered] button').first().getAttribute('aria-label'), 'Like (1)');
     await page.getByRole('button', { name: 'Renote (5)' }).press('Enter');
     await page.getByRole('button', { name: 'Clip' }).press('Space');
     await page.getByRole('button', { name: 'Menu' }).tap();
@@ -732,8 +620,6 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
     '@/directives/tooltip.js': 'export function attachTooltip() {}',
     '@/i18n.js': "export const i18n={ts:{itsOn:'On',itsOff:'Off',help:'Help',retry:'Retry',somethingHappened:'Failed'}}",
     '@/instance.js': 'export const instance={}',
-    // Tab options read the animation preference; the real store loads the whole app.
-    '@/preferences.js': 'export const prefer={s:{animation:false}}',
   };
   options.plugins.unshift({
     name: 'shared-controls-fixture', enforce: 'pre',
@@ -769,56 +655,27 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
   }
 });
 
-test('Mün navigation preserves destinations, filters, drawer actions and keyboard access across shell sizes', { timeout: 60000 }, async () => {
+test('floating Mün navigation keeps mobile destinations when tabs move to the bottom', { timeout: 60000 }, async () => {
   const options = config();
   const mocks = {
     '/number.js': `
       import {createApp, h, ref} from 'vue';
       import Header from '/src/components/global/MkPageHeader.vue';
       import Tabs from '/src/components/MkTabs.vue';
-      import Dock from '/src/ui/_common_/mobile-post-button.vue';
-      import {sidebar} from '/src/hybrid/sidebar.ts';
-      import {createSnapshotChannel} from '/src/hybrid/contracts.ts';
-      const dock = ref(false), feed = ref(false), files = ref(false);
-      window.showFeed = () => { feed.value = true; dock.value = true; };
-      window.mountSide = () => {
-        const el = document.createElement('div');
-        el.id = 'sidebar';
-        el.style.cssText = 'height:calc(100vh - 16px);width:234px;position:fixed;top:8px;left:10px';
-        document.body.append(el);
-        const item = (key, title, icon) => ({key, title, icon:'ti ti-'+icon});
-        const inputs = createSnapshotChannel({
-          account:{name:'Min',username:'min',host:'example.org',avatarUrl:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='},
-          blur:true,homeActive:true,
-          text:{home:'Home',navbar:'Navigation',pinned:'Pinned',edit:'Edit',note:'Compose',widgets:'Widgets',account:'Account',unread:'Unread'},
-          primary:[item('search','Search','search'),{...item('alerts','Notifications','bell'),indicated:true,count:'7'}],
-          slots:[item('chat','Chat','messages'),{...item('drive','Drive','cloud'),href:'/my/drive',active:true},item('clips','Clips','paperclip'),item('channels','Channels','device-tv')],
-          secondary:[item('settings','Settings','settings'),item('explore','Explore','hash'),item('more','More','grid-dots')],
-        });
-        window.rail = () => {el.style.width = '72px';inputs.publish({...inputs.getSnapshot(),rail:true})};
-        sidebar.mount(el,{inputs,signal:new AbortController().signal,emit:()=>{},services:{
-          open:(key,_,inWindow)=>{window.last=key;window.inWindow=!!inWindow},compose:()=>window.last='compose',editSlots:()=>window.last='edit',
-        }});
-      };
       import {prefer} from '@/preferences.js';
       const bottom = ref(false), mobile = ref(true), tab = ref('home');
       const tabs = ['home', 'planet', 'users', 'world'].map(key => ({ title: key, iconOnly: true, icon: 'ti ti-' + key, key }));
       window.mode = (below, phone, blur) => { bottom.value = below; mobile.value = phone; prefer.s.useBlurEffect = blur; };
       const app = createApp({ render: () => {
-        const props = { tabs: feed.value ? tabs.map(t => ({ ...t, iconOnly: false })) : tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } };
+        const props = { tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } };
         return [
           h(Header, { ...(bottom.value ? {} : props), displayMyAvatar: true, canOmitTitle: true,
-            feed: feed.value ? { name:tab.value, icon:'ti ti-'+tab.value, filters:[
-              {key:'files', label:'Files only', icon:'ti ti-photo', enabled:files.value, toggle:()=>{files.value=!files.value}},
-              {key:'replies', label:'Replies', icon:'ti ti-messages', disabled:files.value, enabled:false},
-            ] } : undefined,
             overridePageMetadata: { title: 'Timeline' },
             actions: [{text:'Options', icon:'ti ti-adjustments', handler:()=>{}}] }),
-          dock.value && mobile.value ? h(Dock, {dock:true}) : null,
           bottom.value ? h(Tabs, {...props, centered:true, tabHighlightUpper:true, blur:prefer.s.useBlurEffect}) : null,
         ];
       }});
-      app.provide('shell', {isMobile: mobile, timelineDock:dock, openDrawer() { window.opened = true; }});
+      app.provide('shell', {isMobile: mobile, openDrawer() { window.opened = true; }});
       app.mount('#app');
     `,
     '@/preferences.js': "import {reactive} from 'vue'; export const prefer=reactive({s:{useBlurEffect:true}})",
@@ -826,10 +683,10 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     '@/utility/identity-services.js': "export const noteSettings={value:{}}, identityServices={userPage:()=>'',acct:()=>'',avatarUrl:()=>'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}",
     '@/directives/tooltip.js': 'export function attachTooltip() {}',
     '@/navbar.js': 'export const navbarItemDef={}',
-    '@/os.js': 'export function popupMenu() {} export function post(){window.last="compose"}',
+    '@/os.js': 'export function popupMenu() {}',
     '@/accounts.js': 'export function getAccountMenu() {}',
     '@/i.js': 'export const $i={hasUnreadNotification:true}',
-    '@/i18n.js': "export const i18n={ts:{filter:'Filters',note:'Compose',timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
+    '@/i18n.js': "export const i18n={ts:{timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
   };
   options.plugins.unshift({
     name: 'header-fixture', enforce: 'pre',
@@ -848,8 +705,7 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
     await page.addStyleTag({ content: 'body { margin: 0 } ._button { font: inherit; border: none; padding: 0 }' });
     const button = name => page.getByRole('button', { name, exact: true });
-    await page.locator('header [data-pb-amount]').waitFor({ state: 'attached' });
-    assert.equal(await page.locator('header [data-pb-amount]').isVisible(), false);
+    await page.locator('header [data-pb-amount]').waitFor();
     await button('Menu').click();
     assert.equal(await page.evaluate(() => window.opened), true);
     await button('Notifications, Unread').click();
@@ -858,8 +714,7 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await button('planet').click();
     await page.getByRole('button', {name:'planet', pressed:true}).waitFor();
     await page.evaluate(() => window.mode(true, true, true));
-    await page.locator('[data-pb-amount]').nth(1).waitFor({ state: 'attached' });
-    assert.equal(await page.locator('[data-pb-amount]').nth(1).isVisible(), false);
+    await page.locator('[data-pb-amount]').nth(1).waitFor();
     await button('Widgets').click();
     await page.getByRole('heading', { name: 'Widgets' }).waitFor();
     await button('Timeline').click();
@@ -872,53 +727,6 @@ test('Mün navigation preserves destinations, filters, drawer actions and keyboa
     await page.locator('#app').evaluate(el => { el.scrollTop = 400; });
     await button('world').click();
     await page.waitForFunction(() => document.querySelector('#app').scrollTop === 0);
-    await page.setViewportSize({ width: 320, height: 540 });
-    await page.evaluate(() => { window.mode(false, true, true); window.showFeed(); });
-    await button('Filters').waitFor();
-    assert.ok(await page.locator('header').evaluate(el => el.offsetHeight <= 66));
-    await button('Filters').click();
-    await page.addStyleTag({ content: 'header [role="group"] button i { display: inline-block; width: 24px }' });
-    await button('Files only').click();
-    await page.waitForFunction(() => {
-      const tab = document.querySelector('header button[aria-label="world"]');
-      const strip = tab.closest('[role="group"]').getBoundingClientRect();
-      return tab.getBoundingClientRect().right <= strip.right + 1;
-    });
-    await page.getByRole('button', { name: 'Files only', pressed: true }).waitFor();
-    assert.ok(await button('Replies').isDisabled());
-    await page.keyboard.press('Escape');
-    await button('Files only').waitFor({ state: 'detached' });
-    assert.equal(await button('Filters').evaluate(el => document.activeElement === el), true);
-    await button('Notifications, Unread').click();
-    await page.getByRole('heading', { name: 'Notifications' }).waitFor();
-    await page.locator('nav').getByRole('button', {name:'Timeline'}).click();
-    await button('Compose').click();
-    assert.equal(await page.evaluate(() => window.last), 'compose');
-    await page.setViewportSize({ width: 1280, height: 830 });
-    await page.evaluate(() => { window.mode(false, false, true); window.mountSide(); });
-    const nav = page.getByRole('navigation', { name: 'Navigation' });
-    // A place is a link to its address and marks itself as the current page;
-    // plain click navigates in-app, Shift asks for a window, and Ctrl/Cmd is
-    // left to the browser (new tab).
-    const drive = nav.getByRole('link', { name: 'Drive' });
-    assert.equal(await drive.getAttribute('href'), '/my/drive');
-    assert.equal(await drive.getAttribute('aria-current'), 'page');
-    await drive.click();
-    assert.deepEqual(await page.evaluate(() => [window.last, window.inWindow]), ['drive', false]);
-    await drive.click({ modifiers: ['Shift'] });
-    assert.equal(await page.evaluate(() => window.inWindow), true);
-    await page.evaluate(() => {
-      window.last = null;
-      document.addEventListener('click', ev => { window.passed = !ev.defaultPrevented; ev.preventDefault(); }, { once: true });
-    });
-    await drive.click({ modifiers: ['ControlOrMeta'] });
-    assert.deepEqual(await page.evaluate(() => [window.last, window.passed]), [null, true]);
-    await page.evaluate(() => window.rail());
-    await page.setViewportSize({ width: 680, height: 500 });
-    await nav.getByRole('button', { name: 'More' }).press('Enter');
-    assert.equal(await page.evaluate(() => window.last), 'more');
-    await nav.getByRole('button', { name: 'Compose' }).click();
-    assert.equal(await page.evaluate(() => window.last), 'compose');
   } finally {
     await browser.close();
     await server.close();

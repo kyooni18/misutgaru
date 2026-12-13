@@ -270,8 +270,8 @@ if (!mock) {
 	display: inline-flex;
 	height: 42px;
 	padding: 0 6px;
-	font-size: var(--title);
-	border-radius: 0;
+	font-size: 1.5em;
+	border-radius: 6px;
 	align-items: center;
 	justify-content: center;
 
@@ -289,35 +289,37 @@ if (!mock) {
 
 	&.small {
 		height: 32px;
-		font-size: var(--body);
-		border-radius: 0;
+		font-size: 1em;
+		border-radius: 4px;
 
 		> .count {
-			font-size: var(--meta);
+			font-size: 0.9em;
 			line-height: 32px;
 		}
 	}
 
 	&.large {
 		height: 52px;
-		font-size: var(--title);
-		border-radius: 0;
+		font-size: 2em;
+		border-radius: 8px;
 
 		> .count {
-			font-size: var(--meta);
+			font-size: 0.6em;
 			line-height: 52px;
 		}
 	}
 
 	&.reacted, &.reacted:hover {
 		background: var(--MI_THEME-accentedBg);
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
+		box-shadow: 0 0 0 1px var(--MI_THEME-accent) inset;
 
 		> .count {
-			color: var(--barley);
+			color: var(--MI_THEME-accent);
 		}
 
 		> .icon {
+			filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
 		}
 	}
 }
@@ -328,18 +330,8 @@ if (!mock) {
 }
 
 .count {
-	font-size: var(--meta);
+	font-size: 0.7em;
 	line-height: 42px;
 	margin: 0 0 0 4px;
-}
-.root, .root.small, .root.large {
-	min-width: 44px;
-	min-height: 44px;
-	border-radius: 999px;
-	border: 1px solid var(--rule);
-	&.reacted {
-		outline: 2px solid var(--rule-strong);
-		&::after { content: "✓"; font-size: var(--meta); }
-	}
 }
 </style>

@@ -8,12 +8,9 @@
 // this view renders the new-notes button, the notes, day separators, ads and
 // the load-more control from one immutable snapshot. Sizes, colors and motion
 // match the former CSS module; siblings that move are animated by the host.
-import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
-import c from "./MkTimeline.module.scss"
 import { noteView } from "./MkNote.mun"
 import { theme, Icon } from "./MkNote.parts.mun"
 import { channelState } from "../hybrid/note-channels.js"
-import { motion, motionPresets, spinAnimation, spinKeyframes } from "../hybrid/motion.js"
 
 export function timelineView(input, services) {
   return Timeline(input: input, services: services)
@@ -28,107 +25,93 @@ const rowTransition = Transition.asymmetric(
     .animation(Animation.timingCurve(0, 0.5, 0.5, 1, 0.2)),
 )
 
-// The new-notes button drops in from the top edge it points at and leaves quickly.
-const queueTransition = Transition.asymmetric(
-  Transition.move("top", 12).combined(Transition.opacity).animation(motionPresets.enter),
-  Transition.opacity.animation(motionPresets.exit),
-)
-
 struct Timeline: View {
   let input
   let services
   var body: some View {
     let ts = services.i18n.ts
     Element("div", {}) {
-      // Always present so assistive tech hears the change from empty: it
-      // speaks once when notes start waiting, not on every arrival.
-      Element("div", { className: c.status, role: "status" }) {
-        Text(input.queued > 0 ? ts.newNotesWaiting : "")
-      }
       if input.queued > 0 {
-        NewNotes(label: ts.newNote, count: input.queued, blur: input.blur, action: services.releaseQueue)
-          .transition(input.animation ? queueTransition : Transition.identity)
+        NewNotes(label: ts.newNote, action: services.releaseQueue)
       }
-      Element("div", { className: c.paper }) {
+      Element("div", {}) {
         ForEach(input.rows, { id: row => row.id }) { row in
-          Row(row: row, animation: input.animation, services: services)
+          Row(row: row, services: services)
             .transition(input.animation ? rowTransition : Transition.identity)
         }
       }
+        .background(theme.panel)
         .style({ containerType: "inline-size" })
-      // A failed request for older notes says so in words where the reader is
-      // looking, and the same button turns into Retry so focus stays on it.
-      // The notes already shown are untouched.
-      Element("p", { className: input.olderFailed ? c.failed : c.status, "aria-live": "polite", "aria-atomic": "true" }) {
-        if input.olderFailed {
-          Icon(name: "ti-alert-triangle")
-          Text(ts.olderNotLoaded)
-        }
-      }
       if input.canFetchOlder {
-        LoadMore(loading: input.fetchingOlder, failed: !!input.olderFailed, animation: input.animation, services: services)
-      } else if input.ended {
-        Element("p", { className: c.end }) { Text(ts.noMoreHistory) }
+        LoadMore(loading: input.fetchingOlder, services: services)
       }
     }
   }
 }
 
-/**
- * The tide line: a quiet boundary above the newest note that was already
- * shown before the reader pulled in held notes. Above it is new.
- */
-struct TideLine: View {
-  let label
+// Pseudo progressive blur: two masked backdrop blurs (eased linear gradients).
+const blurMask1 = "linear-gradient(to top, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 4.9%) 7.75%, rgb(0 0 0 / 10.4%) 11.25%, rgb(0 0 0 / 45%) 23.55%, rgb(0 0 0 / 55%) 26.45%, rgb(0 0 0 / 89.6%) 38.75%, rgb(0 0 0 / 95.1%) 42.25%, rgb(0 0 0 / 100%) 50%)"
+const blurMask2 = "linear-gradient(to top, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 4.9%) 15.5%, rgb(0 0 0 / 10.4%) 22.5%, rgb(0 0 0 / 45%) 47.1%, rgb(0 0 0 / 55%) 52.9%, rgb(0 0 0 / 89.6%) 77.5%, rgb(0 0 0 / 95.1%) 91.9%, rgb(0 0 0 / 100%) 100%)"
+
+struct BlurLayer: View {
+  let height
+  let blur
+  let mask
   var body: some View {
-    Element("div", { className: c.tide, role: "separator", "aria-label": label }) {
-      Element("span", { className: c.tideLabel, "aria-hidden": "true" }) {
-        Icon(name: "ti-arrow-bar-to-up")
-        Text(label)
-      }
-    }
+    Element("div", {})
+      .style({ position: "absolute", top: 0, left: 0, right: 0, height: height, WebkitBackdropFilter: `var(--MI-blur, blur(${blur}))`, backdropFilter: `var(--MI-blur, blur(${blur}))`, maskImage: mask })
   }
 }
 
+/** Sticky "new notes" button. A gap fill hides subpixel seams under the header. */
 struct NewNotes: View {
   let label
-  let count
-  let blur
   let action
+  @State var hovering = false
+  @State var pressed = false
   var body: some View {
-    Element("div", { className: c.queue }) {
-      if blur {
-        Element("div", { className: c.fade, "aria-hidden": "true" }) {
-          ProgressiveBlur(BlurProfile.linear({ from: "bottom", to: "top" }).easing("smooth"), { radius: 16, fadeMs: 0 })
-        }
+    Element("div", {}) {
+      BlurLayer(height: "100%", blur: "2px", mask: blurMask1)
+      BlurLayer(height: "75%", blur: "4px", mask: blurMask2)
+      Element("button", {
+        type: "button",
+        className: "_button",
+        onClick: action,
+        onPointerdown: () => { pressed = true },
+        onPointerup: () => { pressed = false },
+        onPointerleave: () => { pressed = false },
+      }) {
+        Icon(name: "ti-circle-arrow-up")
+        Text(` ${label}`)
       }
-      Element("button", { type: "button", className: "_button " + c.release, onClick: action }) {
-        Icon(name: "ti-arrow-up")
-        Text(label)
-        Element("span", { className: c.count }) { Text(String(count)) }
-      }
+        .fontSize("90%")
+        .padding({ top: 6, bottom: 6, leading: 12, trailing: 12 })
+        .foregroundStyle("var(--MI_THEME-fgOnAccent)")
+        .background(pressed ? "hsl(from var(--MI_THEME-accent) h s calc(l - 5))" : hovering ? "hsl(from var(--MI_THEME-accent) h s calc(l + 5))" : theme.accent)
+        .cornerRadius(999)
+        .onHover { h in hovering = h }
+        .style({ position: "relative", display: "block", width: "max-content", margin: "auto" })
     }
+      .padding({ top: "calc(10px + 0.5px)", bottom: 10 })
+      .zIndex(1000)
+      .style({ position: "sticky", top: "calc(var(--MI-stickyTop, 0px) - 0.5px)", width: "100%", boxSizing: "border-box" })
   }
 }
 
 struct Row: View {
   let row
-  let animation: Bool
   let services
   var body: some View {
     Element("div", { "data-scroll-anchor": row.id }) {
-      if row.mark {
-        TideLine(label: row.mark.label)
-      }
       if row.separator {
         DateSeparator(prev: row.separator.prev, next: row.separator.next)
       }
       if row.entry {
         NoteRow(entry: row.entry)
-        Element("div", { className: c.rule, "aria-hidden": "true" })
+        Hairline()
       }
       if row.ad {
-        Ad(ad: row.ad, animation: animation, services: services)
+        Ad(ad: row.ad, services: services)
       }
     }
   }
@@ -142,14 +125,25 @@ struct NoteRow: View {
   }
 }
 
+struct Hairline: View {
+  var body: some View {
+    // The former `.note` bottom border: 0.5px rounds like a border, not a box.
+    Element("div", {}).style({ borderBottom: `solid 0.5px ${theme.divider}` })
+  }
+}
+
 struct DateSeparator: View {
   let prev
   let next
   var body: some View {
-    Element("div", { className: c.date }) {
-      Element("span", {}) { Icon(name: "ti-chevron-up"); Text(prev) }
-      Element("strong", {}) { Text(next); Icon(name: "ti-chevron-down") }
+    HStack(spacing: "1em") {
+      Element("span", {}) { Icon(name: "ti-chevron-up"); Text(` ${prev}`) }
+      Element("span", {}).background(theme.divider).style({ height: "1em", width: "1px" })
+      Element("span", {}) { Text(`${next} `); Icon(name: "ti-chevron-down") }
     }
+      .fontSize("85%")
+      .padding(8)
+      .style({ justifyContent: "center", margin: "0 auto", borderBottom: `solid 0.5px ${theme.divider}` })
   }
 }
 
@@ -158,7 +152,6 @@ const spinnerStroke = "fill:none;stroke:currentColor;stroke-width:14px;"
 
 /** MkLoading's inline spinner: it fades in only when loading takes a moment. */
 struct Spinner: View {
-  let animation: Bool
   var body: some View {
     Element("div", {}) {
       Element("div", {}) {
@@ -175,7 +168,7 @@ struct Spinner: View {
           }
         }
           .style(spinnerSvgStyle)
-          .keyframeAnimation(spinKeyframes, animation: spinAnimation, isActive: animation)
+          .keyframeAnimation([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], animation: Animation.linear(0.9).repeatForever(false))
       }
         .style({ position: "relative", width: "20px", height: "20px", margin: "0 auto" })
     }
@@ -189,16 +182,12 @@ struct Spinner: View {
 
 struct LoadMore: View {
   let loading: Bool
-  let failed: Bool
-  let animation: Bool
   let services
   var body: some View {
     let ts = services.i18n.ts
-    Element("button", { type: "button", className: "_button", disabled: loading, onClick: services.fetchOlder, ref: services.loadMoreRef, "aria-label": failed && !loading ? ts.retryOlder : undefined }) {
+    Element("button", { type: "button", className: "_button", disabled: loading, onClick: services.fetchOlder, ref: services.loadMoreRef }) {
       if loading {
-        Spinner(animation: animation)
-      } else if failed {
-        Element("div", {}) { Icon(name: "ti-refresh"); Text(" " + ts.retry) }
+        Spinner()
       } else {
         Element("div", {}, ts.loadMore)
       }
@@ -212,7 +201,6 @@ struct LoadMore: View {
 /** MkAd between notes, with its "Ads by" menu. */
 struct Ad: View {
   let ad
-  let animation: Bool
   let services
   @State var replaced = false
   @State var replacement = null
@@ -230,12 +218,13 @@ struct Ad: View {
           Element("div", {}) {
             Element("div", {}, `Ads by ${services.host}`)
             if shown.ratio !== 0 {
-              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false }, animation: animation, services: services)
+              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false }, services: services)
             }
             Element("button", { type: "button", className: "_textButton", onClick: () => { menu = false } }, ts._ad.back)
           }
             .padding(8)
-                .border(theme.divider, 1)
+            .background(theme.panel)
+            .border(theme.divider, 1)
             .style({ textAlign: "center", margin: "0 auto", maxWidth: "400px" })
         } else {
           Element("div", {}) {
@@ -247,7 +236,8 @@ struct Ad: View {
                 Element("i", { className: "ti ti-info-circle" }).fontSize(14).style({ lineHeight: "17px" })
               }
                 .padding(2)
-                        .cornerRadius("100%")
+                .background(theme.panel)
+                .cornerRadius("100%")
                 .style({ position: "absolute", top: "1px", right: "1px", display: "grid", placeContent: "center" })
             }
               .onHover { h in hovering = h }
@@ -266,7 +256,6 @@ struct Ad: View {
 struct AdButton: View {
   let label
   let action
-  let animation: Bool
   let services
   @State var hovering = false
   @State var pressed = false
@@ -291,13 +280,13 @@ struct AdButton: View {
       .padding({ top: 7, bottom: 7, leading: 14, trailing: 14 })
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
       .cornerRadius(5)
-      .offset(0, pressed ? 0.5 : 0)
       .onHover { h in hovering = h }
-      .animation(motion(animation, "feedback"), value: hovering || pressed)
       .zIndex(1)
       .style({
         position: "relative", display: "block", minWidth: "100px", width: "max-content", margin: "8px auto", textAlign: "center", fontWeight: "normal",
         overflow: "clip", boxSizing: "border-box", boxShadow: `0 0 0 1px ${theme.hairline}`,
+        transform: pressed ? "translateY(0.5px)" : undefined,
+        transition: "background 0.15s var(--MI-easeOut), box-shadow 0.15s var(--MI-easeOut), transform 0.1s var(--MI-easeOut)",
       })
   }
 }

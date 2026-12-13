@@ -349,7 +349,7 @@ const keymap = {
 <style lang="scss" module>
 .root {
 	position: relative;
-
+	transition: box-shadow 0.1s ease;
 	overflow: clip;
 	contain: content;
 
@@ -420,7 +420,7 @@ const keymap = {
 	width: 28px;
 	height: 28px;
 	margin: 0 8px 0 0;
-	border-radius: 0;
+	border-radius: 6px;
 }
 
 .renoteText {
@@ -431,12 +431,12 @@ const keymap = {
 }
 
 .renoteName {
-	font-weight: 700;
+	font-weight: bold;
 }
 
 .renoteInfo {
 	margin-left: auto;
-	font-size: var(--meta);
+	font-size: 0.9em;
 }
 
 .renoteTime {
@@ -451,7 +451,7 @@ const keymap = {
 .note {
 	--pad: 32px;
 	padding: var(--pad);
-	font-size: var(--body);
+	font-size: 1.2em;
 }
 
 .focusedNote {
@@ -467,7 +467,7 @@ const keymap = {
 		padding-top: 16px;
 		padding-bottom: 4px;
 		padding-left: var(--MI-threadPad, var(--pad));
-		font-size: var(--body);
+		font-size: 1em;
 
 		// body and footer sit beside the avatar column so the thread line runs in a clear gutter
 		> :not(:first-child) {
@@ -511,7 +511,7 @@ const keymap = {
 	flex: 1;
 	position: relative;
 	padding: 13px 8px;
-	font-size: var(--meta);
+	font-size: 0.95em;
 	opacity: 0.6;
 	transition: opacity var(--MI-dur) var(--MI-easeOut);
 
@@ -523,7 +523,7 @@ const keymap = {
 		width: 28px;
 		height: 3px;
 		margin-left: -14px;
-		border-radius: 0;
+		border-radius: 999px 999px 0 0;
 		background: var(--MI_THEME-accent);
 		transform: scaleX(0);
 		transition: transform var(--MI-dur) var(--MI-easeOut);
@@ -536,7 +536,7 @@ const keymap = {
 
 .tabActive {
 	opacity: 1;
-	font-weight: 700;
+	font-weight: 600;
 
 	&::after {
 		transform: scaleX(1);
@@ -566,13 +566,13 @@ const keymap = {
 }
 
 .reactionTabActive {
-	border-color: var(--MI_THEME-focus);
+	border-color: var(--MI_THEME-accent);
 	background: var(--MI-accentWash);
 }
 
 @container (max-width: 500px) {
 	.root {
-		font-size: var(--meta);
+		font-size: 0.9em;
 	}
 }
 
@@ -589,7 +589,7 @@ const keymap = {
 
 @container (max-width: 300px) {
 	.root {
-		font-size: var(--meta);
+		font-size: 0.825em;
 	}
 }
 
@@ -605,7 +605,7 @@ const keymap = {
 	margin: 6px 32px 32px;
 	--color: light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15));
 	background-size: auto auto;
-	background-image: none;
-	border-radius: 0;
+	background-image: repeating-linear-gradient(135deg, transparent, transparent 10px, var(--color) 4px, var(--color) 14px);
+	border-radius: 8px;
 }
 </style>

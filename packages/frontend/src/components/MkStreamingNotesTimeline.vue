@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, shallowRef, markRaw } from 'vue';
+import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
@@ -40,7 +40,6 @@ import { store } from '@/store.js';
 import MkNoteState from '@/components/MkNoteState.vue';
 import MunIsland from '@/components/MunIsland.vue';
 import type { NoteEntry, TimelineAd, TimelineInputs, TimelineRow, TimelineServices } from '@/hybrid/timeline.js';
-import { releaseTide } from '@/utility/tide-line.js';
 import { url as localUrl, host } from '@@/js/config.js';
 import { chooseAd } from '@/utility/choose-ad.js';
 import type { Ad } from '@/utility/choose-ad.js';
@@ -180,18 +179,8 @@ let scrollContainer: HTMLElement | null = null;
 
 function onScrollContainerScroll() {
 	if (isTop()) {
-		releaseHeld();
+		paginator.releaseQueue();
 	}
-}
-
-// The tide line: the newest note that was shown before the reader last pulled
-// in held notes. Everything above it arrived while they were reading further
-// down. Session-only, so "seen" means "was in the list", not "was looked at".
-const tideMark = shallowRef<string | null>(null);
-
-function releaseHeld() {
-	tideMark.value = releaseTide(tideMark.value, paginator.queuedAheadItemsCount.value, paginator.items.value[0]?.id);
-	paginator.releaseQueue();
 }
 
 const island = useTemplateRef<{ $el: HTMLElement }>('island');
@@ -262,7 +251,7 @@ useGlobalEvent('noteRemovedFromAntenna', (antennaId, noteId) => {
 });
 
 function releaseQueue() {
-	releaseHeld();
+	paginator.releaseQueue();
 	scrollToTop(rootEl.value!);
 }
 
@@ -399,7 +388,6 @@ onUnmounted(() => {
 function reloadTimeline() {
 	return new Promise<void>((res) => {
 		adInsertionCounter = 0;
-		tideMark.value = null;
 
 		paginator.reload().then(() => {
 			res();
@@ -412,7 +400,6 @@ function reloadTimeline() {
 // A null entry is a note hidden by a hard mute or a plugin: like the former
 // empty MkNote, its row keeps the day separator and ad.
 const entries = shallowReactive(new Map<string, NoteEntry | null>());
-
 function register(id: string, entry: NoteEntry | null | undefined) {
 	if (entry === undefined) entries.delete(id);
 	else entries.set(id, entry);
@@ -424,7 +411,6 @@ const toTimelineAd = (ad: Ad | null): TimelineAd | null => ad && Object.freeze({
 });
 // One ad per row for the row's lifetime, as each MkAd chose once.
 const rowAds = new Map<string, TimelineAd | null>();
-
 function adFor(id: string) {
 	if (shouldHideAds) return null;
 	if (!rowAds.has(id)) rowAds.set(id, toTimelineAd(chooseAd(['horizontal', 'horizontal-big'])));
@@ -444,7 +430,6 @@ const rows = computed<readonly TimelineRow[]>(() => {
 			entry,
 			separator: info ? Object.freeze({ prev: info.prevText, next: info.nextText }) : null,
 			ad: note._shouldInsertAd_ ? adFor(note.id) : null,
-			mark: i > 0 && note.id === tideMark.value ? Object.freeze({ newer: i, label: i18n.tsx._reading.tideLine({ n: i }) }) : null,
 		}));
 	}
 	return Object.freeze(result);
@@ -491,18 +476,15 @@ onUnmounted(() => moveObserver.disconnect());
 const inputs = computed<TimelineInputs>(() => Object.freeze({
 	rows: rows.value,
 	queued: paginator.queuedAheadItemsCount.value,
-	blur: prefer.s.useBlurEffect,
 	canFetchOlder: paginator.canFetchOlder.value,
 	fetchingOlder: paginator.fetchingOlder.value,
 	animation: prefer.s.animation,
-	ended: !paginator.canFetchOlder.value && paginator.items.value.length > 0,
-	olderFailed: paginator.olderError.value,
 }));
 
 const router = useRouter();
 let loadMoreObserver: IntersectionObserver | null = null;
 const services: TimelineServices = {
-	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, noMoreHistory: i18n.ts.noMoreHistory, newNotesWaiting: i18n.ts._reading.newNotesWaiting, retry: i18n.ts.retry, olderNotLoaded: i18n.ts._reading.olderNotLoaded, retryOlder: i18n.ts._reading.retryOlder, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
+	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
 	host,
 	releaseQueue,
 	fetchOlder: () => { paginator.fetchOlder(); },

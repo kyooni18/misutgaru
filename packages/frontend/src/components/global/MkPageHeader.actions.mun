@@ -22,9 +22,6 @@ struct HeaderActions: View {
         ref: services.tooltip(action.text),
       }) {
         Element("i", { className: action.icon, "aria-hidden": "true" })
-        if input.showLabels {
-          Element("span", { "aria-hidden": "true" }) { Text(action.text) }
-        }
       }
     }
   }

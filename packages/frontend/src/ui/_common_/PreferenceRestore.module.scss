@@ -5,7 +5,7 @@
 
 .root {
 	--height: 24px;
-	font-size: var(--meta);
+	font-size: 0.85em;
 	display: flex;
 	vertical-align: bottom;
 	width: 100%;
@@ -22,7 +22,7 @@
 
 .title {
 	padding: 0 10px;
-	font-weight: 700;
+	font-weight: bold;
 }
 
 .body {

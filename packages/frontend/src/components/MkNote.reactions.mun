@@ -5,14 +5,13 @@
 
 // Native port of MkReactionsViewer and its reaction buttons. Ordering, toggle,
 // menus and the "who reacted" tooltip live in note-native-reactions.ts.
-import c from "./MkNote.module.scss"
 import { theme, motion, UnicodeEmoji } from "./MkNote.parts.mun"
 
 const accentedBg = "var(--MI_THEME-accentedBg)"
 const sizes = {
-  small: { height: 32, font: "1em", radius: 999, count: "var(--meta)" },
-  medium: { height: 42, font: "1.5em", radius: 999, count: "var(--meta)" },
-  large: { height: 52, font: "2em", radius: 999, count: "var(--meta)" },
+  small: { height: 32, font: "1em", radius: 4, count: "0.9em" },
+  medium: { height: 42, font: "1.5em", radius: 6, count: "0.7em" },
+  large: { height: 52, font: "2em", radius: 8, count: "0.6em" },
 }
 
 export struct ReactionsViewer: View {
@@ -25,7 +24,7 @@ export struct ReactionsViewer: View {
   var body: some View {
     let live = liveState.value
     let shown = services.reactionOrder(live.reactions, live.myReaction)
-    let appear = motion(settings, "ease")
+    let appear = settings.animation ? Animation.easeOut(duration: 0.2) : null
     HStack(spacing: 4) {
       ForEach(shown.keys, { id: key => key }) { key in
         ReactionButton(
@@ -67,13 +66,9 @@ struct ReactionButton: View {
     let canToggle = services.reactionCanToggle(reaction)
     let display = services.reactionSize()
     let size = sizes[display.size] ?? sizes.medium
-    // Named by emoji and count; "mine" is aria-pressed plus a check glyph and
-    // a heavier ring, so it never rests on the accent colour alone.
-    let name = reaction[0] === ":" ? reaction.replace(/:/g, "").replace(/@\.$/, "") : services.emojiName(reaction)
     Element("button", {
       type: "button",
-      className: "_button " + c.reaction,
-      "aria-label": `${name} ${count}`,
+      className: "_button",
       "aria-pressed": String(reacted),
       "aria-disabled": String(!canToggle),
       ref: services.reactionDetails(noteId, reaction, mock),
@@ -82,22 +77,19 @@ struct ReactionButton: View {
     }) {
       ReactionIcon(reaction: reaction, emojiUrl: emojiUrl, limitWidth: display.limitWidth, services: services, settings: settings)
         .allowsHitTesting(false)
-      if reacted {
-        Element("i", { className: "ti ti-check " + c.mine, "aria-hidden": "true" })
-      }
       Text(count)
         .contentTransition(.numericText(value: count))
         .fontSize(size.count)
-        .foregroundStyle(reacted ? theme.link : "inherit")
+        .foregroundStyle(reacted ? theme.accent : "inherit")
         .padding({ leading: 4 })
     }
       .padding({ leading: 6, trailing: 6 })
       .fontSize(size.font)
-      .foregroundStyle(reacted ? theme.link : "inherit")
-      .background(reacted ? accentedBg : canToggle && hovering ? theme.panel : "transparent")
+      .foregroundStyle(reacted ? theme.accent : "inherit")
+      .background(reacted ? accentedBg : canToggle ? (hovering ? "rgba(0, 0, 0, 0.1)" : theme.buttonBg) : "transparent")
       .cornerRadius(size.radius)
-      .border(reacted ? "var(--rule-strong)" : theme.divider, 1)
-      .style({ outline: reacted ? "1px solid var(--rule-strong)" : undefined, minHeight: `${Math.max(44, size.height)}px`, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: canToggle ? "pointer" : "default", boxSizing: "border-box" })
+      .border(reacted ? theme.accent : "transparent", 1)
+      .style({ height: `${size.height}px`, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: canToggle ? "pointer" : "default", boxSizing: "border-box" })
       .overlay {
         if burst > 0 {
           ReactionBurst(reaction: reaction, emojiUrl: emojiUrl, services: services, settings: settings).id(burst)

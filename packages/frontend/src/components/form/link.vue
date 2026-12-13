@@ -62,8 +62,8 @@ defineProps<{
 	box-sizing: border-box;
 	padding: 10px 14px;
 	background: var(--MI_THEME-folderHeaderBg);
-	border-radius: 0;
-	font-size: var(--meta);
+	border-radius: 6px;
+	font-size: 0.9em;
 
 	&:hover {
 		text-decoration: none;
@@ -71,7 +71,7 @@ defineProps<{
 	}
 
 	&.active {
-		color: var(--barley);
+		color: var(--MI_THEME-accent);
 		background: var(--MI_THEME-folderHeaderHoverBg);
 	}
 }
@@ -80,7 +80,7 @@ defineProps<{
 	margin-right: 0.75em;
 	flex-shrink: 0;
 	text-align: center;
-	color: var(--ink-2);
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
 
 	&:empty {
 		display: none;
@@ -108,6 +108,4 @@ defineProps<{
 		margin-right: 0.75em;
 	}
 }
-.root .main { min-height: 44px; border-bottom: 1px solid var(--rule); background: var(--paper); }
-.root .main.active { font-weight: 700; background: var(--paper-2); border-inline-start: 2px solid var(--rule-strong); }
 </style>

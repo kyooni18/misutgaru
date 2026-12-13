@@ -80,8 +80,6 @@ function onModalClosed() {
 
 <style lang="scss" module>
 .formShell {
-	background: var(--paper);
-	outline: 1px solid var(--rule-strong);
 	position: relative;
 	z-index: 0;
 	width: 100%;
