@@ -20,16 +20,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkA to="/" :class="$style.headerTitle">{{ instanceName }}</MkA>
 			<MkButton primary rounded :class="$style.headerButton" @click="goHome">{{ i18n.ts.signup }}</MkButton>
 		</div>
-		<div :class="$style.content">
+		<main id="MI-main" :aria-label="pageMetadata?.title" :class="$style.content">
 			<RouterView/>
-		</div>
+		</main>
 	</div>
 </div>
 <XCommon/>
 </template>
 
 <script lang="ts" setup>
-import { onMounted, provide, ref, computed, defineAsyncComponent } from 'vue';
+import { provide, ref, computed, defineAsyncComponent } from 'vue';
 import { instanceName } from '@@/js/config.js';
 import XCommon from './_common_/common.vue';
 import type { PageMetadata } from '@/page.js';
@@ -38,13 +38,12 @@ import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
 import { i18n } from '@/i18n.js';
 import { mainRouter } from '@/router.js';
 import { DI } from '@/di.js';
+import { shellTier } from '@/utility/shell-tier.js';
 import MkButton from '@/components/MkButton.vue';
 
 const MkVisitorDashboard = defineAsyncComponent(() => import('@/components/MkVisitorDashboard.vue'));
 
 const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
-
-const DESKTOP_THRESHOLD = 1100;
 
 const pageMetadata = ref<null | PageMetadata>(null);
 
@@ -62,20 +61,13 @@ provideMetadataReceiver((metadataGetter) => {
 });
 provideReactiveMetadata(pageMetadata);
 
-const isDesktop = ref(window.innerWidth >= DESKTOP_THRESHOLD);
-const narrow = ref(window.innerWidth < 1280);
+// The instance panel needs the sidebar tier; below it the header carries the
+// instance name instead. Same tier module as the signed-in shell, and live on resize.
+const narrow = computed(() => shellTier.value !== 'sidebar');
 
 function goHome() {
 	mainRouter.push('/');
 }
-
-onMounted(() => {
-	if (!isDesktop.value) {
-		window.addEventListener('resize', () => {
-			if (window.innerWidth >= DESKTOP_THRESHOLD) isDesktop.value = true;
-		}, { passive: true });
-	}
-});
 </script>
 
 <style>
@@ -144,6 +136,8 @@ onMounted(() => {
 .content {
 	display: flex;
 	flex-direction: column;
-	height: 100dvh;
+	// Share the column with the narrow header instead of adding a full viewport under it.
+	flex: 1;
+	min-height: 0;
 }
 </style>

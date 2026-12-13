@@ -12,9 +12,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 		-->
 		<button v-if="showDeckNav" class="_buttonPrimary" :class="$style.deckNav" @click="goToDeck">{{ i18n.ts.goToDeck }}</button>
 
-		<div style="flex: 1; min-height: 0;">
+		<main id="MI-main" :aria-label="pageMetadata?.title" style="flex: 1; min-height: 0;">
 			<RouterView/>
-		</div>
+		</main>
 	</div>
 
 	<XCommon/>

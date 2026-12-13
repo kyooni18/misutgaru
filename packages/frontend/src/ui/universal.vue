@@ -12,16 +12,18 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 		<div :class="[$style.contents, !isMobile && prefer.r.showTitlebar.value ? $style.withSidebarAndTitlebar : null]" @contextmenu.stop="onContextmenu">
 			<div>
-				<XReloadSuggestion v-if="shouldSuggestReload"/>
-				<XPreferenceRestore v-if="shouldSuggestRestoreBackup"/>
-				<XThemePreviewing v-if="isThemePreviewMode"/>
-				<XAnnouncements v-if="$i"/>
+				<!-- One notice at a time, most urgent first (notice-queue.ts). -->
+				<XReloadSuggestion v-if="currentNotice === 'reload'"/>
+				<XThemePreviewing v-else-if="currentNotice === 'themePreview'"/>
+				<XPreferenceRestore v-else-if="currentNotice === 'restoreBackup'"/>
+				<XAnnouncements v-else-if="currentNotice === 'announcements'"/>
 				<XStatusBars :class="$style.statusbars"/>
 			</div>
-			<div :class="$style.content">
+			<!-- The page landmark: named after the page, and where focus lands after following a navigation link. -->
+			<main id="MI-main" ref="mainEl" tabindex="-1" :aria-label="pageMetadata?.title" :class="$style.content">
 				<StackingRouterView v-if="prefer.s['experimental.stackingRouterView']" :class="$style.contentInner"/>
 				<RouterView v-else :class="$style.contentInner"/>
-			</div>
+			</main>
 			<XMobilePostButton v-if="isMobile" :dock="timelineDock"/>
 		</div>
 		<XActivity v-if="sideFits && activityVisible && !widgetsShowing" :class="$style.widgets"/>
@@ -32,7 +34,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, provide, onMounted, computed, ref } from 'vue';
+import { defineAsyncComponent, provide, computed, nextTick, ref, useTemplateRef } from 'vue';
 import { instanceName } from '@@/js/config.js';
 import { isLink } from '@@/js/is-link.js';
 import XCommon from './_common_/common.vue';
@@ -43,7 +45,7 @@ import XReloadSuggestion from '@/ui/_common_/ReloadSuggestion.vue';
 import XThemePreviewing from '@/ui/_common_/ThemePreviewing.vue';
 import XTitlebar from '@/ui/_common_/titlebar.vue';
 import XSidebar from '@/ui/_common_/sidebar.vue';
-import { isPreviewMode as isThemePreviewMode } from '@/theme.js';
+import { currentNotice } from '@/ui/_common_/notice-queue.js';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
@@ -52,9 +54,7 @@ import { shellTier, widgetsSideFits } from '@/utility/shell-tier.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { mainRouter } from '@/router.js';
 import { prefer } from '@/preferences.js';
-import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
 import { DI } from '@/di.js';
-import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 
 const XActivity = defineAsyncComponent(() => import('./_common_/activity.vue'));
 const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.vue'));
@@ -99,10 +99,18 @@ provide(DI.mobileShell, {
 	timelineDock,
 });
 
+const mainEl = useTemplateRef('mainEl');
+
 // Navigation replaces the route content itself. Do not animate its entire parent:
 // doing so also moves the sticky header and stacks animations on rapid navigation.
 mainRouter.on('change', () => {
+	// Someone who followed a link outside the page (the sidebar or rail) lands in
+	// the new page instead of back at the top of the navigation. Links inside the
+	// page keep their focus; the phone drawer returns focus itself when it closes.
+	const active = window.document.activeElement;
+	const fromShell = !drawerMenuShowing.value && active instanceof HTMLElement && active !== window.document.body && !mainEl.value?.contains(active);
 	drawerMenuShowing.value = false;
+	if (fromShell) nextTick(() => mainEl.value?.focus({ preventScroll: true }));
 });
 
 if (window.innerWidth > 1024) {
@@ -175,6 +183,8 @@ function onContextmenu(ev: PointerEvent) {
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
+	// Focus lands here only programmatically (tabindex=-1); the page inside has its own focus rings.
+	outline: none;
 }
 
 .contentInner {
