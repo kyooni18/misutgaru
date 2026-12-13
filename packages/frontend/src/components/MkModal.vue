@@ -625,18 +625,9 @@ $blurHost: ':has(> * > [data-progressive-blur])';
 	}
 }
 
-.bg {
-	// The progressive blur is the whole backdrop: no dim floor over the page.
-	&.bgProgressive {
-		background: transparent;
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
-
-	&.bgTransparent {
-		background: transparent;
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
+.backdropBlur { display: none; }
+.bg, .bg.bgProgressive {
+	background: var(--MI_THEME-modalBg);
+	&.bgTransparent { background: transparent; }
 }
 </style>

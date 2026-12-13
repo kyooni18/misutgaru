@@ -113,16 +113,18 @@ const cardInputs = computed(() => Object.freeze({
 	noDescriptionText: i18n.ts.noAccountDescription,
 	menuText: i18n.ts.more,
 }));
+
 function onCardError(cause: unknown) {
 	console.error('Popup card island failed', cause);
 	cardReady.value = false;
 	cardFailed.value = true;
 }
+
 function retryCard() { cardFailed.value = false; }
+
 function onCardEvent(name: string, payload: unknown) {
 	if (name === 'menu') showMenu(payload as PointerEvent);
 }
-
 
 function onBeforeEnter() {
 	cancelAnimationFrame(blurFrame);
@@ -157,6 +159,7 @@ function showMenu(ev: PointerEvent) {
 }
 
 let fetchGeneration = 0;
+
 async function fetchUser() {
 	const generation = ++fetchGeneration;
 	if (typeof props.q === 'object') {
@@ -236,6 +239,7 @@ onUnmounted(() => {
 }
 
 .blur {
+	display: none;
 	position: absolute;
 	inset: -28px;
 	z-index: -1;
@@ -258,7 +262,6 @@ onUnmounted(() => {
 	grid-template-rows: auto auto auto auto;
 	position: relative;
 	overflow: clip;
-	box-shadow: 0 2px 6px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
 // The card owns its DOM; subgrid aligns independently-owned Vue widgets
@@ -285,7 +288,7 @@ onUnmounted(() => {
 	grid-row: 1;
 	pointer-events: auto;
 	height: 78px;
-	background-color: rgba(0, 0, 0, 0.1);
+	background-color: var(--paper);
 	background-size: cover;
 	background-position: center;
 }
@@ -295,10 +298,10 @@ onUnmounted(() => {
 	top: 12px;
 	left: 12px;
 	padding: 4px 8px;
-	color: #fff;
+	color: var(--ink);
 	background: rgba(0, 0, 0, 0.7);
-	font-size: 0.7em;
-	border-radius: 6px;
+	font-size: var(--meta);
+	border-radius: 0;
 }
 
 .mkup-avatarBack {
@@ -340,13 +343,13 @@ onUnmounted(() => {
 
 .mkup-name {
 	display: inline-block;
-	font-weight: bold;
+	font-weight: 700;
 	word-break: break-all;
 }
 
 .mkup-username {
 	display: block;
-	font-size: 0.8em;
+	font-size: var(--meta);
 	opacity: 0.7;
 }
 
@@ -355,7 +358,7 @@ onUnmounted(() => {
 	grid-column: 1;
 	grid-row: 3;
 	padding: 16px 26px;
-	font-size: 0.8em;
+	font-size: var(--meta);
 	text-align: center;
 	border-top: solid 1px transparent;
 	border-bottom: solid 1px transparent;
@@ -392,8 +395,8 @@ onUnmounted(() => {
 }
 
 .mkup-statusItemLabel {
-	font-size: 0.7em;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	font-size: var(--meta);
+	color: var(--ink-2);
 }
 
 .mkup-menu {

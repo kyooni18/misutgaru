@@ -183,17 +183,19 @@ function onInputKeydown(evt: KeyboardEvent) {
 .root {
 	position: relative;
 	margin: auto;
-	padding: 32px;
-	min-width: 320px;
-	max-width: 480px;
+	padding: clamp(16px, 4vw, 32px);
+	min-width: min(100%, 20rem);
+	width: fit-content;
+	max-width: min(100%, 30rem);
 	box-sizing: border-box;
 	text-align: center;
-	background: var(--MI_THEME-panel);
-	border-radius: 16px;
+	background: var(--paper);
+	border: 1px solid var(--rule-strong);
+	border-radius: 0;
 }
 
 .icon {
-	font-size: 24px;
+	font-size: var(--title);
 
 	& + .title {
 		margin-top: 8px;
@@ -207,8 +209,8 @@ function onInputKeydown(evt: KeyboardEvent) {
 
 .title {
 	margin: 0 0 8px 0;
-	font-weight: bold;
-	font-size: 1.1em;
+	font-weight: 700;
+	font-size: var(--title);
 
 	& + .text {
 		margin-top: 8px;

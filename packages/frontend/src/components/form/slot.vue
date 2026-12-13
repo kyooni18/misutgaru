@@ -23,7 +23,7 @@ function focus() {
 
 <style lang="scss" module>
 .label {
-	font-size: 0.85em;
+	font-size: var(--meta);
 	padding: 0 0 8px 0;
 	user-select: none;
 
@@ -33,9 +33,9 @@ function focus() {
 }
 
 .caption {
-	font-size: 0.85em;
+	font-size: var(--meta);
 	padding: 8px 0 0 0;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	color: var(--ink-2);
 
 	&:empty {
 		display: none;

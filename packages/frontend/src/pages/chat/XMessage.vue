@@ -256,7 +256,7 @@ function showMenu(ev: PointerEvent, contextmenu = false) {
 	}
 
 	.fukidashi {
-		font-size: 90%;
+		font-size: var(--meta);
 	}
 }
 
@@ -270,7 +270,7 @@ function showMenu(ev: PointerEvent, contextmenu = false) {
 
 .header {
 	min-height: 4px; // fukidashiの位置調整も兼ねるため
-	font-size: 80%;
+	font-size: var(--meta);
 }
 
 .fukidashi {
@@ -288,7 +288,7 @@ function showMenu(ev: PointerEvent, contextmenu = false) {
 	flex-direction: row;
 	gap: 0.5em;
 	margin-top: 4px;
-	font-size: 75%;
+	font-size: var(--meta);
 }
 
 .time {
@@ -315,7 +315,7 @@ function showMenu(ev: PointerEvent, contextmenu = false) {
 	padding: 8px;
 
 	&.reactionMy {
-		border-color: var(--MI_THEME-accent);
+		border-color: var(--MI_THEME-focus);
 	}
 }
 
@@ -329,4 +329,6 @@ function showMenu(ev: PointerEvent, contextmenu = false) {
 	width: 24px;
 	height: 24px;
 }
+.root { border-bottom: 1px solid var(--rule); }
+.reaction { min-width: 44px; min-height: 44px; }
 </style>

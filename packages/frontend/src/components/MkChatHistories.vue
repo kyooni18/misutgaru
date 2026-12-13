@@ -124,21 +124,21 @@ onMounted(() => {
 			width: 8px;
 			height: 8px;
 			border-radius: 100%;
-			background-color: var(--MI_THEME-accent);
+			background-color: var(--sun);
 		}
 	}
 }
 
 @container (max-width: 500px) {
 	.message {
-		font-size: 90%;
+		font-size: var(--meta);
 		padding: 14px 20px;
 	}
 }
 
 @container (max-width: 450px) {
 	.message {
-		font-size: 80%;
+		font-size: var(--meta);
 		padding: 12px 16px;
 	}
 }
@@ -181,8 +181,8 @@ onMounted(() => {
 	padding: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: 1em;
-	font-weight: bold;
+	font-size: var(--body);
+	font-weight: 700;
 }
 
 .messageHeaderUsername {
@@ -196,11 +196,11 @@ onMounted(() => {
 .messageBodyText {
 	overflow: hidden;
 	overflow-wrap: break-word;
-	font-size: 1.1em;
+	font-size: var(--body);
 }
 
 .youSaid {
-	font-weight: bold;
+	font-weight: 700;
 	margin-right: 0.5em;
 }
 </style>

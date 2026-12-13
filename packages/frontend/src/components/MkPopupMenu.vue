@@ -109,7 +109,9 @@ function close() {
 
 <style lang="scss" module>
 .drawer {
-	border-radius: 24px;
+	background: var(--paper);
+	border-top: 1px solid var(--rule-strong);
+	border-radius: 0;
 	border-bottom-right-radius: 0;
 	border-bottom-left-radius: 0;
 }

@@ -38,4 +38,5 @@ const props = defineProps<{
 	height: 30px;
 	margin-left: auto;
 }
+.root { border-bottom: 1px solid var(--rule); }
 </style>

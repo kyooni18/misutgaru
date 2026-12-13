@@ -9,8 +9,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<slot></slot>
 	</div>
 	<div :class="$style.menu">
-		<i v-if="isSyncEnabled" class="ti ti-cloud-cog" style="color: var(--MI_THEME-accent); opacity: 0.7;"></i>
-		<i v-if="isAccountOverrided" class="ti ti-user-cog" style="color: var(--MI_THEME-accent); opacity: 0.7;"></i>
+		<i v-if="isSyncEnabled" class="ti ti-cloud-cog" style="color: var(--ink-2);"></i>
+		<i v-if="isAccountOverrided" class="ti ti-user-cog" style="color: var(--ink-2);"></i>
 		<div :class="$style.buttons">
 			<button class="_button" style="color: var(--MI_THEME-fg)" @click="showMenu($event)"><i class="ti ti-dots"></i></button>
 		</div>
@@ -53,6 +53,8 @@ function showMenu(ev: PointerEvent, contextmenu?: boolean) {
 
 <style lang="scss" module>
 .root {
+	padding-block: 8px;
+	border-bottom: 1px solid var(--rule);
 	position: relative;
 	display: flex;
 
@@ -64,14 +66,14 @@ function showMenu(ev: PointerEvent, contextmenu?: boolean) {
 			left: -8px;
 			width: calc(100% + 16px);
 			height: calc(100% + 16px);
-			border-radius: 8px;
+			border-radius: 0;
 			background: light-dark(rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.02));
 			pointer-events: none;
 		}
 
 		.menu {
 			.buttons {
-				opacity: 0.7;
+				color: var(--barley);
 			}
 		}
 	}
@@ -85,7 +87,7 @@ function showMenu(ev: PointerEvent, contextmenu?: boolean) {
 		gap: 8px;
 		align-items: center;
 		margin-left: 12px;
-		font-size: 12px;
+		font-size: var(--meta);
 		padding-left: 8px;
 		border-left: solid 1px var(--MI_THEME-divider);
 
@@ -96,7 +98,7 @@ function showMenu(ev: PointerEvent, contextmenu?: boolean) {
 		}
 
 		.buttons {
-			opacity: 0.3;
+			button { min-width: 44px; min-height: 44px; }
 		}
 	}
 }

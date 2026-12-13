@@ -30,7 +30,7 @@ defineProps<{
 }
 
 .label {
-	font-weight: bold;
+	font-weight: 700;
 	padding: 1.5em 0 0 0;
 	margin: 0 0 8px 0;
 
@@ -48,8 +48,8 @@ defineProps<{
 }
 
 .description {
-	font-size: 0.85em;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	font-size: var(--meta);
+	color: var(--ink-2);
 	margin: 0 0 8px 0;
 }
 </style>

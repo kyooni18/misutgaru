@@ -209,8 +209,8 @@ export function postFormTargetNoteView(target, c, t, emit, services, settings) {
       note.cw != null && !target.showContent ? null : Element('div', { className: c.simpleText },
         note.replyId == null ? null : Element('i', { className: 'ti ti-arrow-back-up', style: { marginRight: '6px', opacity: 0.7 }, 'aria-hidden': 'true' }),
         mfm(note.text),
-        note.renoteId == null ? null : Element('span', { style: { marginLeft: '6px', opacity: 0.7, fontStyle: 'oblique' } }, 'RN: ...'),
-        target.extra == null ? null : Element('div', { style: { opacity: 0.7, fontSize: '90%' } }, target.extra))))
+        note.renoteId == null ? null : Element('span', { style: { marginLeft: '6px', color: 'var(--ink-2)' } }, 'RN: ...'),
+        target.extra == null ? null : Element('div', { style: { color: 'var(--ink-2)', fontSize: 'var(--meta)' } }, target.extra))))
 }
 
 // Closable info banners, like MkInfo.

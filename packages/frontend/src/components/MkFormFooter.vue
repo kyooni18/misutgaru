@@ -35,7 +35,7 @@ const props = withDefaults(defineProps<{
 
 .text {
 	color: var(--MI_THEME-warn);
-	font-size: 90%;
+	font-size: var(--meta);
 	animation: modified-blink 2s infinite;
 }
 

@@ -2060,7 +2060,7 @@ defineExpose({
 .headerRight {
 	display: flex;
 	min-height: 48px;
-	font-size: 0.9em;
+	font-size: var(--meta);
 	flex-wrap: nowrap;
 	align-items: center;
 	margin-left: auto;
@@ -2070,7 +2070,7 @@ defineExpose({
 }
 
 .submit {
-	margin: 12px 12px 12px 6px;
+	margin: 4px 8px 4px 4px;
 	vertical-align: bottom;
 
 	&:focus-visible {
@@ -2092,13 +2092,13 @@ defineExpose({
 
 	&:not(:disabled):hover {
 		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+			background: var(--sun);
 		}
 	}
 
 	&:not(:disabled):active {
 		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
+			background: var(--sun);
 		}
 	}
 }
@@ -2115,22 +2115,27 @@ defineExpose({
 
 .submitInner {
 	padding: 0 12px;
-	line-height: 34px;
-	font-weight: bold;
-	border-radius: 6px;
-	min-width: 90px;
+	min-height: 44px;
+	line-height: 1.6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--ink);
+	font-weight: 700;
+	border-radius: 0;
+	min-width: 44px;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
-	background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
+	background: var(--sun);
 }
 
 .headerRightItem {
 	margin: 0;
 	padding: 8px;
-	border-radius: 6px;
+	border-radius: 0;
 
 	&:hover {
-		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+		background: var(--paper-2);
 	}
 
 	&:disabled {
@@ -2169,11 +2174,11 @@ defineExpose({
 }
 
 html[data-color-scheme=dark] .preview {
-	background-image: repeating-linear-gradient(135deg, transparent, transparent 5px, #0004 5px, #0004 10px);
+	background-image: none;
 }
 
 html[data-color-scheme=light] .preview {
-	background-image: repeating-linear-gradient(135deg, transparent, transparent 5px, #00000005 5px, #00000005 10px);
+	background-image: none;
 }
 
 .targetNote {
@@ -2182,7 +2187,7 @@ html[data-color-scheme=light] .preview {
 
 .withQuote {
 	margin: 0 0 8px 0;
-	color: var(--MI_THEME-accent);
+	color: var(--barley);
 }
 
 .toSpecified {
@@ -2195,14 +2200,14 @@ html[data-color-scheme=light] .preview {
 .visibleUsers {
 	display: inline;
 	top: -1px;
-	font-size: 14px;
+	font-size: var(--meta);
 }
 
 .visibleUser {
 	margin-right: 14px;
 	padding: 8px 0 8px 8px;
-	border-radius: 8px;
-	background: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
+	border-radius: 0;
+	background: var(--paper-2);
 }
 
 .hasNotSpecifiedMentions {
@@ -2225,7 +2230,7 @@ html[data-color-scheme=light] .preview {
 	padding: 0 24px;
 	margin: 0;
 	width: 100%;
-	font-size: 110%;
+	font-size: var(--body);
 	border: none;
 	border-radius: 0;
 	background: transparent;
@@ -2235,7 +2240,7 @@ html[data-color-scheme=light] .preview {
 	&:focus {
 		outline: 2px solid currentColor;
 		outline-offset: -2px;
-		border-radius: 6px;
+		border-radius: 0;
 	}
 
 	&:disabled {
@@ -2267,8 +2272,8 @@ html[data-color-scheme=light] .preview {
 .fieldLabel {
 	display: block;
 	padding: 6px 24px 2px 24px;
-	font-size: 0.8em;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	font-size: var(--meta);
+	color: var(--ink-2);
 	user-select: none;
 }
 
@@ -2280,9 +2285,9 @@ html[data-color-scheme=light] .preview {
 	gap: 0 8px;
 	margin: 8px 16px 0 16px;
 	padding: 0 0 0 12px;
-	font-size: 0.9em;
-	border-radius: 8px;
-	background: light-dark(rgba(0, 0, 0, 0.04), rgba(255, 255, 255, 0.05));
+	font-size: var(--meta);
+	border-radius: 0;
+	background: var(--paper-2);
 }
 
 .ledgerFailed {
@@ -2304,12 +2309,12 @@ html[data-color-scheme=light] .preview {
 .ledgerAction {
 	min-height: 44px;
 	padding: 0 12px;
-	font-weight: bold;
+	font-weight: 700;
 	color: inherit;
-	border-radius: 8px;
+	border-radius: 0;
 
 	&:hover {
-		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+		background: var(--paper-2);
 	}
 
 	&:focus-visible {
@@ -2343,7 +2348,7 @@ html[data-color-scheme=light] .preview {
 .footer {
 	display: flex;
 	padding: 0 16px 16px 16px;
-	font-size: 1em;
+	font-size: var(--body);
 }
 
 .footerLeft {
@@ -2368,28 +2373,28 @@ html[data-color-scheme=light] .preview {
 	display: inline-block;
 	padding: 0;
 	margin: 0;
-	font-size: 1em;
+	font-size: var(--body);
 	width: auto;
 	height: 100%;
-	border-radius: 6px;
+	border-radius: 0;
 
 	&:hover {
-		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+		background: var(--paper-2);
 	}
 
 	&.footerButtonActive {
 		background: var(--MI_THEME-accentedBg);
-		box-shadow: inset 0 -3px currentColor;
+		border-bottom: 2px solid currentColor;
 	}
 }
 
 .previewButtonActive {
-	color: var(--MI_THEME-accent);
+	color: var(--barley);
 }
 
 @container (max-width: 500px) {
 	.headerRight {
-		font-size: .9em;
+		font-size: var(--meta);
 	}
 
 	.headerRightButtonText {
@@ -2428,7 +2433,7 @@ html[data-color-scheme=light] .preview {
 
 @container (max-width: 350px) {
 	.footer {
-		font-size: 0.9em;
+		font-size: var(--meta);
 	}
 
 	.footerLeft {
@@ -2452,7 +2457,7 @@ html[data-color-scheme=light] .preview {
 	margin: 4px 0;
 	padding: 6px 12px;
 	border-radius: 999px;
-	font-size: 0.85em;
+	font-size: var(--meta);
 	background: var(--MI_THEME-buttonBg);
 
 	&:hover {
@@ -2462,7 +2467,7 @@ html[data-color-scheme=light] .preview {
 
 .simpleNote {
 	display: flex;
-	font-size: 0.95em;
+	font-size: var(--meta);
 }
 
 .simpleAvatar {
@@ -2487,7 +2492,7 @@ html[data-color-scheme=light] .preview {
 }
 
 .simpleName {
-	font-weight: bold;
+	font-weight: 700;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -2503,7 +2508,7 @@ html[data-color-scheme=light] .preview {
 .simpleTime {
 	margin-left: auto;
 	opacity: 0.7;
-	font-size: 0.9em;
+	font-size: var(--meta);
 }
 
 .simpleCw {
@@ -2522,8 +2527,8 @@ html[data-color-scheme=light] .preview {
 .deletedNote {
 	text-align: center;
 	--color: light-dark(rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.15));
-	background-image: repeating-linear-gradient(135deg, transparent, transparent 10px, var(--color) 4px, var(--color) 14px);
-	border-radius: 8px;
+	background-image: none;
+	border-radius: 0;
 	margin: 0 20px 16px 20px;
 	padding: 8px;
 }
@@ -2532,7 +2537,7 @@ html[data-color-scheme=light] .preview {
 	display: flex;
 	align-items: center;
 	padding: 12px 14px;
-	font-size: 90%;
+	font-size: var(--meta);
 	background: var(--MI_THEME-infoBg);
 	color: var(--MI_THEME-infoFg);
 	border-radius: var(--MI-radius);
@@ -2567,7 +2572,7 @@ html[data-color-scheme=light] .preview {
 	position: relative;
 	width: 64px;
 	height: 64px;
-	border-radius: 4px;
+	border-radius: 0;
 	overflow: hidden;
 	cursor: move;
 
@@ -2588,7 +2593,7 @@ html[data-color-scheme=light] .preview {
 
 .attachIcon {
 	margin: auto;
-	font-size: 1.5em;
+	font-size: var(--title);
 	opacity: 0.7;
 }
 
@@ -2598,8 +2603,8 @@ html[data-color-scheme=light] .preview {
 	inset: 0;
 	z-index: 2;
 	pointer-events: none;
-	background: rgba(17, 17, 17, .7);
-	color: #fff;
+	background: var(--ink);
+	color: var(--paper);
 
 	> i {
 		margin: auto;
@@ -2611,7 +2616,7 @@ html[data-color-scheme=light] .preview {
 	top: 8px;
 	right: 8px;
 	margin: 0;
-	font-size: 90%;
+	font-size: var(--meta);
 }
 
 .attachExceeded {
@@ -2621,7 +2626,7 @@ html[data-color-scheme=light] .preview {
 .tip {
 	margin-bottom: 8px;
 	padding: 12px 14px;
-	font-size: 90%;
+	font-size: var(--meta);
 	background: var(--MI_THEME-infoBg);
 	color: var(--MI_THEME-infoFg);
 	border-radius: var(--MI-radius);
@@ -2630,7 +2635,7 @@ html[data-color-scheme=light] .preview {
 .tipGotIt {
 	padding: 4px 12px;
 	border-radius: 999px;
-	font-size: 0.9em;
+	font-size: var(--meta);
 }
 
 @keyframes spin {
@@ -2645,7 +2650,7 @@ html[data-color-scheme=light] .preview {
 
 .uploaderItem {
 	position: relative;
-	border-radius: 10px;
+	border-radius: 0;
 	overflow: clip;
 	background: var(--MI_THEME-panel);
 
@@ -2656,7 +2661,7 @@ html[data-color-scheme=light] .preview {
 		left: 0;
 		width: var(--p);
 		height: 100%;
-		background: color(from var(--MI_THEME-accent) srgb r g b / 0.5);
+		background: var(--rule-strong);
 		transition: width 0.2s ease, left 0.2s ease;
 	}
 }
@@ -2669,7 +2674,7 @@ html[data-color-scheme=light] .preview {
 	left: 0;
 	width: var(--pp, 100%);
 	height: 100%;
-	background: linear-gradient(-45deg, transparent 25%, var(--c) 25%, var(--c) 50%, transparent 50%, transparent 75%, var(--c) 75%, var(--c));
+	background: var(--paper);
 	background-size: 25px 25px;
 	animation: stripe .8s infinite linear;
 }
@@ -2680,7 +2685,7 @@ html[data-color-scheme=light] .preview {
 	}
 
 	.uploaderBody {
-		color: var(--MI_THEME-accent);
+		color: var(--barley);
 	}
 }
 
@@ -2717,7 +2722,7 @@ html[data-color-scheme=light] .preview {
 	background-size: contain;
 	background-position: center;
 	background-repeat: no-repeat;
-	border-radius: 6px;
+	border-radius: 0;
 
 	&:focus-visible {
 		outline: 2px solid var(--MI_THEME-accent);
@@ -2739,14 +2744,14 @@ html[data-color-scheme=light] .preview {
 .uploaderInfo {
 	opacity: 0.7;
 	margin-top: 4px;
-	font-size: 90%;
+	font-size: var(--meta);
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
 }
 
 .uploaderStatus {
-	font-size: 28px;
+	font-size: var(--title);
 }
 
 .uploaderSuccess {
@@ -2764,7 +2769,7 @@ html[data-color-scheme=light] .preview {
 	}
 
 	.uploaderBody {
-		font-size: 90%;
+		font-size: var(--meta);
 		text-align: center;
 		width: 100%;
 	}
@@ -2792,7 +2797,7 @@ html[data-color-scheme=light] .preview {
 
 .pollCaution {
 	margin: 0 0 8px 0;
-	font-size: 0.8em;
+	font-size: var(--meta);
 	color: var(--MI_THEME-error);
 
 	> i {
@@ -2826,9 +2831,9 @@ html[data-color-scheme=light] .preview {
 .pollChoiceLabel {
 	flex-shrink: 0;
 	min-width: 4.5em;
-	font-size: 0.8em;
+	font-size: var(--meta);
 	white-space: nowrap;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	color: var(--ink-2);
 }
 
 .pollInput {
@@ -2837,22 +2842,22 @@ html[data-color-scheme=light] .preview {
 	height: 36px;
 	padding: 0 10px;
 	font: inherit;
-	font-size: 0.9em;
+	font-size: var(--meta);
 	color: var(--MI_THEME-fg);
 	background: var(--MI_THEME-panel);
 	border: solid 1px var(--MI_THEME-divider);
-	border-radius: 6px;
+	border-radius: 0;
 	outline: none;
 
 	&:focus {
-		border-color: var(--MI_THEME-accent);
+		border-color: var(--MI_THEME-focus);
 	}
 }
 
 .pollAdd {
 	margin: 8px 0;
 	padding: 8px 16px;
-	border-radius: 6px;
+	border-radius: 0;
 	background: var(--MI_THEME-buttonBg);
 
 	&:disabled {
@@ -2889,8 +2894,22 @@ html[data-color-scheme=light] .preview {
 }
 
 .pollLabel {
-	font-size: 0.85em;
+	font-size: var(--meta);
 	opacity: 0.8;
 }
 //#endregion
+.header, .headerRight { flex-wrap: wrap; overflow: visible; }
+.headerRightItem, .cancel, .infoClose, .uploaderMenuButton, .pollAdd {
+	min-height: 44px;
+	min-width: 44px;
+}
+.submit:not(:disabled):hover .submitInner { text-decoration: underline; }
+.submit:disabled {
+	opacity: 1;
+	.submitInner { color: var(--ink-2); background: var(--paper-2); border-style: dashed; }
+}
+.text, .cw, .hashtags { line-height: 1.6; font-size: var(--body); }
+.attaches, .footer { border-top: 1px solid var(--rule); padding-top: 8px; }
+.ledgerFailed { color: var(--brick); background: var(--paper-2); }
+.uploaderItemWaiting::after { background: transparent; border-bottom: 1px dashed var(--ink); }
 </style>

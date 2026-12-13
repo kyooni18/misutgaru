@@ -374,7 +374,7 @@ onBeforeUnmount(() => {
 .root {
 	position: relative;
 	border-bottom: none;
-	border-radius: 14px 14px 0 0;
+	border-radius: 0;
 	overflow: clip;
 }
 
@@ -388,12 +388,11 @@ onBeforeUnmount(() => {
 	margin: 0;
 	padding: 6px 16px 0 16px;
 	resize: none;
-	font-size: 1em;
+	font-size: var(--body);
 	font-family: inherit;
 	outline: none;
 	border: none;
 	border-radius: 0;
-	box-shadow: none;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fg);
 	field-sizing: content;
@@ -408,8 +407,8 @@ onBeforeUnmount(() => {
 .label {
 	display: block;
 	padding: 10px 16px 0 16px;
-	font-size: 0.8em;
-	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+	font-size: var(--meta);
+	color: var(--ink-2);
 }
 
 .error {
@@ -418,7 +417,7 @@ onBeforeUnmount(() => {
 	align-items: center;
 	gap: 4px 8px;
 	padding: 8px 16px;
-	font-size: 0.9em;
+	font-size: var(--meta);
 	color: var(--MI_THEME-error);
 	border-bottom: solid 1px var(--MI_THEME-divider);
 }
@@ -432,7 +431,7 @@ onBeforeUnmount(() => {
 .errorRetry {
 	min-height: 44px;
 	padding: 0 8px;
-	font-weight: bold;
+	font-weight: 700;
 }
 
 .file {
@@ -469,11 +468,14 @@ onBeforeUnmount(() => {
 	aspect-ratio: 1;
 
 	&:hover {
-		color: var(--MI_THEME-accent);
+		color: var(--barley);
 	}
 }
 .send {
 	margin-left: auto;
-	color: var(--MI_THEME-accent);
+	color: var(--barley);
 }
+.root { border-top: 1px solid var(--rule); }
+.button { min-width: 44px; }
+.button.send:enabled { background: var(--sun); color: var(--MI_THEME-fgOnAccent); border: 1px solid var(--ink); }
 </style>
