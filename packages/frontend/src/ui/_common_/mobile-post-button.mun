@@ -46,6 +46,9 @@ struct MobileControls: View {
 
 // Tucks away while reading down the feed (quick exit) and springs back on
 // scroll-up. Hover and press answer on the same element in the feedback tempo.
+// A keyboard user tabbing onto a tucked button must still see it.
+// (Keep comments out of the first line of `body`: the Mün compiler turns a
+// leading comment into an implicit `return;`, and the view renders nothing.)
 struct Compose: View {
   let label
   let action
@@ -55,7 +58,6 @@ struct Compose: View {
   @State var pressed = false
   @State var focused = false
   var body: some View {
-    // A keyboard user tabbing onto a tucked button must still see it.
     let hidden = tucked && !focused
     Element("button", {
       type: "button", className: "_button " + c.root + (tucked ? " " + c.tucked : ""),
