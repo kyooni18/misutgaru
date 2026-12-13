@@ -476,6 +476,7 @@ onUnmounted(() => moveObserver.disconnect());
 const inputs = computed<TimelineInputs>(() => Object.freeze({
 	rows: rows.value,
 	queued: paginator.queuedAheadItemsCount.value,
+	blur: prefer.s.useBlurEffect,
 	canFetchOlder: paginator.canFetchOlder.value,
 	fetchingOlder: paginator.fetchingOlder.value,
 	animation: prefer.s.animation,

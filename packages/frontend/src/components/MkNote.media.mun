@@ -7,6 +7,7 @@
 // audio and banner components). Visibility lives in the list so the gallery
 // knows which files were revealed; preferences, menus and the lightbox come
 // from the note's media services.
+import c from "./MkNote.module.scss"
 import { theme, motion, Icon } from "./MkNote.parts.mun"
 
 const withEntry = (object, key, value) => Object.assign({}, object, { [key]: value })
@@ -61,20 +62,15 @@ struct Indicator: View {
 struct CornerButton: View {
   let icon
   let label
-  let top: Bool
   let action
   var body: some View {
     Element("button", {
       type: "button",
-      className: "_button",
+      className: "_button " + c.mediaTool,
       "aria-label": label,
       onClick: event => { event.stopPropagation(); action(event) },
       onContextmenu: event => event.stopPropagation(),
     }) { Icon(name: icon) }
-      .fontSize("0.8em")
-      .foregroundStyle("#fff")
-      .background("rgba(0, 0, 0, 0.65)")
-      .style({ width: "32px", height: "32px", borderRadius: top ? "0 8px 0 8px" : "8px 0 8px 0", backdropFilter: "var(--MI-blur, blur(15px))", WebkitBackdropFilter: "var(--MI-blur, blur(15px))" })
   }
 }
 
@@ -220,13 +216,13 @@ struct MediaTile: View {
       }
       .overlay(alignment: .topTrailing) {
         if !hidden {
-          CornerButton(icon: "ti-eye-off", label: ts.hide, top: true, action: () => onSetHidden(true))
+          CornerButton(icon: "ti-eye-off", label: ts.hide, action: () => onSetHidden(true))
             .transition(.opacity)
         }
       }
       .overlay(alignment: .bottomTrailing) {
         if !hidden {
-          CornerButton(icon: "ti-dots", label: ts.menu, top: false, action: event => services.fileMenu(event, file, onSetHidden, false))
+          CornerButton(icon: "ti-dots", label: ts.menu, action: event => services.fileMenu(event, file, onSetHidden, false))
             .transition(.opacity)
         }
       }
@@ -327,6 +323,7 @@ export struct MediaList: View {
             )
           }
         }
+          .className(c.print)
           .style(gridStyle(count, wide, prefs.oneImageAppearance, all))
       }
     }

@@ -540,7 +540,7 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
     const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
     await page.evaluate(async () => {
-      const { note } = await import('/src/hybrid/note.ts');
+      const { timeline } = await import('/src/hybrid/timeline.ts');
       const { createSnapshotChannel } = await import('/src/hybrid/contracts.ts');
       const host = document.body.appendChild(document.createElement('article'));
       const appear = {
@@ -569,8 +569,22 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
         showMenu: () => window.actions.push('menu'), renote: () => window.actions.push('renote'), clip: () => window.actions.push('clip'),
       };
       const inputs = createSnapshotChannel({ muted: false, appear, note: appear, canRenote: true, settings: { showActionsOnlyHover: true, showClipButton: true } });
-      note.mount(host, { inputs, services, signal: new AbortController().signal, emit: () => {} });
+      const feed = createSnapshotChannel({
+        rows: [{ id: appear.id, entry: { inputs, services } }], queued: 4, animation: false, blur: true,
+      });
+      timeline.mount(host, {
+        inputs: feed, signal: new AbortController().signal, emit: () => {},
+        services: {
+          i18n: { ts: { newNote: 'New notes' } },
+          releaseQueue: () => feed.publish({ ...feed.getSnapshot(), queued: 0 }),
+        },
+      });
     });
+    const release = page.getByRole('button', { name: /New notes.*4/ });
+    await page.locator('article [data-pb-amount]').waitFor();
+    await release.press('Enter');
+    await release.waitFor({ state: 'detached' });
+    await page.locator('article [data-pb-amount]').waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Renote (5)' }).press('Enter');
     await page.getByRole('button', { name: 'Clip' }).press('Space');
     await page.getByRole('button', { name: 'Menu' }).tap();

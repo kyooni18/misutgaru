@@ -41,6 +41,7 @@ export interface TimelineRow {
 export interface TimelineInputs extends Record<string, unknown> {
 	readonly rows: readonly TimelineRow[];
 	readonly queued: number;
+	readonly blur: boolean;
 	readonly canFetchOlder: boolean;
 	readonly fetchingOlder: boolean;
 	readonly animation: boolean;

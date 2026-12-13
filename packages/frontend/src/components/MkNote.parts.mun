@@ -117,6 +117,7 @@ export struct FooterButton: View {
       type: "button",
       className: "_button",
       disabled: disabled,
+      "data-action": icon,
       "aria-label": count == null ? label : `${label} (${count})`,
       title: label,
       ref: elementRef ?? undefined,

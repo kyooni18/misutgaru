@@ -8,6 +8,8 @@
 // this view renders the new-notes button, the notes, day separators, ads and
 // the load-more control from one immutable snapshot. Sizes, colors and motion
 // match the former CSS module; siblings that move are animated by the host.
+import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
+import c from "./MkTimeline.module.scss"
 import { noteView } from "./MkNote.mun"
 import { theme, Icon } from "./MkNote.parts.mun"
 import { channelState } from "../hybrid/note-channels.js"
@@ -32,15 +34,14 @@ struct Timeline: View {
     let ts = services.i18n.ts
     Element("div", {}) {
       if input.queued > 0 {
-        NewNotes(label: ts.newNote, action: services.releaseQueue)
+        NewNotes(label: ts.newNote, count: input.queued, blur: input.blur, action: services.releaseQueue)
       }
-      Element("div", {}) {
+      Element("div", { className: c.paper }) {
         ForEach(input.rows, { id: row => row.id }) { row in
           Row(row: row, services: services)
             .transition(input.animation ? rowTransition : Transition.identity)
         }
       }
-        .background(theme.panel)
         .style({ containerType: "inline-size" })
       if input.canFetchOlder {
         LoadMore(loading: input.fetchingOlder, services: services)
@@ -49,52 +50,24 @@ struct Timeline: View {
   }
 }
 
-// Pseudo progressive blur: two masked backdrop blurs (eased linear gradients).
-const blurMask1 = "linear-gradient(to top, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 4.9%) 7.75%, rgb(0 0 0 / 10.4%) 11.25%, rgb(0 0 0 / 45%) 23.55%, rgb(0 0 0 / 55%) 26.45%, rgb(0 0 0 / 89.6%) 38.75%, rgb(0 0 0 / 95.1%) 42.25%, rgb(0 0 0 / 100%) 50%)"
-const blurMask2 = "linear-gradient(to top, rgb(0 0 0 / 0%) 0%, rgb(0 0 0 / 4.9%) 15.5%, rgb(0 0 0 / 10.4%) 22.5%, rgb(0 0 0 / 45%) 47.1%, rgb(0 0 0 / 55%) 52.9%, rgb(0 0 0 / 89.6%) 77.5%, rgb(0 0 0 / 95.1%) 91.9%, rgb(0 0 0 / 100%) 100%)"
-
-struct BlurLayer: View {
-  let height
-  let blur
-  let mask
-  var body: some View {
-    Element("div", {})
-      .style({ position: "absolute", top: 0, left: 0, right: 0, height: height, WebkitBackdropFilter: `var(--MI-blur, blur(${blur}))`, backdropFilter: `var(--MI-blur, blur(${blur}))`, maskImage: mask })
-  }
-}
-
-/** Sticky "new notes" button. A gap fill hides subpixel seams under the header. */
 struct NewNotes: View {
   let label
+  let count
+  let blur
   let action
-  @State var hovering = false
-  @State var pressed = false
   var body: some View {
-    Element("div", {}) {
-      BlurLayer(height: "100%", blur: "2px", mask: blurMask1)
-      BlurLayer(height: "75%", blur: "4px", mask: blurMask2)
-      Element("button", {
-        type: "button",
-        className: "_button",
-        onClick: action,
-        onPointerdown: () => { pressed = true },
-        onPointerup: () => { pressed = false },
-        onPointerleave: () => { pressed = false },
-      }) {
-        Icon(name: "ti-circle-arrow-up")
-        Text(` ${label}`)
+    Element("div", { className: c.queue }) {
+      if blur {
+        Element("div", { className: c.fade, "aria-hidden": "true" }) {
+          ProgressiveBlur(BlurProfile.linear({ from: "bottom", to: "top" }).easing("smooth"), { radius: 16, fadeMs: 0 })
+        }
       }
-        .fontSize("90%")
-        .padding({ top: 6, bottom: 6, leading: 12, trailing: 12 })
-        .foregroundStyle("var(--MI_THEME-fgOnAccent)")
-        .background(pressed ? "hsl(from var(--MI_THEME-accent) h s calc(l - 5))" : hovering ? "hsl(from var(--MI_THEME-accent) h s calc(l + 5))" : theme.accent)
-        .cornerRadius(999)
-        .onHover { h in hovering = h }
-        .style({ position: "relative", display: "block", width: "max-content", margin: "auto" })
+      Element("button", { type: "button", className: "_button " + c.release, onClick: action }) {
+        Icon(name: "ti-arrow-up")
+        Text(label)
+        Element("span", { className: c.count }) { Text(String(count)) }
+      }
     }
-      .padding({ top: "calc(10px + 0.5px)", bottom: 10 })
-      .zIndex(1000)
-      .style({ position: "sticky", top: "calc(var(--MI-stickyTop, 0px) - 0.5px)", width: "100%", boxSizing: "border-box" })
   }
 }
 
@@ -108,7 +81,7 @@ struct Row: View {
       }
       if row.entry {
         NoteRow(entry: row.entry)
-        Hairline()
+        GrainRule()
       }
       if row.ad {
         Ad(ad: row.ad, services: services)
@@ -125,10 +98,11 @@ struct NoteRow: View {
   }
 }
 
-struct Hairline: View {
+struct GrainRule: View {
   var body: some View {
-    // The former `.note` bottom border: 0.5px rounds like a border, not a box.
-    Element("div", {}).style({ borderBottom: `solid 0.5px ${theme.divider}` })
+    Element("div", { className: c.rule, "aria-hidden": "true" }) {
+      Element("span", { className: c.grain })
+    }
   }
 }
 
@@ -136,14 +110,10 @@ struct DateSeparator: View {
   let prev
   let next
   var body: some View {
-    HStack(spacing: "1em") {
-      Element("span", {}) { Icon(name: "ti-chevron-up"); Text(` ${prev}`) }
-      Element("span", {}).background(theme.divider).style({ height: "1em", width: "1px" })
-      Element("span", {}) { Text(`${next} `); Icon(name: "ti-chevron-down") }
+    Element("div", { className: c.date }) {
+      Element("span", {}) { Icon(name: "ti-chevron-up"); Text(prev) }
+      Element("strong", {}) { Text(next); Icon(name: "ti-chevron-down") }
     }
-      .fontSize("85%")
-      .padding(8)
-      .style({ justifyContent: "center", margin: "0 auto", borderBottom: `solid 0.5px ${theme.divider}` })
   }
 }
 
@@ -223,8 +193,7 @@ struct Ad: View {
             Element("button", { type: "button", className: "_textButton", onClick: () => { menu = false } }, ts._ad.back)
           }
             .padding(8)
-            .background(theme.panel)
-            .border(theme.divider, 1)
+                .border(theme.divider, 1)
             .style({ textAlign: "center", margin: "0 auto", maxWidth: "400px" })
         } else {
           Element("div", {}) {
@@ -236,8 +205,7 @@ struct Ad: View {
                 Element("i", { className: "ti ti-info-circle" }).fontSize(14).style({ lineHeight: "17px" })
               }
                 .padding(2)
-                .background(theme.panel)
-                .cornerRadius("100%")
+                        .cornerRadius("100%")
                 .style({ position: "absolute", top: "1px", right: "1px", display: "grid", placeContent: "center" })
             }
               .onHover { h in hovering = h }

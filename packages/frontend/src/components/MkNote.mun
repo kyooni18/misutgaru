@@ -8,6 +8,7 @@
 // snapshot plus stable services to this island. Layout, typography and motion
 // are Mün modifiers; responsive sizes follow the measured note width the way
 // the old container queries did.
+import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
 import c from "./MkNote.module.scss"
 import { mfmView } from "./MkNote.mfm.mun"
 import { theme, motion, Icon, Time, PillButton, FooterButton, Avatar } from "./MkNote.parts.mun"
@@ -25,19 +26,18 @@ export function noteView(input, services) {
 function metrics(width, hoverActions) {
   const footerGap = hoverActions || width <= 500 ? 0 : 12
   return {
-    fontSize: width <= 500 ? "0.95em" : "1em",
-    article: width <= 480 ? [14, 16] : width <= 580 ? [18, 20] : [22, 24],
+    article: width <= 480 ? [16, 14] : [20, 22],
     renote: width <= 480 ? [8, 16, 0] : width <= 580 ? [10, 20, 0] : [14, 24, 4],
     tip: width <= 480 ? [8, 16, 0] : width <= 580 ? [10, 20, 0] : [14, 24, 4],
     collapsedRenote: width <= 480 ? [16, 9, 4] : [32, 18, 0],
     avatar: width <= 350 ? 36 : width <= 450 ? 40 : 48,
-    avatarGap: width <= 450 ? 10 : 12,
+    avatarGap: width <= 450 ? 12 : 16,
     stickyTop: width <= 450 ? 14 : 22,
     floating: hoverActions,
     footerGap: footerGap,
     footerSpread: !hoverActions && width <= 500,
     fullRow: width <= 390,
-    footerBottom: width <= 500 ? -8 : -14,
+    footerBottom: width <= 500 ? -6 : -8,
     colorBar: width <= 350 ? [6, 4] : [8, 5],
     quotePadding: width <= 250 ? 12 : 16,
     subAvatar: width <= 250 ? 34 : width <= 350 ? 40 : 44,
@@ -76,7 +76,6 @@ struct Note: View {
         NoteBody(input: input, services: services, m: m, hovering: hovering)
       }
     }
-      .fontSize(m.fontSize)
       .background(hovering ? theme.wash(2) : "transparent")
       .animation(motion(input.settings, "ease"), value: hovering)
       .onHover { h in hovering = h }
@@ -282,6 +281,7 @@ struct NoteHeader: View {
       Element(mock ? "span" : "a", mock ? {} : { ...services.link(services.userPage(note.user)), ref: services.userPreview(note.user.id) }) {
         UserName(user: note.user, services: services, settings: settings)
       }
+        .className(c.byline)
         .fontWeight(.bold)
         .padding({ trailing: 8 })
         .style({ flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
@@ -298,7 +298,8 @@ struct NoteHeader: View {
         `@${note.user.username}`,
         note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`) : null)
         .padding({ trailing: 8 })
-        .fontSize("90%")
+        .className(c.handle)
+        .fontSize("84%")
         .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
         HStack(spacing: 3) {
@@ -313,7 +314,7 @@ struct NoteHeader: View {
         if mock {
           Time(time: note.createdAt, colored: true, services: services)
         } else {
-          Element("a", services.link(services.notePage(note))) {
+          Element("a", { ...services.link(services.notePage(note)), className: c.stamp }) {
             Time(time: note.createdAt, colored: true, services: services)
           }
         }
@@ -364,13 +365,18 @@ struct CollapseControl: View {
   var body: some View {
     let ts = services.i18n.ts
     Element("button", { type: "button", className: "_button", onClick: event => { event.stopPropagation(); services.setCollapsed(!collapsed) } }) {
+      if collapsed && settings.blur {
+        Element("span", { className: c.fade, "aria-hidden": "true" }) {
+          ProgressiveBlur(BlurProfile.linear({ from: "top", to: "bottom" }).easing("smooth"), { radius: 10, fadeMs: 0 })
+        }
+      }
       Text(collapsed ? ts.showMore : ts.showLess)
         .fontSize("0.8em")
         .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
         .background(collapsed ? (hovering ? theme.panelHighlight : theme.panel) : theme.popup)
         .cornerRadius(999)
         .shadow("rgb(0 0 0 / 20%)", 6, 0, 2)
-        .style({ display: "inline-block" })
+        .style({ display: "inline-block", position: "relative" })
     }
       .onHover { h in hovering = h }
       .animation(motion(settings, "ease"), value: hovering)
@@ -427,6 +433,7 @@ struct Article: View {
         ColorBar(color: appear.channel.color, m: m)
       }
       Avatar(user: appear.user, size: m.avatar, link: !input.mock, preview: !input.mock, services: services, settings: settings)
+        .className(c.portrait)
         .padding({ trailing: m.avatarGap })
         .style(settings.useStickyIcons ? { position: "sticky", top: `calc(${m.stickyTop}px + var(--MI-stickyTop, 0px))` } : {})
       VStack(alignment: .stretch, spacing: 0) {
@@ -444,7 +451,7 @@ struct Article: View {
           }
           if showBody {
             VStack(alignment: .stretch, spacing: 0) {
-              Element("div", {}) {
+              Element("div", { className: c.prose }) {
                 if appear.isHidden {
                   Text(`(${ts.private})`).opacity(0.5)
                 }
@@ -483,11 +490,11 @@ struct Article: View {
                 .style({ overflowWrap: "break-word" })
               if files.length > 0 && (!settings.showCwMedia || appear.cw == null || input.showContent) {
                 MediaList(files: files, user: appear.user, forceShow: false, services: services, settings: settings)
-                  .padding({ top: 8 })
+                  .padding({ top: 12 })
               }
               if appear.poll {
                 LivePoll(note: appear, services: services, settings: settings)
-                  .fontSize("80%")
+                  .fontSize("92%")
               }
               if services.urlPreviewEnabled() {
                 ForEach(input.urls, { id: url => url }) { url in
@@ -497,8 +504,9 @@ struct Article: View {
               if appear.renoteId {
                 SimpleNote(note: appear.renote ?? null, services: services, settings: settings, m: m)
                   .padding(m.quotePadding)
-                  .cornerRadius(8)
-                  .style({ border: `dashed 1px ${theme.renote}`, overflow: "clip", margin: "8px 0" })
+                  .className(c.quote)
+                  .cornerRadius(14)
+                  .style({ overflow: "clip", margin: "10px 0" })
               }
               if input.isLong {
                 CollapseControl(collapsed: input.collapsed, services: services, settings: settings)
@@ -573,7 +581,7 @@ struct Footer: View {
       .className(floating ? c.floating : c.actions)
       .style(floating
         ? { zIndex: 1, maxWidth: "calc(100% - 24px)", flexWrap: "wrap" }
-        : { position: "relative", flexWrap: "wrap", zIndex: 1, marginTop: "4px", marginBottom: `${m.footerBottom}px`, marginInlineStart: `-${inset}px`, justifyContent: m.footerSpread ? "space-between" : "flex-start", width: `calc(100% + ${inset}px)`, maxWidth: m.footerSpread ? 360 : "100%" })
+        : { position: "relative", flexWrap: "wrap", zIndex: 1, marginTop: "9px", marginBottom: `${m.footerBottom}px`, marginInlineStart: `-${inset}px`, justifyContent: m.footerSpread ? "space-between" : "flex-start", width: `calc(100% + ${inset}px)`, maxWidth: m.footerSpread ? `calc(100% + ${inset}px)` : "100%" })
       .withProps({ "data-hovered": String(hovering) })
   }
 }

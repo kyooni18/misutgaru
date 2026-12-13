@@ -44,6 +44,7 @@ export const identityServices: Pick<NoteServices,
 /** Preference snapshot shared by every native note; replaced when a value changes. */
 export const noteSettings = computed<NoteSettings>(() => Object.freeze({
 	animation: prefer.s.animation,
+	blur: prefer.s.useBlurEffect,
 	showActionsOnlyHover: prefer.s.showNoteActionsOnlyHover,
 	skipRender: prefer.s.skipNoteRender,
 	useStickyIcons: prefer.s.useStickyIcons,
