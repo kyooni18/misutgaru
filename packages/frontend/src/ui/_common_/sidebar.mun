@@ -2,230 +2,161 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
+import c from "./sidebar.module.scss"
 
-// Native Mün chrome of the shared sidebar: the account/search/compose head with
-// its customizable destination slots, and the bottom sheet with its fan dial. The Vue
-// host keeps account, preferences and window services; it passes plain inputs
-// and callbacks. Vue-owned leaves (latest notification, widgets) live in
-// sibling containers, never inside these islands.
+export function sidebarView(input, services) {
+  return Sidebar(input: input, services: services)
+}
 
-import { Element, State } from '@mun-ui/core'
-import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
-import c from './sidebar.module.scss'
-
-const cls = (...names) => names.filter(Boolean).join(' ')
-const icon = className => Element('i', { className: `${className} ti-fw`, 'aria-hidden': 'true' })
-const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const dot = () => Element('span', { className: c.dot, 'aria-hidden': 'true' })
-
-// ---- Fan dial geometry ---------------------------------------------------
-// Items ride the top arc of a large circle. A wide radius and a small step keep
-// the arc gentle and the icons close; beyond ±SPAN they leave the fan.
-const RADIUS = 360
-const STEP = 8 * Math.PI / 180
-const SPAN = 2.4
-
-struct FanLayout: Layout {
-  var current: Double = 0
-  var radius: Double = 440
-  var step: Double = 0.165
-  var height: Double = 112
-
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    return CGSize(width: proposal.width ?? 280, height: height)
+struct Sidebar: View {
+  let input
+  let services
+  var body: some View {
+    let t = input.text
+    let user = input.account
+    Element("nav", {
+      className: [c.root, input.rail && c.rail, input.drawer && c.drawer].filter(Boolean).join(" "),
+      "aria-label": t.navbar,
+    }) {
+      Element("div", { className: c.identity }) {
+        if user {
+          Element("button", {
+            type: "button", className: "_button " + c.account, "aria-label": t.account + ", @" + user.username,
+            title: "@" + user.username + "@" + user.host, "aria-haspopup": "menu",
+            onClick: event => services.accountMenu(event.currentTarget),
+          }) {
+            Element("img", { className: c.avatar, src: user.avatarUrl, alt: "", decoding: "async" })
+            if !input.rail {
+              Element("span", { className: c.name }) {
+                Element("strong", {}) { Text(user.name) }
+                Element("span", {}) { Text("@" + user.username + "@" + user.host) }
+              }
+              Glyph(icon: "ti ti-chevron-down")
+            }
+          }
+        }
+        if input.drawer {
+          Element("button", { type: "button", className: "_button " + c.edit, "aria-label": t.close, onClick: services.close }) {
+            Glyph(icon: "ti ti-x")
+          }
+        }
+      }
+      Element("div", { className: c.viewport }) {
+        Element("div", { className: c.links }) {
+          Destination(item: { key: "home", title: t.home, icon: "ti ti-home", active: input.homeActive }, input: input, services: services)
+          Destinations(items: input.primary, input: input, services: services)
+          Destination(item: { key: "widgets", title: t.widgets, icon: "ti ti-apps" }, input: input, services: services)
+          Element("div", {
+            className: c.group, role: "group", "aria-label": t.pinned,
+            onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },
+          }) {
+            Element("div", { className: c.groupTitle }) {
+              if !input.rail { Text(t.pinned) }
+              Element("button", {
+                type: "button", className: "_button " + c.edit, title: t.edit, "aria-label": t.edit,
+                onClick: event => services.editSlots(event.currentTarget),
+              }) {
+                Glyph(icon: "ti ti-adjustments-horizontal")
+              }
+            }
+            Destinations(items: input.slots, input: input, services: services)
+          }
+          Destinations(items: input.secondary, input: input, services: services)
+        }
+        if input.blur {
+          Element("div", { className: c.top, "aria-hidden": "true" }) {
+            sidebarBlurView({ kind: "top" })
+          }
+        }
+      }
+      Element("div", { className: c.dock }) {
+        if input.blur {
+          Element("div", { className: c.bottom, "aria-hidden": "true" }) {
+            sidebarBlurView({ kind: "bottom" })
+          }
+        }
+        Element("button", {
+          type: "button", className: "_button " + c.compose,
+          title: t.note, "aria-label": t.note, "data-testid": "open-post-form", onClick: services.compose,
+        }) {
+          Glyph(icon: "ti ti-pencil")
+          if !input.rail { Text(t.note) }
+        }
+      }
+    }
   }
+}
 
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    subviews.forEach((subview, index) => {
-      const angle = (index - current) * step
-      subview.place(at: CGPoint(x: bounds.midX + radius * Math.sin(angle), y: bounds.minY + 36 + radius * (1 - Math.cos(angle))),
-                    anchor: .center, proposal: .unspecified)
+struct Destinations: View {
+  let items
+  let input
+  let services
+  var body: some View {
+    ForEach(items, { id: item => item.key }) { item in
+      Destination(item: item, input: input, services: services)
+    }
+  }
+}
+
+struct Glyph: View {
+  let icon
+  var body: some View {
+    Element("i", { className: icon + " ti-fw", "aria-hidden": "true" })
+  }
+}
+
+struct Destination: View {
+  let item
+  let input
+  let services
+  var body: some View {
+    let label = item.indicated ? item.title + ", " + input.text.unread + (item.count ? " " + item.count : "") : item.title
+    Element("button", {
+      type: "button", className: "_button " + c.destination, title: label, "aria-label": label,
+      "aria-current": item.active ? "page" : undefined,
+      "aria-pressed": item.key === "widgets" && input.widgetsVisible != null ? String(input.widgetsVisible) : undefined,
+      onClick: event => {
+        if (item.key === "home") services.home()
+        else if (item.key === "widgets") services.widgets()
+        else services.open(item.key, event.currentTarget)
+      },
+    }) {
+      Glyph(icon: item.icon)
+      Element("span", { className: c.label }) { Text(item.title) }
+      if item.indicated {
+        Element("span", { className: c.badge, "aria-hidden": "true" }) {
+          if item.count { Text(item.count) }
+        }
+      }
+    }
+  }
+}
+
+export function sidebarBlurView(input) {
+  return Edge(kind: input.kind === "sheet" ? "bottom" : input.kind)
+}
+
+struct Edge: View {
+  let kind
+  var body: some View {
+    let from = kind === "top" ? "bottom" : kind === "bottom" ? "top" : "leading"
+    let to = kind === "backdrop" ? "trailing" : kind
+    ProgressiveBlur(BlurProfile.linear({ from: from, to: to }).easing("smooth"), { radius: 20, fadeMs: 0 })
+  }
+}
+
+export function sidebarPreviewView(input, services) {
+  return Preview(input: input, services: services)
+}
+
+struct Preview: View {
+  let input
+  let services
+  var body: some View {
+    Element("button", {
+      type: "button", className: "_button " + c.preview, "aria-label": input.label,
+      title: input.label, onClick: services.open,
     })
   }
-}
-
-// One controller per mounted sheet. `current` is continuous while the dial is
-// dragged or wheeled and snaps to the nearest item once the gesture ends.
-const PX_PER_ITEM = 36
-function dialController(count) {
-  const current = State(0)
-  const dragging = State(false)
-  let snapTimer = 0, drag = null, moved = false
-  const clampTo = v => Math.min(count() - 1, Math.max(0, v))
-  const snap = () => { dragging.value = false; current.value = clampTo(Math.round(current.value)) }
-  const move = dir => { current.value = clampTo(Math.round(current.value) + dir) }
-  return {
-    current, dragging, move,
-    clamp() { if (current.value > count() - 1) current.value = Math.max(0, count() - 1) },
-    wheel(event) {
-      // Never let turning the dial scroll anything behind it.
-      event.preventDefault(); event.stopPropagation()
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
-      if (delta === 0) return
-      const px = event.deltaMode === 1 ? delta * 16 : event.deltaMode === 2 ? delta * 200 : delta
-      dragging.value = true
-      current.value = clampTo(current.value + px / PX_PER_ITEM)
-      clearTimeout(snapTimer)
-      snapTimer = setTimeout(snap, 140)
-    },
-    down(event) {
-      if (event.button !== 0) return
-      drag = { x: event.clientX, from: current.value, id: event.pointerId, el: event.currentTarget }
-      moved = false
-    },
-    pointerMove(event) {
-      if (drag == null || event.pointerId !== drag.id) return
-      const dx = event.clientX - drag.x
-      if (!moved) {
-        if (Math.abs(dx) < 5) return
-        // Capture only once it is a drag, so plain clicks still reach the item.
-        moved = true
-        dragging.value = true
-        drag.el.setPointerCapture?.(drag.id)
-      }
-      current.value = clampTo(drag.from - dx / PX_PER_ITEM)
-    },
-    up() { if (drag == null) return; drag = null; if (moved) snap() },
-    consumeDrag() { const was = moved; moved = false; return was },
-    dispose() { clearTimeout(snapTimer) },
-  }
-}
-
-// ---- Head ----------------------------------------------------------------
-export function sidebarHeadView(inputs, services) {
-  const me = inputs.account
-  return Element('div', { className: c.head },
-    Element('button', { className: cls('_button', c.account), onClick: event => services.accountMenu(event.currentTarget), 'aria-label': inputs.text.account },
-      me.avatarUrl ? Element('img', { className: c.avatar, src: me.avatarUrl, alt: '', decoding: 'async' }) : Element('span', { className: c.avatar }),
-      Element('span', { className: c.accountText },
-        Element('span', { className: c.name }, me.name),
-        Element('span', { className: c.handle }, `@${me.username}`),
-        Element('span', { className: c.host }, inputs.host))),
-    Element('div', { className: c.headActions },
-      Element('button', {
-        className: cls('_button', c.headAction, inputs.homeActive && c.headActionActive),
-        onClick: () => services.home(), 'aria-label': inputs.text.home, title: inputs.text.home,
-        'aria-current': inputs.homeActive ? 'page' : undefined,
-      }, icon('ti ti-home')),
-      Element('button', { className: cls('_button', c.headAction, inputs.compact && c.searchLabeled), onClick: event => services.open('search', event.currentTarget), 'aria-label': inputs.text.search, title: inputs.text.search },
-        icon('ti ti-search'), inputs.compact ? Element('span', {}, inputs.text.search) : null)),
-    slots(inputs, services),
-    Element('button', { className: cls('_button', c.compose), onClick: event => services.compose(event.currentTarget) },
-      icon('ti ti-pencil'), Element('span', {}, inputs.text.note)))
-}
-
-// Four customizable destination slots as an icon row; right-click edits them.
-function slots(inputs, services) {
-  const keydown = event => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-    if (!step) return
-    const buttons = [...event.currentTarget.querySelectorAll('button')]
-    event.preventDefault()
-    buttons[(buttons.indexOf(document.activeElement) + step + buttons.length) % buttons.length]?.focus()
-  }
-  return Element('nav', {
-    className: c.slots, 'aria-label': inputs.text.slots, onKeydown: keydown,
-    onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },
-  }, ...inputs.slots.map(item => Element('button', {
-    className: cls('_button', c.slot, item.active && c.slotActive),
-    'aria-label': item.title, title: item.title, 'aria-current': item.active ? 'page' : undefined,
-    onClick: event => services.open(item.key, event.currentTarget),
-  }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)))
-}
-
-// ---- Empty notification slot ---------------------------------------------
-// Shown until the first notification arrives; opens the notifications page.
-export function sidebarNotificationEmptyView(inputs, services) {
-  return Element('button', { className: cls('_button', c.notificationEmpty), onClick: () => services.openNotifications() },
-    icon('ti ti-bell'), Element('span', {}, inputs.text))
-}
-
-// ---- Edge blurs ----------------------------------------------------------
-// Scroll edges, the widget area and the sheet boundary share one view; the
-// host positions the box. A linear profile ramps from 0 at `from` to full at `to`. `veil` is the uniform notification hover veil.
-export function sidebarBlurView(inputs) {
-  const fadeMs = inputs.animated === false || reduced() ? 0 : 260
-  const amount = inputs.amount ?? 1
-  // The veil ramps in from the top so the notification stays legible above the label.
-  if (inputs.kind === 'veil') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 20, amount, fadeMs })
-  if (inputs.kind === 'backdrop') return ProgressiveBlur(BlurProfile.linear({ from: 'leading', to: 'trailing' }).easing('easeOut'), { radius: 14, amount, fadeMs })
-  if (inputs.kind === 'sheet') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('smooth'), { radius: 22, amount, fadeMs })
-  if (inputs.kind === 'bottom') return ProgressiveBlur(BlurProfile.linear({ from: 'top', to: 'bottom' }).easing('easeIn'), { radius: 18, amount, fadeMs })
-  return ProgressiveBlur(BlurProfile.linear({ from: 'bottom', to: 'top' }).easing('smooth'), { radius: 16, amount, fadeMs })
-}
-
-// ---- Bottom sheet ---------------------------------------------------------
-function expandedList(inputs, services) {
-  return Element('div', { className: c.sheetList, role: 'list' },
-    ...inputs.items.map(item => Element('button', {
-      role: 'listitem', className: cls('_button', c.row),
-      onClick: event => services.open(item.key, event.currentTarget),
-    }, icon(item.icon), Element('span', { className: c.rowText }, item.title), item.indicated ? dot() : null).keyed(item.key)))
-}
-
-function fan(inputs, services, dial, id) {
-  const items = inputs.items
-  const now = dial.current.value
-  const near = Math.round(now)
-  const selected = items[near]
-  let el = null
-  const listen = node => {
-    if (el === node) return
-    el?.removeEventListener('wheel', dial.wheel)
-    el = node
-    el?.addEventListener('wheel', dial.wheel, { passive: false })
-  }
-  const keydown = event => {
-    const keys = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }
-    if (keys[event.key]) { event.preventDefault(); dial.move(keys[event.key]) }
-    else if (event.key === 'Home') { event.preventDefault(); dial.current.value = 0 }
-    else if (event.key === 'End') { event.preventDefault(); dial.current.value = items.length - 1 }
-    else if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); services.open(selected.key, event.currentTarget) }
-  }
-  return Element('div', {
-    ref: listen, className: cls(c.dial, dial.dragging.value && c.dialDragging), role: 'listbox', tabIndex: 0,
-    'aria-label': inputs.text.more, 'aria-activedescendant': `${id}-${selected?.key}`,
-    onKeydown: keydown, onPointerdown: dial.down, onPointermove: dial.pointerMove,
-    onPointerup: dial.up, onPointercancel: dial.up,
-  },
-    Element('div', { className: c.dialLabel, 'aria-hidden': 'true' }, selected?.title ?? ''),
-    FanLayout({ current: now, radius: RADIUS, step: STEP, height: 76 },
-      ...items.map((item, index) => {
-        const d = Math.abs(index - now)
-        const gone = d > SPAN
-        return Element('button', {
-          id: `${id}-${item.key}`, role: 'option', 'aria-selected': String(index === near), tabIndex: -1,
-          className: cls('_button', c.dialItem, index === near && c.dialCurrent),
-          'aria-label': item.title, 'aria-hidden': gone ? 'true' : undefined,
-          style: {
-            transform: `rotate(${(index - now) * STEP}rad) scale(${Math.max(0.45, 1 - 0.2 * d)})`,
-            opacity: gone ? 0 : Math.max(0, 1 - 0.36 * d),
-            zIndex: String(100 - Math.round(d * 10)),
-            pointerEvents: gone ? 'none' : undefined,
-          },
-          onClick: event => {
-            if (dial.consumeDrag()) return
-            dial.current.value = index
-            services.open(item.key, event.currentTarget)
-          },
-        }, icon(item.icon), item.indicated ? dot() : null).keyed(item.key)
-      })))
-}
-
-let sheetSeq = 0
-export function sidebarSheetView(inputs, services, local) {
-  local.dial ??= dialController(() => local.count)
-  local.id ??= `mk-sidebar-dial-${sheetSeq++}`
-  local.count = inputs.items.length
-  local.dial.clamp()
-  const expanded = inputs.expanded
-  return Element('div', { className: cls(c.sheet, expanded && c.sheetExpanded) },
-    // Collapsed, the dial floats with no background; only the expanded list gets a surface.
-    expanded ? Element('div', { className: c.sheetBlur, 'aria-hidden': 'true' }, sidebarBlurView({ kind: 'sheet', animated: inputs.animated })).keyed('blur') : null,
-    Element('button', {
-      className: cls('_button', c.grip), 'aria-expanded': String(expanded),
-      'aria-label': expanded ? inputs.text.collapse : inputs.text.expand,
-      onClick: () => services.toggle(),
-    }, icon(expanded ? 'ti ti-chevron-down' : 'ti ti-chevron-up')),
-    expanded ? expandedList(inputs, services).keyed('list') : fan(inputs, services, local.dial, local.id).keyed('dial'))
 }

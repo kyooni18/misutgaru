@@ -18,7 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		@click="drawerMenuShowing = false"
 		@touchstart.passive="drawerMenuShowing = false"
 	>
-		<MunIsland :class="$style.drawerBlur" :load="loadSidebarBlur" :inputs="drawerBlurInputs" aria-hidden="true"/>
+		<MunIsland v-if="prefer.s.useBlurEffect" :class="$style.drawerBlur" :load="loadSidebarBlur" :inputs="drawerBlurInputs" aria-hidden="true"/>
 	</div>
 </Transition>
 
@@ -28,8 +28,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:enterFromClass="prefer.s.animation ? $style.transition_menuDrawer_enterFrom : ''"
 	:leaveToClass="prefer.s.animation ? $style.transition_menuDrawer_leaveTo : ''"
 >
-	<div v-if="drawerMenuShowing" :class="$style.menuDrawer">
-		<XSidebar style="height: 100%;" :asDrawer="true" @navigate="drawerMenuShowing = false"/>
+	<div v-if="drawerMenuShowing" ref="drawer" :class="$style.menuDrawer" role="dialog" aria-modal="true" :aria-label="i18n.ts.navbar" tabindex="-1" @keydown.tab="cycleFocus" @keydown.esc.stop="drawerMenuShowing = false">
+		<XSidebar style="height: 100%;" :asDrawer="true" @navigate="drawerMenuShowing = false" @widgets="drawerMenuShowing = false; widgetsShowing = true"/>
 	</div>
 </Transition>
 
@@ -55,11 +55,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:enterFromClass="prefer.s.animation ? $style.transition_widgetsDrawer_enterFrom : ''"
 	:leaveToClass="prefer.s.animation ? $style.transition_widgetsDrawer_leaveTo : ''"
 >
-	<div v-if="widgetsShowing" :class="$style.widgetsDrawer">
+	<div v-if="widgetsShowing" ref="widgetsDrawer" :class="$style.widgetsDrawer" tabindex="-1" role="dialog" aria-modal="true" :aria-label="i18n.ts.widgets" @keydown.tab="cycleFocus" @keydown.esc.stop="widgetsShowing = false">
 		<MkProgressiveBlur/>
 		<div :class="$style.widgetsDrawerBody">
 			<button class="_button" :class="$style.widgetsCloseButton" :aria-label="i18n.ts.close" @click="widgetsShowing = false"><i class="ti ti-x"></i></button>
-			<XWidgets/>
+			<XActivity v-if="useActivity" :class="$style.activity" @navigate="widgetsShowing = false"/>
+			<XWidgets v-else/>
 		</div>
 	</div>
 </Transition>
@@ -109,7 +110,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, ref, TransitionGroup } from 'vue';
+import { defineAsyncComponent, ref, TransitionGroup, useTemplateRef, watch } from 'vue';
 import * as Misskey from 'misskey-js';
 import { swInject } from './sw-inject.js';
 import XNotification from './notification.vue';
@@ -133,10 +134,41 @@ const drawerBlurInputs = Object.freeze({ kind: 'backdrop' as const });
 import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
 
 const XStreamIndicator = defineAsyncComponent(() => import('./stream-indicator.vue'));
+const XActivity = defineAsyncComponent(() => import('./activity.vue'));
 const XWidgets = defineAsyncComponent(() => import('./widgets.vue'));
 
 const drawerMenuShowing = defineModel<boolean>('drawerMenuShowing');
 const widgetsShowing = defineModel<boolean>('widgetsShowing');
+
+defineProps<{ useActivity?: boolean }>();
+
+// Keep the click-away backdrop interactive while cycling focus within this drawer.
+function cycleFocus(event: KeyboardEvent) {
+	if (event.defaultPrevented || !(event.currentTarget instanceof HTMLElement)) return;
+	const panel = event.currentTarget;
+	const stops = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]'))
+		.filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length > 0);
+	const start = stops[0];
+	const end = stops.at(-1);
+	if (!start || event.target === panel || event.target === (event.shiftKey ? start : end)) {
+		event.preventDefault();
+		(event.shiftKey ? end : start)?.focus();
+	}
+}
+
+const drawer = useTemplateRef('drawer');
+const widgetsDrawer = useTemplateRef('widgetsDrawer');
+watch([drawer, widgetsDrawer], ([menu, widgets], _, cleanup) => {
+	const panel = widgets ?? menu;
+	if (!panel) return;
+	const trigger = window.document.activeElement;
+	panel.focus({ preventScroll: true });
+	cleanup(() => {
+		if (trigger instanceof HTMLElement && (panel.contains(window.document.activeElement) || window.document.activeElement === window.document.body)) {
+			trigger.focus({ preventScroll: true });
+		}
+	});
+}, { flush: 'post' });
 
 const dev = _DEV_;
 
@@ -287,13 +319,14 @@ if ($i) {
 	top: 0;
 	left: 0;
 	z-index: 1001;
-	width: 310px;
+	width: min(100vw, 340px);
 	height: 100dvh;
 	// Edge ProgressiveBlur lives outside the scroller so it is not clipped.
 	isolation: isolate;
 	background: var(--MI_THEME-bg);
 }
 
+.activity { height: calc(100% - 52px); }
 .widgetsDrawerBody {
 	height: 100%;
 	padding: calc(var(--MI-margin) + env(safe-area-inset-top, 0px)) var(--MI-margin) calc(var(--MI-margin) + env(safe-area-inset-bottom, 0px)) !important;
@@ -308,10 +341,9 @@ if ($i) {
 	margin: 0 auto;
 }
 
-@media (min-width: 370px) {
-	.widgetsCloseButton {
-		display: none;
-	}
+.widgetsCloseButton {
+	min-width: 44px;
+	min-height: 44px;
 }
 
 .notifications {

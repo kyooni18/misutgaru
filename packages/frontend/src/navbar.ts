@@ -210,12 +210,7 @@ export const navbarItemDef = reactive<{
 	},
 });
 
-/**
- * Sidebar list (the user-customizable vertical list between the latest
- * notification and the widget area). There is no editing screen yet: once one
- * exists it should store keys of `navbarItemDef` under `sidebarListPrefKey` in
- * miLocalStorage-compatible preferences and this getter picks them up.
- */
+/** Initial order for the four customizable sidebar pins. */
 export const sidebarListDefault = ['chat', 'drive', 'clips', 'channels'] as const;
 
 export function getSidebarListKeys(stored?: readonly string[] | null): string[] {
@@ -223,5 +218,5 @@ export function getSidebarListKeys(stored?: readonly string[] | null): string[] 
 	return keys.filter(key => navbarItemDef[key] != null);
 }
 
-/** Keys shown in the sidebar's bottom sheet / dial, in order. */
+/** Secondary destinations, after removing pinned duplicates. */
 export const sidebarSheetKeys = ['settings', 'followRequests', 'explore', 'announcements', 'ui', 'controlPanel', 'more'] as const;

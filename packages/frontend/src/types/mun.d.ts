@@ -12,9 +12,8 @@ declare module '*.mun' {
  export function menuView(menu: import('../hybrid/menu.js').NativeMenu): import('@mun-ui/core').ViewGraphValue;
  export function navbarScrollBlurView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
  export function navbarBlurView(drawer?: boolean, animated?: boolean): import('@mun-ui/core').ViewGraphValue;
- export function sidebarHeadView(inputs: import('../hybrid/sidebar.js').SidebarHeadInputs, services: import('../hybrid/sidebar.js').SidebarHeadServices): import('@mun-ui/core').ViewGraphValue;
- export function sidebarSheetView(inputs: import('../hybrid/sidebar.js').SidebarSheetInputs, services: import('../hybrid/sidebar.js').SidebarSheetServices, local: Record<string, unknown>): import('@mun-ui/core').ViewGraphValue;
- export function sidebarNotificationEmptyView(inputs: import('../hybrid/sidebar.js').SidebarNotificationEmptyInputs, services: import('../hybrid/sidebar.js').SidebarNotificationEmptyServices): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarView(inputs: import('../hybrid/sidebar.js').SidebarInputs, services: import('../hybrid/sidebar.js').SidebarServices): import('@mun-ui/core').ViewGraphValue;
+ export function sidebarPreviewView(inputs: import('../hybrid/sidebar.js').PreviewInputs, services: import('../hybrid/sidebar.js').PreviewServices): import('@mun-ui/core').ViewGraphValue;
  export function sidebarBlurView(inputs: import('../hybrid/sidebar.js').SidebarBlurInputs): import('@mun-ui/core').ViewGraphValue;
  export function announcementsView(inputs: import('../hybrid/announcements.js').AnnouncementsInputs, services: import('../hybrid/announcements.js').AnnouncementsServices): import('@mun-ui/core').ViewGraphValue;
  export function streamIndicatorView(inputs: import('../hybrid/stream-indicator.js').StreamIndicatorInputs, services: import('../hybrid/stream-indicator.js').StreamIndicatorServices): import('@mun-ui/core').ViewGraphValue;

@@ -2,290 +2,165 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-
-// Styles for the Mün sidebar islands (sidebar.mun). Calm, borderless, and
-// built on theme variables so light themes keep working.
-
-.head {
+.root {
+	--gutter: 10px;
+	--dock: calc(78px + env(safe-area-inset-bottom, 0px));
 	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	grid-template-areas: "account search" "slots slots" "compose compose";
-	gap: 8px;
-	padding: 12px 0 8px;
+	grid-template-rows: auto minmax(0, 1fr);
+	height: 100%;
+	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
+	background: var(--MI_THEME-panel);
+	border-radius: 28px;
+	box-shadow: 0 0 0 1px var(--MI-hairline), 0 6px 24px -12px var(--MI_THEME-shadow);
+	overflow: hidden;
 }
-
-.account {
-	grid-area: account;
+.drawer {
+	background: transparent;
+	border-radius: 0;
+	box-shadow: none;
+}
+.identity {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	min-height: 44px;
-	min-width: 0;
-	padding: 4px;
-	border-radius: 12px;
-	text-align: left;
-
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
+	padding: 12px var(--gutter) 0;
 }
-
-.avatar {
-	flex: none;
-	width: 36px;
-	height: 36px;
-	border-radius: 50%;
-	object-fit: cover;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
-}
-
-.accountText {
-	display: grid;
-	min-width: 0;
-	line-height: 1.25;
-
-	> span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
-.name { font-weight: 700; }
-.handle { font-size: 0.85em; opacity: 0.7; }
-.host { font-size: 0.75em; opacity: 0.5; }
-
-.headActions {
-	grid-area: search;
-	align-self: start;
-	display: flex;
-	gap: 2px;
-}
-
-.headAction {
-	align-self: start;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	min-width: 40px;
-	height: 40px;
-	border-radius: 20px;
-	font-size: 1.1em;
-
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.06); }
-	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
-}
-
-.headActionActive { color: var(--MI_THEME-accent); }
-
-.searchLabeled {
-	padding: 0 14px;
-	font-size: 0.95em;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.06);
-}
-
-.slots {
-	grid-area: slots;
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.slot {
-	position: relative;
-	display: grid;
-	place-items: center;
-	height: 40px;
-	border-radius: 12px;
-	font-size: 1.25em;
-
-	> i { opacity: 0.8; }
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); > i { opacity: 1; } }
-	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
-	> .dot { position: absolute; top: 8px; left: calc(50% + 7px); }
-}
-
-.slotActive { color: var(--MI_THEME-accent); > i { opacity: 1; } }
-
-.compose {
-	grid-area: compose;
-	display: flex;
-	align-items: center;
-	justify-content: flex-start;
-	gap: 10px;
-	height: 40px;
-	padding: 0 14px;
-	border-radius: 12px;
-	font-weight: 700;
-	color: var(--MI_THEME-fgOnAccent);
-	background: var(--MI_THEME-accent);
-
-	&:hover { filter: brightness(1.08); }
-}
-
-.list {
-	display: grid;
-	gap: 0;
-	padding: 2px 0 4px;
-}
-
-.row {
-	position: relative;
+.identity .account, .links .destination, .dock .compose {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 40px;
-	padding: 0 12px;
-	border-radius: 10px;
-	text-align: left;
-	font-size: 0.95em;
-
-	> i { font-size: 1.15em; opacity: 0.85; }
-
-	&:hover { background: color(from var(--MI_THEME-fg) srgb r g b / 0.05); }
-	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -2px; }
-}
-
-.rowActive {
-	color: var(--MI_THEME-accent);
-	background: color(from var(--MI_THEME-accent) srgb r g b / 0.1);
-}
-
-.rowText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--MI_THEME-indicator);
-}
-
-// ---- Sheet ----
-.sheet {
-	position: relative;
-	padding-bottom: env(safe-area-inset-bottom);
-}
-
-// The blur sits above the content behind and under the sheet's own controls;
-// it grows past the sheet top so the boundary is a gradient, not an edge.
-.sheetBlur {
-	position: absolute;
-	left: 0;
-	right: 0;
-	top: -72px;
-	bottom: 0;
-	pointer-events: none;
-	z-index: -1;
-}
-
-.grip {
-	display: flex;
-	align-items: center;
-	justify-content: center;
+	min-width: 0;
 	width: 100%;
-	height: 20px;
-
-	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -4px; border-radius: 10px; }
+	box-sizing: border-box;
+	min-height: 46px;
+	border-radius: 16px;
+	padding: 8px 14px;
+	text-align: start;
+	font-weight: 520;
 }
-
-.grip > i {
-	font-size: 1.05em;
-	opacity: 0.55;
-	transition: opacity .15s ease;
+.identity .account { padding: 8px; gap: 9px; }
+.avatar {
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	object-fit: cover;
+	flex: none;
 }
-
-.grip:hover > i { opacity: 1; }
-
-// Expanding and collapsing swap the dial and the list; each enters with a
-// short rise so the change reads as one sheet growing or settling.
-@keyframes sbSheetIn {
-	from { opacity: 0; transform: translateY(14px); clip-path: inset(30% 0 0 0); }
-	to { opacity: 1; transform: none; clip-path: inset(0); }
-}
-
-@keyframes sbDialIn {
-	from { opacity: 0; transform: translateY(-10px); }
-	to { opacity: 1; transform: none; }
-}
-
-.sheetList {
+.name {
 	display: grid;
-	gap: 2px;
-	max-height: min(52dvh, 420px);
+	min-width: 0;
+	flex: 1;
+	gap: 3px;
+	span { font-size: .8em; }
+	> * { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+}
+.viewport { position: relative; min-height: 0; }
+.links {
+	height: 100%;
+	box-sizing: border-box;
 	overflow: auto;
 	overscroll-behavior: contain;
-	padding: 2px 14px 14px;
-	animation: sbSheetIn .3s cubic-bezier(.2, .8, .2, 1);
+	scrollbar-width: thin;
+	scroll-padding-block: 20px var(--dock);
+	padding: 18px var(--gutter) var(--dock);
 }
-
-// ---- Fan dial ----
-// No background and no rectangular blur: a horizontal mask fades the fan edge.
-.dial {
+.links .destination {
 	position: relative;
-	background: none;
-	height: 92px;
-	overflow: hidden;
-	touch-action: none;
-	cursor: grab;
-	animation: sbDialIn .26s cubic-bezier(.2, .8, .2, 1);
-	user-select: none;
-	mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent);
-	outline: none;
+	margin-bottom: 2px;
 
-	&:focus-visible .dialCurrent { outline: 2px solid var(--MI_THEME-focus); outline-offset: 2px; }
-
-	// Slots are positioned by FanLayout; glide between placements.
-	> [data-mun="Layout"] > div { transition: left .26s cubic-bezier(.2, .8, .2, 1), top .26s cubic-bezier(.2, .8, .2, 1); }
+	&[aria-pressed=true] { background: var(--MI-hairline); }
+	&[aria-current] {
+		background: color-mix(in srgb, var(--MI_THEME-accent) 17%, var(--MI_THEME-panel));
+		font-weight: 700;
+		box-shadow: inset 3px 0 currentColor;
+	}
 }
-
-.dialItem {
-	position: relative;
+.label { overflow-wrap: anywhere; }
+.group {
+	border-block: 1px solid var(--MI-hairline);
+	margin-block: 12px;
+	padding-bottom: 10px;
+}
+.groupTitle {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
-	border-radius: 10px;
-	font-size: 1.1em;
-	background: none !important;
-	transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .26s ease;
-
-	.dot { position: absolute; top: 3px; right: 3px; }
+	justify-content: space-between;
+	padding-inline-start: 14px;
+	font-size: .84em;
+	font-weight: 650;
 }
-
-.dialCurrent { color: var(--MI_THEME-accent); font-size: 1.25em; }
-
-.dialLabel {
+.root .edit {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	flex: none;
+}
+.badge {
+	margin-inline-start: auto;
+	min-width: 8px;
+	min-height: 8px;
+	border-radius: 30px;
+	background: var(--MI_THEME-fg);
+	color: var(--MI_THEME-panel);
+	font-size: 12px;
+	font-weight: 650;
+	&:not(:empty) { padding: 2px 6px; }
+}
+.top, .bottom {
 	position: absolute;
-	left: 0;
-	right: 0;
-	top: 2px;
-	text-align: center;
-	font-size: 0.8em;
-	font-weight: 600;
+	inset-inline: 0;
+	pointer-events: none;
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
+}
+.top { top: 0; height: 18px; }
+.bottom { inset-block: -12px 0; }
+.dock {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 12px calc(var(--gutter) + 4px) calc(14px + env(safe-area-inset-bottom, 0px));
+	background: linear-gradient(transparent, var(--MI_THEME-panel) 68%);
 	pointer-events: none;
 }
-
-// Follow the finger exactly while dragging; glide only on snap.
-.dialDragging {
-	cursor: grabbing;
-
-	.dialItem, > [data-mun="Layout"] > div { transition: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.sheetList, .dial { animation: none; }
-	.dialItem, .dial > [data-mun="Layout"] > div { transition: none; }
-}
-
-// Empty notification slot (the filled card stays a Vue leaf in sidebar.vue).
-.notificationEmpty {
+.dock .compose {
+	pointer-events: auto;
 	position: relative;
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	box-sizing: border-box;
-	width: 100%;
-	min-height: 36px;
-	padding: 0 14px;
-	border-radius: 12px;
-	overflow: hidden;
-	text-align: left;
-	opacity: 0.7;
-	background: color(from var(--MI_THEME-fg) srgb r g b / 0.04);
+	justify-content: center;
+	border-radius: 28px;
+	background: var(--MI_THEME-fg);
+	color: var(--MI_THEME-panel);
+	font-weight: 650;
+	box-shadow: 0 5px 14px var(--MI_THEME-shadow);
+}
+.root button, .preview {
+	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+	&:active { opacity: .78; }
+}
+.preview { width: 100%; height: 100%; border-radius: 20px; }
+@media (hover: hover) {
+	.root button:hover:not(.compose), .preview:hover { background: var(--MI-hairlineStrong); }
+	.compose:hover { filter: brightness(1.15); }
+}
+.rail {
+	--gutter: 5px;
+	.links { scrollbar-width: none; }
+	.account, .groupTitle { justify-content: center; padding-inline: 0; }
+	.destination {
+		flex-direction: column;
+		justify-content: center;
+		gap: 4px;
+		padding: 9px 2px;
+		font-size: 11px;
+		text-align: center;
+		i { font-size: 17px; }
+	}
+	.label {
+		max-width: 100%;
+		text-overflow: ellipsis;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
+	.compose { width: 48px; height: 48px; margin-inline: auto; }
 }
