@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { floatingBarView } from "../../components/global/MkPageHeader.actions.mun"
-import { primaryAction, destination } from "../../components/MkMaterial.mun"
 import c from "./mobile-post-button.module.scss"
 import { motion } from "../../hybrid/motion.js"
 
@@ -35,7 +34,6 @@ struct MobileControls: View {
                 Element("span", { className: c.unread, "aria-hidden": "true" })
               }
             }
-              .modifier(destination(input.section === item.key))
           }
         }
         Compose(label: input.label, action: services.post, tucked: false, animation: input.animation)
@@ -73,9 +71,6 @@ struct Compose: View {
     }) {
       Element("i", { className: "ti ti-pencil", "aria-hidden": "true" })
     }
-    .modifier(primaryAction())
-    .style({ width: "52px", height: "52px" })
-    .cornerRadius(999)
     .style({ filter: pressed ? "brightness(0.94)" : hovering ? "brightness(1.08)" : "brightness(1)" })
     .scaleEffect(pressed ? 0.95 : 1)
     .animation(motion(animation, "feedback"), value: hovering || pressed)

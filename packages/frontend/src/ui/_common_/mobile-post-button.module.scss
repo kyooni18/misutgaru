@@ -2,16 +2,29 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+@use '../../control-depth' as depth;
+
 .root {
 	position: fixed;
 	z-index: 10;
 	right: 16px;
 	bottom: max(16px, env(safe-area-inset-bottom, 0px));
-	display: grid;
-	place-items: center;
-	box-sizing: border-box;
-	&.tucked { pointer-events: none; }
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	border-radius: 100%;
+	font-size: var(--body);
+	color: var(--MI_THEME-fgOnAccent);
+	background: var(--MI_THEME-accent);
+
+	// Tucked while reading down the feed; the view animates opacity and offset.
+	&.tucked {
+		pointer-events: none;
+	}
 }
+
 .bottom {
 	position: fixed;
 	z-index: 10;
@@ -20,30 +33,60 @@
 	align-items: center;
 	justify-content: center;
 	gap: 12px;
-	padding: 8px 8px max(8px, env(safe-area-inset-bottom, 0px));
-	background: var(--paper);
-	border-top: 1px solid var(--rule);
-	.root { position: relative; inset: auto; }
+	padding: 12px 8px max(12px, env(safe-area-inset-bottom, 0px));
+	pointer-events: none;
+	.root {
+		position: relative;
+		inset: auto;
+		background: var(--sun);
+		color: var(--MI_THEME-fgOnAccent);
+		pointer-events: auto;
+		@include depth.raised;
+		&:active { @include depth.recessed; }
+	}
 }
-.blur { display: none; }
-.dock { display: flex; gap: 2px; }
+.blur {
+	position: absolute;
+	inset: -14px 0 0;
+	z-index: -1;
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) { display: none; }
+}
+.dock {
+	display: flex;
+	gap: 2px;
+	padding: 4px;
+	border-radius: 0;
+	pointer-events: auto;
+	background: var(--MI_THEME-panel);
+}
+.bottom:has(.blur [data-pb-quality="full"]) .dock {
+	@media (prefers-reduced-transparency: no-preference) {
+		background: var(--paper);
+	}
+}
 .dock .destination {
 	position: relative;
 	display: grid;
 	place-items: center;
-	box-sizing: border-box;
 	width: clamp(44px, 17vw, 68px);
-	&[aria-current] { background: var(--paper-2); }
+	height: 44px;
+	border-radius: 0;
+	font-size: var(--body);
+	&[aria-current] {
+		background: var(--paper-2);
+		outline: 1px solid var(--rule-strong);
+		font-weight: 700;
+		@include depth.recessed;
+	}
 }
 .unread {
 	position: absolute;
-	top: 6px;
-	inset-inline-end: 9px;
+	top: 7px;
+	inset-inline-end: 10px;
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
-	background: var(--sun);
-	outline: 1px solid var(--ink);
+	background: var(--MI_THEME-indicator);
 }
 .root:focus-visible, .destination:focus-visible {
 	outline: 2px solid currentColor;
@@ -57,3 +100,7 @@
 :global(body):has([data-bottom-tabs]) .root {
 	bottom: calc(76px + env(safe-area-inset-bottom, 0px));
 }
+
+.bottom { background: var(--paper); border-top: 1px solid var(--rule); }
+.blur { display: none; }
+.unread { outline: 1px solid var(--ink); }

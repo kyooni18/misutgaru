@@ -7,7 +7,6 @@ import { tabsView } from "../MkTabs.mun"
 import { Avatar } from "../MkNote.parts.mun"
 import { mfmView } from "../MkNote.mfm.mun"
 import { userOnlineIndicatorView } from "../MkUserOnlineIndicator.mun"
-import { destination } from "../MkMaterial.mun"
 import c from "./MkPageHeader.module.scss"
 import { motionPresets } from "../../hybrid/motion.js"
 import bar from "./MkPageHeader.actions.module.scss"
@@ -159,9 +158,6 @@ struct FeedBar: View {
                 }
               }
             }
-              .modifier(destination(filter.enabled))
-              .padding({ top: 8, bottom: 8, leading: 12, trailing: 12 })
-              .foregroundStyle(filter.disabled ? "var(--ink-2)" : "var(--ink)")
           }
         }
           .transition(animated ? filterPanelTransition : Transition.identity)
@@ -220,14 +216,9 @@ struct HeaderTitle: View {
             Element("span", { className: "_nowrap " + c.subtitle }) {
               Text(input.subtitle)
             }
-              .fontSize("var(--meta)")
-              .fontWeight(.regular)
-              .foregroundStyle("var(--ink-2)")
           }
         }
       }
-        .fontSize("var(--title)")
-        .fontWeight(.bold)
     }
   }
 }

@@ -82,12 +82,12 @@ const toggle = () => {
 .toggle {
 	flex: none;
 	width: 44px;
-	min-height: 44px;
+	min-height: 32px;
 }
 
 .body {
 	margin-inline-start: 8px;
-	padding-block-start: 11px;
+	padding-block-start: 5px;
 	min-width: 0;
 	overflow-wrap: anywhere;
 
@@ -111,7 +111,7 @@ const toggle = () => {
 .caption {
 	margin: 8px 0 0 0;
 	color: var(--MI_THEME-fg);
-	font-size: var(--meta);
+	font-size: 0.85em;
 
 	&:empty {
 		display: none;

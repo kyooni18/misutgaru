@@ -3,22 +3,62 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+// The sticky host reserves the full height, including the floating gutters.
+// Keep the tint above the filters and below the interactive content.
 .bar {
+	--bar-gap: 8px;
+	--bar-inset: clamp(8px, 2%, 16px);
+	--bar-radius: 0;
+	--bar-fill: var(--MI_THEME-pageHeaderBg);
 	position: relative;
+	z-index: 0;
 	box-sizing: border-box;
 	inline-size: 100%;
 	max-inline-size: var(--MI-pageFrameOuter, none);
 	margin-inline: auto;
-	padding: 8px clamp(8px, 2%, 16px);
-	background: var(--paper);
-	color: var(--ink);
-	border-block-end: 1px solid var(--rule);
+	padding: var(--bar-gap) calc(var(--bar-inset) + 5px);
+	color: var(--MI_THEME-pageHeaderFg);
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: var(--bar-gap) var(--bar-inset);
+		z-index: -1;
+		border-radius: 0;
+		background: var(--bar-fill);
+		pointer-events: none;
+	}
+
+
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+		&::before {
+			background: var(--MI_THEME-pageHeaderBg);
+			border: 1px solid var(--MI_THEME-divider);
+		}
+
+		.blur { display: none; }
+	}
 }
 
-.blur { display: none; }
+.blur {
+	position: absolute;
+	z-index: -2;
+	inset: 0;
+	pointer-events: none;
+}
+
 .bottom {
 	--height: 50px;
-	border-block-start: 1px solid var(--rule);
-	border-block-end: 0;
-	padding-block-end: calc(8px + env(safe-area-inset-bottom, 0px));
+	--bar-radius: 0;
+	inline-size: fit-content;
+	min-inline-size: min(100%, 16rem);
+	max-inline-size: min(100%, var(--MI-pageFrameOuter, 100%));
+	padding-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+
+	&::before {
+		inset-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+	}
 }
+
+.bar { background: var(--paper); border-block-end: 1px solid var(--rule); }
+.blur { display: none; }

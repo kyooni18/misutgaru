@@ -21,17 +21,8 @@ struct SettingSwitch: View {
     }) {
       Element("span", { className: c.track, "aria-hidden": "true" }) {
         Element("span", { className: c.knob })
-          .style({ width: "16px", height: "16px" })
-          .background(input.checked ? "var(--MI_THEME-switchOnFg)" : "var(--MI_THEME-switchOffFg)")
-          .cornerRadius(999)
       }
-        .style({ display: "flex", alignItems: "center", justifyContent: input.checked ? "flex-end" : "flex-start", width: "38px", height: "22px", boxSizing: "border-box" })
-        .padding(2)
-        .background(input.checked ? "var(--MI_THEME-switchOnBg)" : "var(--MI_THEME-switchOffBg)")
-        .border("currentColor", 1)
-        .cornerRadius(999)
     }
-      .style({ width: "44px", height: "44px" })
   }
 }
 

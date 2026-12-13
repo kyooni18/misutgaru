@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
-import { primaryAction, destination } from "../../components/MkMaterial.mun"
 import c from "./sidebar.module.scss"
 
 export function sidebarView(input, services) {
@@ -36,14 +35,10 @@ struct Sidebar: View {
               onClick: event => services.accountMenu(event.currentTarget),
             }) {
               Element("img", { className: c.avatar, src: user.avatarUrl, alt: "", decoding: "async" })
-                .style({ width: "38px", height: "38px" })
-                .cornerRadius(999)
               if !input.rail {
                 Element("span", { className: c.name }) {
                   Element("strong", {}) { Text(user.name) }
                   Element("span", {}) { Text("@" + user.username + "@" + user.host) }
-                    .fontSize("var(--meta)")
-                    .foregroundStyle("var(--ink-2)")
                 }
                 Glyph(icon: "ti ti-chevron-down")
               }
@@ -80,8 +75,18 @@ struct Sidebar: View {
           }
           Destinations(items: input.secondary, input: input, services: services)
         }
+        if input.blur {
+          Element("div", { className: c.top, "aria-hidden": "true" }) {
+            sidebarBlurView({ kind: "top" })
+          }
+        }
       }
       Element("div", { className: c.dock }) {
+        if input.blur {
+          Element("div", { className: c.bottom, "aria-hidden": "true" }) {
+            sidebarBlurView({ kind: "bottom" })
+          }
+        }
         Element("button", {
           type: "button", className: "_button " + c.compose,
           title: t.note, "aria-label": t.note, "data-testid": "open-post-form", onClick: services.compose,
@@ -89,7 +94,6 @@ struct Sidebar: View {
           Glyph(icon: "ti ti-pencil")
           if !input.rail { Text(t.note) }
         }
-          .modifier(primaryAction())
         Element("div", { className: c.landscape, "aria-hidden": "true" })
       }
     }
@@ -138,23 +142,13 @@ struct Destination: View {
       },
     }) {
       Glyph(icon: item.icon)
-      if !input.rail {
-        Element("span", { className: c.label }) { Text(item.title) }
-      }
+      Element("span", { className: c.label }) { Text(item.title) }
       if item.indicated {
         Element("span", { className: c.badge, "aria-hidden": "true" }) {
-          if item.count && !input.rail { Text(item.count) }
+          if item.count { Text(item.count) }
         }
-          .fontSize("var(--meta)")
-          .fontWeight(.bold)
-          .foregroundStyle("var(--MI_THEME-fgOnAccent)")
-          .background("var(--sun)")
-          .cornerRadius(999)
       }
     }
-      .modifier(destination(item.active))
-      .fontSize("var(--body)")
-      .padding({ top: 6, bottom: 6, leading: input.rail ? 0 : 10, trailing: input.rail ? 0 : 10 })
   }
 }
 
