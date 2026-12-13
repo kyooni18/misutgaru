@@ -140,12 +140,12 @@ and navigation ownership; islands should not install competing global handlers.
   a sync watcher writes programmatic values to the field so caret code never
   races the island render. Autocomplete and autofocus attach when the fields
   arrive.
-- Header and sidebar previously rendered old Mün graphs through
-  `@mun/vue`. Their established Vue templates/CSS were recovered from Git rather
-  than translating graphs into VNodes. Current sidebar button sizing is retained.
-  The old `.mun` sources, including their ongoing uncommitted package renames,
-  remain available for migration. Those legacy adapter views are inactive and
-  require porting to current APIs before reuse.
+- The page header now composes native controls and tabs in a single Mün graph.
+  The sidebar still owns its content in Vue and mounts a native blur. Its old
+  `navbar.mun` adapter remains inactive.
+- Loading, empty and error states import the native feedback definition eagerly
+  so the Retry control works when a later chunk request fails. Other islands
+  generally use lazy loaders.
 - The active frontend has no `@mun/vue` or `@mun-ui/vue` dependency.
 
 Typed lazy entries explicitly accept their `.mun` dependencies for HMR and call
@@ -204,15 +204,18 @@ several elements; the avatar and the name link share one user preview.
 
 ## Additional native sections
 
-Header action buttons now use `MkPageHeader.actions.mun` through a lazy native
-island, including reactive labels/highlights and existing action callbacks. The
-shared tooltip implementation exposes `attachTooltip` as a DOM service; both the
-Vue directive and native button refs use the same implementation and cleanup.
-`navbar.blur.mun` restores the original trailing-edge Mün blur profile using
-`@mun-ui/web`, beside the Vue-owned navigation content. Browser validation checks
-action updates/callbacks and disposal of tooltip refs. Remaining avatar, editor,
-tab and transition compositions stay Vue-owned; their legacy adapter-based
-whole-view sources are still inactive, not silently routed through Vue rendering.
+The typed `hybrid/page-header.ts` entry mounts `MkPageHeader.mun`. The host
+passes a limited identity snapshot, tab and action descriptors, and services.
+Mün composes the title, avatar, status, mobile navigation, actions and tabs.
+`MkTabs.mun` also handles standalone strips and bottom navigation. The shared
+`FloatingBar` view applies a directional ProgressiveBlur across each sticky
+edge. The tint uses the page header theme and becomes solid when blur is
+disabled or unavailable. Preserve the shell's sticky height measurements.
+
+The shared tooltip implementation exposes `attachTooltip` to both Vue
+directives and native refs. Browser tests cover action updates, disposal,
+drawer navigation, moving tabs between edges, and switching blur off.
+See [the GIG review](UI_REVIEW-2026-12-13.md) for outstanding checks.
 
 ## Docker deployment verification
 
