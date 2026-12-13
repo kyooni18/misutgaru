@@ -53,6 +53,8 @@ export interface TimelineInputs extends Record<string, unknown> {
 	readonly animation: boolean;
 	/** Older notes were requested and none remain: the history has ended. */
 	readonly ended: boolean;
+	/** The last request for older notes failed; the notes already shown stay. */
+	readonly olderFailed?: boolean;
 }
 
 export interface TimelineServices {

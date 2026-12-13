@@ -13514,6 +13514,14 @@ export interface Locale extends ILocale {
          * 新しいノートが届いています
          */
         "newNotesWaiting": string;
+        /**
+         * 以前のノートを読み込めませんでした
+         */
+        "olderNotLoaded": string;
+        /**
+         * 以前のノートの読み込みを再試行
+         */
+        "retryOlder": string;
     };
     /**
      * 二次元コード

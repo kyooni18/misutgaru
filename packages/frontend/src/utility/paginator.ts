@@ -47,6 +47,8 @@ export interface IPaginator<T = unknown, _T = T & MisskeyEntity> {
 	canFetchNewer: Ref<boolean>;
 	canSearch: boolean;
 	error: Ref<boolean>;
+	/** The last request for older items failed; the loaded items are kept. */
+	olderError: Ref<boolean>;
 	computedParams: ComputedRef<Misskey.Endpoints[PaginatorCompatibleEndpointPaths]['req'] | null | undefined> | null;
 	initialId: MisskeyEntity['id'] | null;
 	initialDate: number | null;
@@ -88,6 +90,7 @@ export class Paginator<
 	public canFetchNewer = ref(false);
 	public canSearch = false;
 	public error = ref(false);
+	public olderError = ref(false);
 	private endpoint: Endpoint;
 	private limit: number;
 	private params: E['req'] | (() => E['req']);
@@ -207,6 +210,7 @@ export class Paginator<
 		this.items.value = [];
 		this.aheadQueue = [];
 		this.queuedAheadItemsCount.value = 0;
+		this.olderError.value = false;
 		this.fetching.value = true;
 
 		const data: E['req'] = {
@@ -273,6 +277,7 @@ export class Paginator<
 	public async fetchOlder(): Promise<void> {
 		if (!this.canFetchOlder.value || this.fetching.value || this.fetchingOlder.value || this.items.value.length === 0) return;
 		this.fetchingOlder.value = true;
+		this.olderError.value = false;
 
 		const data: E['req'] = {
 			...(typeof this.params === 'function' ? this.params() : this.params),
@@ -287,6 +292,7 @@ export class Paginator<
 		};
 
 		const apiRes = (await misskeyApi<T[]>(this.endpoint, data).catch(_ => {
+			this.olderError.value = true;
 			return null;
 		})) as T[] | null;
 

@@ -3618,6 +3618,8 @@ _drafts:
 _reading:
   tideLine: "ここより上は新着 {n}件"
   newNotesWaiting: "新しいノートが届いています"
+  olderNotLoaded: "以前のノートを読み込めませんでした"
+  retryOlder: "以前のノートの読み込みを再試行"
 
 qr: "二次元コード"
 _qr:

@@ -40,6 +40,7 @@ import { store } from '@/store.js';
 import MkNoteState from '@/components/MkNoteState.vue';
 import MunIsland from '@/components/MunIsland.vue';
 import type { NoteEntry, TimelineAd, TimelineInputs, TimelineRow, TimelineServices } from '@/hybrid/timeline.js';
+import { releaseTide } from '@/utility/tide-line.js';
 import { url as localUrl, host } from '@@/js/config.js';
 import { chooseAd } from '@/utility/choose-ad.js';
 import type { Ad } from '@/utility/choose-ad.js';
@@ -189,7 +190,7 @@ function onScrollContainerScroll() {
 const tideMark = shallowRef<string | null>(null);
 
 function releaseHeld() {
-	if (paginator.queuedAheadItemsCount.value > 0) tideMark.value = paginator.items.value[0]?.id ?? null;
+	tideMark.value = releaseTide(tideMark.value, paginator.queuedAheadItemsCount.value, paginator.items.value[0]?.id);
 	paginator.releaseQueue();
 }
 
@@ -495,12 +496,13 @@ const inputs = computed<TimelineInputs>(() => Object.freeze({
 	fetchingOlder: paginator.fetchingOlder.value,
 	animation: prefer.s.animation,
 	ended: !paginator.canFetchOlder.value && paginator.items.value.length > 0,
+	olderFailed: paginator.olderError.value,
 }));
 
 const router = useRouter();
 let loadMoreObserver: IntersectionObserver | null = null;
 const services: TimelineServices = {
-	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, noMoreHistory: i18n.ts.noMoreHistory, newNotesWaiting: i18n.ts._reading.newNotesWaiting, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
+	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, noMoreHistory: i18n.ts.noMoreHistory, newNotesWaiting: i18n.ts._reading.newNotesWaiting, retry: i18n.ts.retry, olderNotLoaded: i18n.ts._reading.olderNotLoaded, retryOlder: i18n.ts._reading.retryOlder, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
 	host,
 	releaseQueue,
 	fetchOlder: () => { paginator.fetchOlder(); },

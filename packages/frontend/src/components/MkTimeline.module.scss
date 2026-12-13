@@ -142,6 +142,18 @@
 		background: var(--MI-hairlineStrong);
 	}
 }
+// A failed request for older notes, stated above its Retry button.
+.failed {
+	display: flex;
+	justify-content: center;
+	align-items: baseline;
+	gap: 6px;
+	margin: 0;
+	padding: 20px 22px 12px;
+	text-align: center;
+	color: var(--MI_THEME-fg);
+	font-size: max(12px, .857em);
+}
 .status {
 	position: absolute;
 	inline-size: 1px;
