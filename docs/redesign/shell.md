@@ -1,7 +1,7 @@
 # Redesign: wayfinding and the shell frame (worker `shell`)
 
-Status: decision record written before build. "What shipped", the GIG table and
-open questions are filled in after verification.
+Status: built and verified on 2026-12-14 (fixtures, not a signed-in instance;
+see the GIG table for what was and was not run).
 
 ## Task statement (HUMAN-01)
 
@@ -97,12 +97,83 @@ upstream-shaped behaviour).
 
 ## What shipped
 
-_(filled after build)_
+| Commit | Change |
+|--------|--------|
+| aed79a8142 | This decision record. |
+| f2b4fb3134 | **Places as signs + shape marker (picks 4, 5).** Sidebar/rail places render as `<a href>`. A plain click calls `mainRouter.pushByPath`. Shift-click opens a page window. Cmd/Ctrl/Alt/middle-click are left to the browser (new tab, copy link). `aria-current="page"` follows the real path (`getCurrentFullPath` + router `change`), not the route pattern. The current place gets a drawn edge plus recessed well plus bold label. Under forced colours the edge is `Highlight`. "Switch UI" moved out of the places list into the account menu (N1). The rail is chosen by `shellTier` instead of the host's own `@media` (L3). Sidebar and rail widths are in rem with px floors, so 200% text widens them instead of splitting words. The activity preview navigates too. |
+| b1732fa114 | **Strata (pick 7).** `ui/_common_/layers.ts` states the order once and publishes `--MI-layer-*`. `common.vue` and `navbar-h.vue` read it, with today's numbers as fallbacks, so stacking is unchanged. |
+| ea7e0baef0 | **Departure board (pick 6) + landmarks.** `notice-queue.ts` gives one notice at a time (reload > theme preview > backup restore > announcements) in universal and deck. Universal, deck, zen and visitor wrap the page in `<main id="MI-main">` named after the page. In universal, following a link from outside the page moves focus into the new page. Visitor's narrow/wide split comes from `shellTier` and updates live. Its content no longer adds a full viewport under the narrow header. |
+| _(pending, see HANDOFF-shell.md §1)_ | **Skip link.** The first Tab stop in the sidebar (not in the phone drawer), hidden until focused. It focuses `#MI-main` without writing a hash, because Nirax would treat a hash as navigation. It waits on one shared locale key. |
+
+Things that turned out to be already right, so no change was made:
+
+- **구름 keeps its windows.** `gureum.vue` sets `mainRouter.navHook` to open a page
+  window for every non-root path. Because the sidebar now navigates, 구름
+  still gets windows for free, and the other UIs get real places. Deck's
+  `navHook` (`navWindow`, or no main column) is respected the same way.
+- **Back returns to the timeline where it was.** `RouterView` keeps pages in
+  `KeepAlive` (`numberOfPageCache`), so the timeline is not re-created when you
+  leave it.
+- **Pinned places cannot remove location.** Home, Search and Notifications are
+  outside the editable pin group, and editing keeps at least one pin.
+
+Reasoned away: deck column `z-index: 1000` lines are drag overlays inside a
+`contain: strict` column (a local stacking context), not shell chrome.
+`universal.vue`'s `innerWidth > 1024` guards `ui_temp`, which nothing writes
+any more, so it was left as upstream wrote it.
 
 ## GIG check table
 
-_(filled after verification)_
+Evidence comes from: **probe** is a Playwright fixture that mounts the real
+sidebar island with light/dark theme values (run in Chromium and WebKit; not
+committed, recipe below). **suite** is `test:hybrid` in Chromium.
+**tsc** is `vue-tsc --noEmit` (exit 0, no output). **build** is
+`vite build` to a scratch directory (exit 0). **lint** is eslint on the changed
+files (clean).
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| NAV-01 you are here, without colour | PASS | probe: a greyscale screenshot of hover vs current differs by edge, well and weight. Computed styles: current `border 42% fg`, `font-weight 700`, inset shadow; hover `transparent`, `520`, none. |
+| NAV-04 places are addressable (href, new tab, reload) | PASS | probe + suite: link role, `href=/my/drive`, `aria-current=page`. A plain click navigates, Shift opens a window, Ctrl/Meta click is not prevented. |
+| NAV Back returns to the timeline in place | NOT RUN | Needs a signed-in instance. It relies on the existing `KeepAlive`, which was not changed. |
+| NAV one tier module (L3) | PASS | Sidebar rail and visitor both read `shellTier`. No width `@media` is left in the sidebar host. tsc. |
+| NAV places vs actions vs preferences (N1) | PASS | "Switch UI" is in the account menu. `sidebarSheetKeys` no longer lists `ui`. |
+| A11Y landmarks | PASS (code) / NOT RUN (live) | One `<main id="MI-main">` in each of universal, deck, zen and visitor (grep shows four, no nesting). Not checked with a screen reader. |
+| A11Y skip link | PASS (probe), pending commit | probe Chromium: first Tab stop, visible when focused, Enter focuses `MI-main`, URL unchanged, next Tab reaches page content, link hides again. WebKit: the same with Option-Tab (macOS link focus). |
+| A11Y focus after navigation | NOT RUN | The code moves focus to `main` when focus was outside it before a route change. It needs the real router to exercise. |
+| A11Y focus ring on places | PASS | probe: `outline-style: solid` on a focused link. |
+| LAYOUT 1280 / 740 / 740×400 | PASS | probe screenshots: full sidebar at 1280×800, rail at 740×480 and 740×400, light and dark. |
+| LAYOUT 320 phone drawer | PASS | probe: drawer at 320×640 light/dark. `aria-current` holds, and there is no skip link inside the drawer. |
+| LAYOUT short landscape (~400px high) | PASS | probe at 740×400: the hero art drops (`max-height: 620px`). With the list scrolled to the end, the last item sits above the Compose dock in both themes. |
+| LAYOUT 200% text | PASS | probe: root font 200%. Labels wrap at word boundaries after the rem-width change (before it, "Notific/ations" broke mid-word). |
+| VISUAL-02 light and dark | PASS | probe screenshots in both themes at every size above. |
+| Layers: one scale | PASS | `layers.ts` + `--MI-layer-*`. Numbers unchanged, so nothing to regress. |
+| Notices: one at a time | PASS (code) / NOT RUN (live) | `v-if/v-else-if` chain on `currentNotice`. Each notice's dismiss clears its own flag (`shouldSuggestReload`, `hideRestoreBackupSuggestion`, theme preview end), so the next one appears. Not exercised with real pending notices. |
+| Hosts: page window, deck column | NOT RUN | No signed-in instance. Page windows and deck columns keep their own routers and were not changed. |
+| RTL | NOT RUN | Skip link and marker use logical properties (`inset-inline-start`). Not rendered RTL. |
+| `test:hybrid` (Chromium) | FAIL (not shell) | Three failures, none in shell code. Line 611 is the forms dialog (compose worker, in progress). Line 752 is the timeline "Show replies" switch (reading worker). Line 891 is the phone dock Compose button (dirty `mobile-post-button.*`, HANDOFF §4). The sidebar assertions in the navigation test run before 891 and pass. |
+| `test:hybrid` (WebKit) | NOT RUN | The suite picks its browser from `HYBRID_BROWSER`, and this session could not set environment variables. The probe ran in WebKit instead. |
+| SPDX | PASS | `check-spdx.mjs`: the only miss was the uncommitted probe. |
+
+Probe recipe (to re-create it): mount `sidebar` from `/src/hybrid/sidebar.ts` in a
+vite dev server with `munPlugin` and `vue()` (same config as
+`test/hybrid/integration.mjs`). Add a `<main id="MI-main" tabindex="-1">` beside
+it, set the theme custom properties on `html`, and drive it with Playwright at
+the sizes above.
 
 ## Open questions
 
-_(filled after verification)_
+1. **Should the phone drawer move focus into the page after a link?** Today the
+   drawer closes and returns focus itself, and universal deliberately skips the
+   move while the drawer is open. If people using a screen reader land on the
+   menu button after every place change, it may be better to land in `main`.
+2. **Deck's left navbar** has the landmark but not the skip link
+   (HANDOFF §6). Should the deck navbar and the sidebar share one Mün view
+   instead?
+3. **Announcements behind other notices.** Only the reload suggestion, theme
+   preview and backup restore outrank them, and all three are one-click. If a
+   server announcement is urgent (maintenance), should it jump the queue? That
+   would need a severity field on announcements.
+4. **Is a title in `main`'s `aria-label` enough** while the page header also
+   says it? It may be redundant for screen readers that announce the
+   `<h1>`. Check with VoiceOver and NVDA.
