@@ -731,6 +731,8 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
     '@/directives/tooltip.js': 'export function attachTooltip() {}',
     '@/i18n.js': "export const i18n={ts:{itsOn:'On',itsOff:'Off',help:'Help',retry:'Retry',somethingHappened:'Failed'}}",
     '@/instance.js': 'export const instance={}',
+    // Tab options read the animation preference; the real store loads the whole app.
+    '@/preferences.js': 'export const prefer={s:{animation:false}}',
   };
   options.plugins.unshift({
     name: 'shared-controls-fixture', enforce: 'pre',
