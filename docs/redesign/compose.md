@@ -171,3 +171,129 @@ WebKit.
 | typecheck / eslint (touched files) / build | VERIFY-06 | PASS | `vue-tsc` clean; eslint 0 errors (warnings pre-existing); `pnpm build` done |
 | SPDX | AGENTS.md | PASS for my files | One miss is another worker's `test/hybrid/.shell-probe.mjs` |
 | Full `test:hybrid` | VERIFY-06 | FAIL (not mine) | timeline/sidebar scenarios failed mid-edit by the reading/shell workers; none import compose files |
+
+---
+
+# Round 2 (worker `compose2`, 2026-12-14)
+
+Brief: green compose-owned tests; the round-1 skips (attachment tray, saved
+stamp, Drive keyboard path, controlled switch) as design problems; a real
+render of the composer, a settings page and the dialogs. Round 1's lens and
+task statement (§1) stand. Off-limits at start (`git status --short`):
+`.yeet/settings.json`, `packages/frontend/vite.config.ts`, `packages/modules/`.
+
+## R2.1 Tests
+
+The forms scenario (round 1's ~L611, now L562) was already green when this
+round started: `node --test --test-name-pattern="form labels"` PASS in
+Chromium, and the whole suite shows it PASS in Chromium and WebKit. Round 1's
+failure was its own mid-edit fixture, fixed by `82a4e51006`. The two failures
+at start (L751 *shared navigation, controlled switches…*, L890 *Mün
+navigation…*) are owned by other round-2 workers. L751 times out because
+`MkPageHeader.tabs.vue` now pulls in `MkEmoji`, which imports
+`/client-assets/unknown.png`, a file the fixture cannot resolve. It is not a
+switch fault.
+
+## R2.2 Attachment tray (2a)
+
+Task (HUMAN-01): *the person is about to send a note and needs to know, in one
+glance before Send, everything that travels with it: who can see it, what it
+answers or quotes, its CW, poll, files, tags and schedule. They need to get to
+any of those parts by keyboard without hunting through a form that, with a
+poll, files and a preview, is taller than a phone screen.*
+
+| # | Candidate | P | Borrowed from | Verdict |
+|---|---|---|---|---|
+| T1 | Chip row of active attachments under the editor, each with × | 0.55 | Mail/Slack composers | Close to the pick, but × per chip doubles tab stops and makes removal one keystroke from loss |
+| T2 | One "+" menu that swallows the toolbar | 0.40 | iMessage "+" | Rejected: power users lose one-click upload/CW, and a menu hides what exists |
+| T3 | "Options" accordion around CW/poll/hashtags | 0.25 | Settings forms | Rejected: hides the state you most need to see before sending |
+| T4 | Mail-style header rows (To:, Subject=CW, Visibility) that appear when set | 0.15 | Mail.app's optional header fields | Partly: borrowed the visible-label idea |
+| T5 | **Enclosure line** (*このノートに: フォロワー · 返信 @alice · 注釈 · アンケート 3 · ファイル 2*): one line directly above the toolbar, in reading order, that appears only when the note carries more than text. Each part that has a place in the form is a named button that takes focus there (or opens the visibility picker). The others (reply, quote, channel, schedule) are plain text. The toolbar stays the *add* side; this line is the *what is attached* side | 0.08 | The "Encl." line at the foot of a business letter; a shipping manifest; the bottom row of Things' quick entry, which only fills once a value is set | **Picked** |
+| T6 | Slash commands (`/cw`, `/poll`) typed into the text | 0.08 | Slack, Notion | Rejected: collides with MFM text and IME composition (FORM-05) |
+| T7 | Postage-stamp corner showing visibility | 0.05 | Envelopes | Rejected: decorative, and it carries one fact only |
+
+Why T5: it keeps the data model and every existing control, so power users lose
+nothing. It answers T1 ("what am I sending?") at the send path. It is a
+keyboard table of contents for a form that scrolls. Options stay where they are
+and appear in the line only when they matter (progressive disclosure by state,
+not by hiding controls).
+**Main risk:** one more line of chrome that duplicates state already visible
+(the header shows visibility; the CW field is visible). Mitigation: the line
+is absent for a plain text note, wraps at 320px, and is 0.85em.
+**Smallest test:** attach a poll and a CW in the editor fixture, so the line
+reads *注釈 · アンケート*. Activating *アンケート* focuses the first choice.
+**Safe option:** T1, chips with ×.
+
+## R2.3 Saved stamp (2b)
+
+Task: *the person changes a setting and needs to know, without looking away
+from it, that it took (and where it is kept), or that it did not, with a way
+to try again.*
+
+| # | Candidate | P | Borrowed from | Verdict |
+|---|---|---|---|---|
+| S1 | "Saved" toast | 0.55 | Everywhere | Excluded by the brief; fails STATE-04 for failures |
+| S2 | Keep `promiseDialog`'s spinner then a check overlay | 0.40 | Status quo | Rejected: modal-ish, far from the field, and the privacy page saves with no feedback at all |
+| S3 | Page-level "All changes saved" bar | 0.35 | Google Docs | Rejected: does not say *which* field failed |
+| S4 | `saveState` prop wired by every caller | 0.30 | Round 1 plan | Rejected as stated: 90+ call sites, and easy to forget one |
+| S5 | **Dirty-bit ledger.** A settings page provides a ledger. A field that commits a value sets its dirty bit. The page's next save claims the dirty fields (it runs within the same task as the commit) and stamps each one *保存中…*, then *保存しました 14:02* (server) or *この端末に保存しました 14:02* (local preference), or *保存できませんでした: <reason> [再試行]* in place. A save that claims nothing falls back to the old dialog. A newer save on a field outranks an older response (SAVE-04) | 0.07 | Write-back CPU caches (dirty bit cleared on the bus acknowledgement); a received date stamp on a paper form | **Picked** |
+| S6 | Undo snackbar "Saved · Undo" | 0.15 | Gmail | Rejected: a fake Cancel risk for committed changes (SAVE-03) |
+| S7 | Silence on success, mark only unsaved and failed fields | 0.20 | SAVE-03 "may stay quiet" | Rejected: the brief asks to say *saved* |
+
+**Main risk:** misattribution, where a dirty bit is claimed by an unrelated save.
+Mitigation: dirty bits expire at the end of the task that set them, so a field
+whose change triggers no save never gets stamped, and the failure mode is "no
+stamp", never a false "saved". **Smallest test:** a fixture page provides a
+ledger. Toggle a switch whose save resolves, which gives *保存しました*. Make the
+next one reject, which gives the reason and Retry, and Retry posts again.
+Device-saved preferences read *この端末に* (SAVE-01: local vs remote).
+**Safe option:** S2, the existing overlay.
+
+## R2.4 Drive keyboard path (2c)
+
+Task: *move, rename or delete a file in Drive without a mouse, and without the
+keyboard default doing the destructive thing.*
+
+| # | Candidate | P | Verdict |
+|---|---|---|---|
+| D1 | `tabindex` + `role=button` on the tile; Enter = click | 0.60 | Necessary base, not enough alone |
+| D2 | Visible ⋯ button per tile | 0.35 | Rejected: 2× tab stops per tile in a long grid |
+| D3 | Full `role=grid` with roving focus | 0.20 | Deferred: MkDrive.vue's grid is two TransitionGroups plus infinite scroll |
+| D4 | **File-manager verbs** on the focused tile, named in `aria-keyshortcuts` and the tile's description: Enter/Space = the click action (select or menu), ContextMenu / Shift+F10 = the same menu as right-click, F2 = rename, Delete = delete (the warning confirm rests on Cancel, per round 1's O3), M = move (folder picker; a single-pointer alternative to drag already exists in the menu). Arrow keys move focus between tiles | 0.10 | Borrowed from Windows Explorer and Finder | **Picked** |
+| D5 | Pick-up/put-down "held" mode for moving | 0.05 | Game inventory | Rejected: hidden mode state; the folder picker already covers it |
+| D6 | Per-tile checkbox and a bulk bar | 0.15 | Google Photos | Out of scope (selection already exists via edit mode) |
+
+The Mün rule says to convert rather than extend Vue markup. The tile hosts
+`MkDriveFileThumbnail.vue` (a Vue image/blurhash component used elsewhere), so
+a Mün tile cannot render its body yet. Converting is not practical in this
+round, and the change is limited to attributes and a key handler on the
+existing root. **Risk:** single-letter M fires while typing. It only listens on
+the tile itself, never inside fields. **Safe option:** D1 alone.
+
+## R2.5 Controlled switch (2d)
+
+Rejected as already done. `MkSwitch` is a controlled Mün `role=switch`
+(`0faa17edf9`) with `aria-checked`, a real `<label for>`, a caption
+description, 44px width / 44px coarse height, a forced-colors knob, and state
+shown by knob position as well as colour. The *shared navigation, controlled
+switches* scenario covers Space and label click. This round adds only the
+saved stamp to it.
+
+## R2.6 Non-modal composer (recorded decision, not built)
+
+Recommendation: **keep the composer modal; do not build a docked sheet
+until a task test shows the need.** Round 1 removed the main reason people ask
+for a docked composer: losing text. Close never asks, the draft is kept and
+announced on reopen, and a failed send stays in place with Retry. What remains
+is *writing while reading* (quoting from a thread, checking a profile). For
+that, OVERLAY-01 favours non-modal, but it costs a second focus region, a
+docked layer the shell must own (and z-scale space), and mobile keyboard
+overlap.
+What a HUMAN-02 task test must show to change this decision: with 5+ people,
+tasks "reply to a thread citing two earlier notes" and "write a note while
+checking a linked profile". Measure (a) opens/closes of the composer per task,
+(b) text lost or retyped, (c) time to finish, against a prototype docked sheet.
+Build only if the docked sheet cuts (a) by half without raising (b), and
+people with a screen reader can still find the composer (landmark plus a
+shortcut back). The prototype belongs to the shell owner's layer scale
+(`--MI-layer-*`).
