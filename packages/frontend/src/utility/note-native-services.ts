@@ -7,21 +7,16 @@
 // shell's existing helpers. Created once per note in MkNote.vue's setup so
 // navigation follows the note's router/window. Every ref callback is memoized
 // by key so re-rendered native views keep a stable identity.
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { defineAsyncComponent, ref } from 'vue';
 import { toUnicode } from 'punycode.js';
-import * as Misskey from 'misskey-js';
 import * as mfm from 'mfm-js';
 import { host as localHost, instanceName as localInstanceName, url as localUrl } from '@@/js/config.js';
-import { acct, userPage } from '@@/js/user.js';
 import { notePage } from '@@/js/note.js';
 import { maybeMakeRelative, parseUrlForDisplay } from '@@/js/url.js';
 import { formatRelativeTime } from '@@/js/relative-time.js';
 import { dateTimeFormat } from '@@/js/intl-const.js';
-import { normalizeCustomEmojiName, isLocalCustomEmojiName, getCustomEmojiImagePath } from '@@/js/emoji-name.js';
-import { char2fluentEmojiFilePath, char2twemojiFilePath } from '@@/js/emoji-base.js';
-import { colorizeEmoji, getEmojiName } from '@@/js/emojilist.js';
 import { shouldCollapsed } from '@@/js/collapsed.js';
-import type { NoteServices, NoteSettings } from '@/hybrid/note.js';
+import type { NoteServices } from '@/hybrid/note.js';
 import type { Router } from '@/router.js';
 import type { MkABehavior } from '@/components/global/MkA.vue';
 import * as os from '@/os.js';
@@ -29,13 +24,11 @@ import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { prefer } from '@/preferences.js';
 import { instance as localInstance } from '@/instance.js';
-import { customEmojisMap } from '@/custom-emojis.js';
 import { getProxiedImageUrl, getProxiedImageUrlNullable, getStaticImageUrl } from '@/utility/media-proxy.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { isEnabledUrlPreview } from '@/utility/url-preview.js';
 import { getNoteSummary } from '@/utility/get-note-summary.js';
 import { extractUrlFromMfm } from '@/utility/extract-url-from-mfm.js';
-import { makeEmojiMuteKey } from '@/utility/emoji-mute.js';
 import { openCustomEmojiMenu, openUnicodeEmojiMenu } from '@/utility/emoji-menu.js';
 import { UserPreview } from '@/directives/user-preview.js';
 import { attachTooltip } from '@/directives/tooltip.js';
@@ -45,26 +38,9 @@ import { createNoteMediaServices } from '@/utility/note-native-media.js';
 import { createNoteReactionServices } from '@/utility/note-native-reactions.js';
 import { createNotePollServices } from '@/utility/note-native-poll.js';
 import { createNotePreviewServices } from '@/utility/note-native-preview.js';
+import { identityServices } from '@/utility/identity-services.js';
 
-/** Preference snapshot shared by every native note; replaced when a value changes. */
-export const noteSettings = computed<NoteSettings>(() => Object.freeze({
-	animation: prefer.s.animation,
-	showActionsOnlyHover: prefer.s.showNoteActionsOnlyHover,
-	skipRender: prefer.s.skipNoteRender,
-	useStickyIcons: prefer.s.useStickyIcons,
-	showReactionsCount: prefer.s.showReactionsCount,
-	showClipButton: prefer.s.showClipButtonInNoteFooter,
-	advancedMfm: prefer.s.advancedMfm,
-	animatedMfm: prefer.s.animatedMfm,
-	emojiStyle: prefer.s.emojiStyle,
-	staticImages: prefer.s.disableShowingAnimatedImages,
-	staticAvatars: prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar,
-	squareAvatars: prefer.s.squareAvatars,
-	showAvatarDecorations: prefer.s.showAvatarDecorations,
-	showSoftWordMutedWord: prefer.s.showSoftWordMutedWord,
-	showCwMedia: prefer.s.showCwMedia,
-	mutingEmojis: Object.freeze([...prefer.s.mutingEmojis]),
-}));
+export { noteSettings } from '@/utility/identity-services.js';
 
 // The build's locale inliner rewrites only literal i18n.ts/tsx reads, so the
 // strings the native note shows are listed here instead of handing it i18n.
@@ -82,6 +58,7 @@ const noteStrings: NoteServices['i18n'] = {
 		details: i18n.ts.details,
 		reply: i18n.ts.reply,
 		renote: i18n.ts.renote,
+		renoteDetails: i18n.ts.renoteDetails,
 		clip: i18n.ts.clip,
 		like: i18n.ts.like,
 		doReaction: i18n.ts.doReaction,
@@ -324,29 +301,13 @@ export function createNoteServices(options: Omit<NoteServiceContext, 'attachment
 		formatNumber: value => number(value),
 		relativeTime: (time, now) => formatRelativeTime((now - time) / 1000, relativeTimeLocale),
 		absoluteTime: time => dateTimeFormat.format(time),
-		avatarUrl: user => prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar ? getStaticImageUrl(user.avatarUrl) : user.avatarUrl,
-		decorationUrl: url => prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar ? getStaticImageUrl(url) : url,
+		...identityServices,
 		mentionAvatarUrl: (username, host) => {
 			const url = `/avatar/@${username}@${host}`;
 			return prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar ? getStaticImageUrl(url) : url;
 		},
 		staticImageUrl: url => getStaticImageUrl(url),
 		proxiedImageUrl: (url, type) => getProxiedImageUrl(url, type),
-		customEmoji: (name, host, url, originalSize) => {
-			const customEmojiName = normalizeCustomEmojiName(name);
-			const isLocal = isLocalCustomEmojiName(customEmojiName, host);
-			const rawUrl = url ?? (isLocal ? customEmojisMap.get(customEmojiName)?.url ?? null : getCustomEmojiImagePath(customEmojiName, host));
-			const alt = `:${customEmojiName}:`;
-			const muted = prefer.s.mutingEmojis.includes(makeEmojiMuteKey({ name, host }));
-			if (rawUrl == null) return { src: null, alt, muted };
-			const proxied = rawUrl.startsWith('/emoji/') || (originalSize && isLocal)
-				? rawUrl
-				: getProxiedImageUrl(rawUrl, originalSize ? undefined : 'emoji', false, true);
-			return { src: prefer.s.disableShowingAnimatedImages ? getStaticImageUrl(proxied) : proxied, alt, muted };
-		},
-		unicodeEmojiUrl: char => (prefer.s.emojiStyle === 'twemoji' ? char2twemojiFilePath : char2fluentEmojiFilePath)(char),
-		emojiName: char => getEmojiName(char),
-		colorizeEmoji: char => colorizeEmoji(char),
 		customEmojiMenu: (ev, name, host, reaction) => openCustomEmojiMenu(ev.currentTarget, name, host, reaction ? actions.reactViaMfmEmoji : null),
 		unicodeEmojiMenu: (ev, emoji, reaction) => openUnicodeEmojiMenu(ev.currentTarget, emoji, reaction ? actions.reactViaMfmEmoji : null),
 		mfmClick: () => {},
@@ -374,10 +335,7 @@ export function createNoteServices(options: Omit<NoteServiceContext, 'attachment
 				return { self, href, schema: '', hostname: url, port: '', pathname: '', query: '', hash: '' };
 			}
 		},
-		acct: user => acct(user),
-		userPage: user => userPage(user),
 		notePage: note => notePage(note),
-		nyaize: text => Misskey.nyaize(text),
 		toUnicode: host => toUnicode(host),
 		noteSummary: note => getNoteSummary(note),
 		isLong: note => shouldCollapsed(note, note.text ? extractUrlFromMfm(mfm.parse(note.text)) : []),

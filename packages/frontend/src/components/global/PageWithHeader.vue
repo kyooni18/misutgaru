@@ -18,9 +18,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 		<template #footer>
 			<slot name="footer"></slot>
-			<div v-if="prefer.s.showPageTabBarBottom && (props.tabs?.length ?? 0) > 0" :class="$style.footerTabs">
-				<MkTabs v-model:tab="tab" :tabs="props.tabs" :centered="true" :tabHighlightUpper="true"/>
-			</div>
+			<MkTabs v-if="prefer.s.showPageTabBarBottom && (props.tabs?.length ?? 0) > 0" v-model:tab="tab" :tabs="props.tabs" :centered="true" :tabHighlightUpper="true" :blur="prefer.s.useBlurEffect"/>
 		</template>
 	</MkStickyContainer>
 </div>
@@ -89,7 +87,7 @@ router.useListener('same', () => {
 });
 
 function scrollToTop() {
-	if (rootEl.value) scrollInContainer(rootEl.value, { top: 0, behavior: 'smooth' });
+	if (rootEl.value) scrollInContainer(rootEl.value, { top: 0, behavior: prefer.s.animation && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
 }
 
 defineExpose({
@@ -105,12 +103,5 @@ defineExpose({
 .body {
 	max-inline-size: var(--MI-pageFrameOuter, none);
 	margin-inline: auto;
-}
-
-.footerTabs {
-	background: color(from var(--MI_THEME-pageHeaderBg) srgb r g b / 0.75);
-	-webkit-backdrop-filter: var(--MI-blur, blur(15px));
-	backdrop-filter: var(--MI-blur, blur(15px));
-	border-top: solid 0.5px var(--MI_THEME-divider);
 }
 </style>

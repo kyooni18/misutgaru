@@ -20,5 +20,6 @@ export interface HeaderActionServices {
 }
 export const headerActions = defineMunIsland<HeaderActionInputs, HeaderActionServices>((inputs, context) => headerActionsView(inputs, context.services));
 if (import.meta.hot) import.meta.hot.accept('../components/global/MkPageHeader.actions.mun', module => {
- if (module) headerActions.replaceRender((inputs, context) => module.headerActionsView(inputs, context.services));
+ if (!module) return;
+ headerActions.replaceRender((inputs, context) => module.headerActionsView(inputs, context.services));
 });

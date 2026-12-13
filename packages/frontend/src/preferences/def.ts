@@ -251,7 +251,7 @@ export const PREF_DEF = definePreferences({
 		default: true,
 	},
 	useBlurEffect: {
-		default: false,
+		default: true,
 	},
 	useStickyIcons: {
 		default: true,

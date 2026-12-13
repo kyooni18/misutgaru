@@ -31,6 +31,7 @@ declare module '*.mun' {
  export function polkadotsView(inputs: import('../hybrid/polkadots.js').PolkadotsInputs): import('@mun-ui/core').ViewGraphValue;
  export function featuredPhotosView(inputs: import('../hybrid/featured-photos.js').FeaturedPhotosInputs): import('@mun-ui/core').ViewGraphValue;
  export function positionSelectorView(inputs: import('../hybrid/position-selector.js').PositionSelectorInputs, services: import('../hybrid/position-selector.js').PositionSelectorServices): import('@mun-ui/core').ViewGraphValue;
+ export function floatingBarView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;
@@ -45,6 +46,5 @@ declare module '*.mun' {
 	export function postFormEditorView(inputs: import('../hybrid/post-form.js').PostFormEditorInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
 	export function postFormView(inputs: import('../hybrid/post-form.js').PostFormInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormFullServices): ViewGraphValue;
 	export function postFormFooterView(inputs: import('../hybrid/post-form.js').PostFormFooterInputs, emit: (name: string, payload?: unknown) => void, services: import('../hybrid/post-form.js').PostFormServices): ViewGraphValue;
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	export function pageHeaderView(ctx: Record<string, any>): any;
+	export function pageHeaderView(inputs: import('../hybrid/page-header.js').PageHeaderInputs, services: import('../hybrid/page-header.js').PageHeaderServices & import('../hybrid/tabs.js').StripServices): ViewGraphValue;
 }

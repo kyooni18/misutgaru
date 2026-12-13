@@ -2,10 +2,28 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { floatingBarView } from "./global/MkPageHeader.actions.mun"
+import bar from "./global/MkPageHeader.actions.module.scss"
 import c from "./MkTabs.module.scss"
 
 export function tabsView(inputs, services) {
+  if (inputs.upper) return FloatingTabs(input: inputs, services: services)
   return TabStrip(input: inputs, services: services)
+}
+
+struct FloatingTabs: View {
+  let input
+  let services
+  var body: some View {
+    Element("div", { className: bar.bar + " " + bar.bottom }) {
+      if input.blur {
+        Element("div", { className: bar.blur, "aria-hidden": "true" }) {
+          floatingBarView("bottom")
+        }
+      }
+      TabStrip(input: input, services: services)
+    }
+  }
 }
 
 struct TabStrip: View {
@@ -32,7 +50,7 @@ struct TabChoice: View {
   let services
   var body: some View {
     Element("button", {
-      type: "button", className: "_button " + c.choice,
+      type: "button", className: "_button " + c.choice + (item.compact && item.icon ? " " + c.compact : ""),
       "aria-label": item.title,
       "aria-pressed": item.action ? undefined : String(item.selected),
       ref: services.tooltip(item.title),
@@ -42,7 +60,9 @@ struct TabChoice: View {
         Element("i", { className: item.icon, "aria-hidden": "true" })
       }
       if !item.icon || !item.compact || item.selected {
-        Text(item.title)
+        Element("span", { className: c.label }) {
+          Text(item.title)
+        }
       }
     }
   }

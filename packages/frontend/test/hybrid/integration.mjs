@@ -544,17 +544,27 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
       const { createSnapshotChannel } = await import('/src/hybrid/contracts.ts');
       const host = document.body.appendChild(document.createElement('article'));
       const appear = {
+        id: 'test', poll: { multiple: false }, files: [{ id: 'image', type: 'image/png', name: 'image.png', isSensitive: true, properties: {} }],
         user: { username: 'alice', name: 'Alice' }, text: 'A test note', reactionAcceptance: 'likeOnly',
         repliesCount: 12, renoteCount: 5, createdAt: new Date().toISOString(), visibility: 'public',
       };
       window.actions = [];
       const services = {
-        i18n: { ts: { reply: 'Reply', menu: 'Menu', clip: 'Clip', like: 'Like', details: 'Details', renote: 'Renote' } },
+        i18n: {
+          ts: { reply: 'Reply', menu: 'Menu', clip: 'Clip', like: 'Like', details: 'Details', renote: 'Renote',
+            sensitive: 'Sensitive', clickToShow: 'Reveal', hide: 'Hide', _poll: { showResult: 'Results', vote: 'Vote' } },
+          tsx: { _poll: { totalVotes: ({ n }) => String(n), votesCount: ({ n }) => String(n) } },
+        },
+        pollVote: () => new Promise(resolve => { window.actions.push('vote'); window.cancelVote = () => resolve(false); }),
+        mediaPrefs: () => ({ oneImageAppearance: '16_9' }), splitMedia: files => ({ banners: [], previewable: files }),
+        hideByDefault: () => true, updateGallery: () => {}, claimGallery: () => {}, releaseGallery: () => {},
+        mediaRef: () => () => {}, blurhashColor: () => '#222', mediaImageUrl: () => services.avatarUrl(),
+        canReveal: async () => true, mediaClick: () => window.actions.push('open'),
         userPage: () => '/profile', avatarUrl: () => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
         acct: () => 'alice', link: () => ({}), notePage: () => '/note', formatNumber: String,
         absoluteTime: () => '', relativeTime: () => '2m', urlPreviewEnabled: () => false,
         userPreview: () => () => {}, ref: () => () => {}, widthRef: set => el => { if (el) set(host.clientWidth); },
-        live: createSnapshotChannel({ reactionCount: 1, myReaction: null }),
+        live: createSnapshotChannel({ reactionCount: 1, myReaction: null, pollChoices: [{ text: 'First', votes: 1 }, { text: 'Second', votes: 2 }] }),
         openThread: () => {}, reply: () => {}, toggleReact: () => {},
         showMenu: () => window.actions.push('menu'), renote: () => window.actions.push('renote'), clip: () => window.actions.push('clip'),
       };
@@ -565,8 +575,19 @@ test('narrow native timeline actions stay reachable and activate once', { timeou
     await page.getByRole('button', { name: 'Clip' }).press('Space');
     await page.getByRole('button', { name: 'Menu' }).tap();
     assert.deepEqual(await page.evaluate(() => window.actions), ['renote', 'clip', 'menu']);
+    const choice = page.getByRole('button', { name: 'First' });
+    await choice.press('Enter');
+    await choice.press('Space');
+    assert.equal(await choice.getAttribute('aria-disabled'), 'true');
+    await page.evaluate(() => window.cancelVote());
+    await page.waitForFunction(() => document.querySelector('button[aria-disabled="false"]'));
+    await page.getByRole('button', { name: 'Results' }).press('Space');
+    await page.getByRole('button', { name: 'Vote' }).waitFor();
+    await page.getByRole('button', { name: 'Sensitive · Reveal' }).press('Enter');
+    await page.getByRole('button', { name: 'image.png' }).press('Space');
+    assert.deepEqual(await page.evaluate(() => window.actions.slice(3)), ['vote', 'open']);
     await page.addStyleTag({ content: 'article { font-size: 200%; } button { font: inherit; }' });
-    const targets = await page.locator('article button').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+    const targets = await page.locator('[data-hovered] button').evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
     assert.equal(targets.length, 6);
     for (const target of targets) assert.ok(target.left >= 0 && target.right <= 320 && target.width >= 44 && target.height >= 44);
   } finally {
@@ -628,6 +649,80 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
     await page.evaluate(() => window.fail());
     await page.getByRole('button', { name: 'Retry' }).click();
     assert.deepEqual(await page.evaluate(() => window.events), [false, true, 'retry']);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('floating Mün navigation keeps mobile destinations when tabs move to the bottom', { timeout: 60000 }, async () => {
+  const options = config();
+  const mocks = {
+    '/number.js': `
+      import {createApp, h, ref} from 'vue';
+      import Header from '/src/components/global/MkPageHeader.vue';
+      import Tabs from '/src/components/MkTabs.vue';
+      import {prefer} from '@/preferences.js';
+      const bottom = ref(false), mobile = ref(true), tab = ref('home');
+      const tabs = ['home', 'planet', 'users', 'world'].map(key => ({ title: key, iconOnly: true, icon: 'ti ti-' + key, key }));
+      window.mode = (below, phone, blur) => { bottom.value = below; mobile.value = phone; prefer.s.useBlurEffect = blur; };
+      const app = createApp({ render: () => {
+        const props = { tabs, tab: tab.value, 'onUpdate:tab': key => { tab.value = key; } };
+        return [
+          h(Header, { ...(bottom.value ? {} : props), displayMyAvatar: true, canOmitTitle: true,
+            overridePageMetadata: { title: 'Timeline' },
+            actions: [{text:'Options', icon:'ti ti-adjustments', handler:()=>{}}] }),
+          bottom.value ? h(Tabs, {...props, centered:true, tabHighlightUpper:true, blur:prefer.s.useBlurEffect}) : null,
+        ];
+      }});
+      app.provide('shell', {isMobile: mobile, openDrawer() { window.opened = true; }});
+      app.mount('#app');
+    `,
+    '@/preferences.js': "import {reactive} from 'vue'; export const prefer=reactive({s:{useBlurEffect:true}})",
+    '@/di.js': "export const DI={mobileShell:'shell',pageMetadata:'metadata'}",
+    '@/utility/identity-services.js': "export const noteSettings={value:{}}, identityServices={userPage:()=>'',acct:()=>'',avatarUrl:()=>'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}",
+    '@/directives/tooltip.js': 'export function attachTooltip() {}',
+    '@/navbar.js': 'export const navbarItemDef={}',
+    '@/os.js': 'export function popupMenu() {}',
+    '@/accounts.js': 'export function getAccountMenu() {}',
+    '@/i.js': 'export const $i={hasUnreadNotification:true}',
+    '@/i18n.js': "export const i18n={ts:{timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
+  };
+  options.plugins.unshift({
+    name: 'header-fixture', enforce: 'pre',
+    resolveId(id) {
+      const key = id.startsWith(root + '/src/') ? '@/' + id.slice(root.length + 5) : id;
+      if (Object.hasOwn(mocks, key)) return '\0header-' + key;
+    },
+    load(id) { if (id.startsWith('\0header-')) return mocks[id.slice(8)]; },
+  });
+  const server = await createServer(options);
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 480 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
+    await page.addStyleTag({ content: 'body { margin: 0 } ._button { font: inherit; border: none; padding: 0 }' });
+    const button = name => page.getByRole('button', { name, exact: true });
+    await page.locator('header [data-pb-amount]').waitFor();
+    await button('Menu').click();
+    assert.equal(await page.evaluate(() => window.opened), true);
+    await button('Notifications, Unread').click();
+    await page.getByRole('heading', { name: 'Notifications' }).waitFor();
+    await button('Timeline').click();
+    await button('planet').click();
+    await page.getByRole('button', {name:'planet', pressed:true}).waitFor();
+    await page.evaluate(() => window.mode(true, true, true));
+    await page.locator('[data-pb-amount]').nth(1).waitFor();
+    await button('Widgets').click();
+    await page.getByRole('heading', { name: 'Widgets' }).waitFor();
+    await button('Timeline').click();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.setViewportSize({ width: 740, height: 480 });
+    await page.evaluate(() => window.mode(false, false, false));
+    await page.locator('[data-pb-amount]').first().waitFor({ state: 'detached' });
+    await page.locator('header').getByRole('button', {name:'planet', pressed:true}).waitFor();
   } finally {
     await browser.close();
     await server.close();

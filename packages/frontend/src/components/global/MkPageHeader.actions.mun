@@ -2,16 +2,43 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { Element } from '@mun-ui/core'
+import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
 
-// Ported from pageHeaderView: native buttons, with host-owned tooltip service.
 export function headerActionsView(inputs, services) {
-  return inputs.actions.map(action => Element('button', {
-    className: `_button ${inputs.buttonClass}`,
-    'aria-label': action.text,
-    style: action.highlighted ? { color: 'var(--MI_THEME-accent)' } : undefined,
-    onClick: event => { event.stopPropagation(); action.handler(event) },
-    onTouchstart: event => event.stopPropagation(),
-    ref: services.tooltip(action.text),
-  }, Element('i', { className: action.icon, 'aria-hidden': 'true' })).keyed(action.key))
+  return HeaderActions(input: inputs, services: services)
+}
+
+struct HeaderActions: View {
+  let input
+  let services
+  var body: some View {
+    ForEach(input.actions, { id: action => action.key }) { action in
+      Element("button", {
+        type: "button", className: "_button " + input.buttonClass,
+        "aria-label": action.text,
+        style: action.highlighted ? { color: "var(--MI_THEME-accent)" } : undefined,
+        onClick: event => { event.stopPropagation(); action.handler(event) },
+        onTouchstart: event => event.stopPropagation(),
+        ref: services.tooltip(action.text),
+      }) {
+        Element("i", { className: action.icon, "aria-hidden": "true" })
+      }
+    }
+  }
+}
+
+export function floatingBarView(edge) {
+  return FloatingBar(edge: edge)
+}
+
+// Paint behind the whole row. The outer edge stays diffuse while the
+// reading edge returns to zero, even when a second row changes the height.
+struct FloatingBar: View {
+  let edge
+  var body: some View {
+    let start = edge === "top" ? "bottom" : "top"
+    ProgressiveBlur(BlurProfile.linear({ from: start, to: edge }).easing("easeOut"), {
+      radius: 24, fadeMs: 0,
+    })
+  }
 }

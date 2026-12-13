@@ -1,0 +1,68 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// The sticky host reserves the full height, including the floating gutters.
+// Keep the tint above the filters and below the interactive content.
+.bar {
+	--bar-gap: 8px;
+	--bar-inset: clamp(8px, 2%, 16px);
+	--bar-radius: 25px;
+	--bar-fill: var(--MI_THEME-pageHeaderBg);
+	position: relative;
+	z-index: 0;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: var(--MI-pageFrameOuter, none);
+	margin-inline: auto;
+	padding: var(--bar-gap) calc(var(--bar-inset) + 5px);
+	color: var(--MI_THEME-pageHeaderFg);
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: var(--bar-gap) var(--bar-inset);
+		z-index: -1;
+		border-radius: var(--bar-radius);
+		background: var(--bar-fill);
+		box-shadow: inset 0 1px 0 var(--MI-highlight), 0 0 0 1px var(--MI-hairline),
+			0 3px 8px -4px var(--MI_THEME-shadow), 0 12px 32px -12px var(--MI_THEME-shadow);
+		pointer-events: none;
+	}
+
+	@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+		&:has(> .blur [data-pb-amount]:not([data-pb-quality="none"])) {
+			--bar-fill: color-mix(in srgb, var(--MI_THEME-pageHeaderBg) 78%, transparent);
+		}
+	}
+
+	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+		&::before {
+			background: var(--MI_THEME-pageHeaderBg);
+			border: 1px solid var(--MI_THEME-divider);
+		}
+
+		.blur { display: none; }
+	}
+}
+
+.blur {
+	position: absolute;
+	z-index: -2;
+	inset: 0;
+	pointer-events: none;
+}
+
+.bottom {
+	--height: 50px;
+	--bar-radius: 28px;
+	inline-size: fit-content;
+	min-inline-size: min(100%, 16rem);
+	max-inline-size: min(100%, var(--MI-pageFrameOuter, 100%));
+	padding-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+
+	&::before {
+		inset-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+	}
+}

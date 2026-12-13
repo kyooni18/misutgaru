@@ -16,6 +16,7 @@ export interface TabsInputs extends Record<string, unknown> {
 		action: boolean;
 	}>[];
 	readonly label?: string;
+	readonly blur?: boolean;
 	readonly centered: boolean;
 	readonly upper: boolean;
 	readonly segmented: boolean;
@@ -84,15 +85,17 @@ export interface StripServices extends TabsServices {
 	scroll: typeof scroll;
 }
 
+export function stripServices(services: TabsServices, signal: AbortSignal): StripServices {
+	let observe = observers.get(signal);
+	if (!observe) {
+		observe = observeStrip();
+		observers.set(signal, observe);
+	}
+	return { ...services, observe, navigate, scroll };
+}
+
 function render(view: typeof tabsView) {
-	return (inputs: TabsInputs, { services, signal }: { services: TabsServices; signal: AbortSignal }) => {
-		let observe = observers.get(signal);
-		if (!observe) {
-			observe = observeStrip();
-			observers.set(signal, observe);
-		}
-		return view(inputs, { ...services, observe, navigate, scroll });
-	};
+	return (inputs: TabsInputs, { services, signal }: { services: TabsServices; signal: AbortSignal }) => view(inputs, stripServices(services, signal));
 }
 
 export const tabs = defineMunIsland<TabsInputs, TabsServices>(render(tabsView));

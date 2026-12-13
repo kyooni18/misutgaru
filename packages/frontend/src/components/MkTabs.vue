@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<TabStrip v-model:tab="tab" :tabs="tabs" :centered="centered" :upper="tabHighlightUpper" @tabClick="key => emit('tabClick', key)"/>
+<TabStrip v-model:tab="tab" :tabs="tabs" :centered="centered" :upper="tabHighlightUpper" :blur="blur" @tabClick="key => emit('tabClick', key)"/>
 </template>
 
 <script lang="ts">
@@ -22,6 +22,7 @@ import TabStrip from './global/MkPageHeader.tabs.vue';
 
 withDefaults(defineProps<{
 	tabs?: T[];
+	blur?: boolean;
 	centered?: boolean;
 	tabHighlightUpper?: boolean;
 }>(), {
