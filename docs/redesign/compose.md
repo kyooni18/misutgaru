@@ -91,8 +91,83 @@ Overlays (one decision, applied to MkModal/MkDialog):
 
 ## 5. What shipped
 
-Filled in at the end of the work; see §6 for evidence.
+Code: `82a4e51006`. That commit also carries the shell worker's
+`skipToMainContent` key (its duplicate `locale.ts` entry removed) and the
+reading worker's `_reading` keys and timeline assertions. These lines share
+files with compose and could not be staged on their own in this session.
+Committed HEAD code already referenced the `_reading` keys.
+
+- **Composer ledger (C3).** `postFormLedgerView` in `MkPostForm.mun` renders
+  one line above the toolbar only when it has news. A failed `notes/create`
+  no longer opens a modal `os.alert` over the text: the line reads
+  *送信できませんでした: <reason> 入力した内容はそのまま残っています* with
+  `role="alert"` and a named **Retry** (disabled while posting) that calls
+  `post()` again. A successful post clears the line.
+- **Restored draft (C4).** Closing still never asks (only unuploaded files keep
+  the existing confirm; a pending draft save is flushed on unmount). When a
+  non-empty draft is restored the line says *書きかけの内容を復元しました* with
+  `role="status"` and a named **下書きを消去** that clears, deletes the draft
+  and focuses the editor. The first edit dismisses it.
+- **Print-form labels (C5).** CW, hashtags and every poll choice have a visible
+  `<label for>`; their placeholders are gone, so the accessible name equals the
+  visible text. Poll remove buttons name their choice; their target is 44px wide.
+- **Composer attachments.** Tiles are named by file, reorder with
+  Alt+←/→ (`aria-keyshortcuts`, focus follows the moved tile); the uploader
+  thumbnail is a named button (*ファイルを開く: <name>*). Hard-coded
+  `#ff2a2a`/`#f00` now read `--MI_THEME-error`.
+- **Shared form controls.** `MkInput`/`MkTextarea`: real `<label for>` replaces
+  the clickable label div (fixes the UI_REVIEW *Shared forms* FAIL); caption
+  and the unsaved hint are linked by `aria-describedby`. With `manualSave`, an
+  edited value shows *まだ保存されていません。Escキーで元に戻せます* beside Save, and
+  Escape reverts to the saved value. MD preview toggle has `aria-expanded`.
+  `MkSelect`: the focusable box is a named `combobox` with
+  `aria-haspopup="listbox"`, `aria-expanded`, caption description.
+- **Chat room form.** Persistent *メッセージ* label; attach, emoji and send are
+  named `type="button"` icon buttons (send carries `aria-busy`); the attached
+  file has a 44×44 named remove button that returns focus to the textarea; a
+  failed send keeps the text and shows `role="alert"` reason + Retry in place.
+- **Overlays (O2/O3).** `MkModal` root is `role="dialog"` `aria-modal="true"`
+  (not for popup/floating) and accepts `labelledby`/`describedby`; it remembers
+  the opener and returns focus there when no anchor is given. `MkDialog` is
+  named by its title (or text) and described by its text; a `warning` confirm
+  with Cancel rests focus on Cancel; a backdrop click does not cancel an input
+  dialog whose value was edited (Escape and Cancel still do).
+- **Strings.** `_compose.*` in `locales/ja-JP.yml` only.
+- **Not shipped.** C6 tray, C7 saved stamp, C9 non-modal composer, Drive
+  keyboard alternatives, settings page frames (no change needed beyond the
+  shared controls), MkSwitch (untouched). No motion was added or changed, so
+  no `MOTION_REQUESTS.md` or `HANDOFF-compose.md` entries were needed.
 
 ## 6. GIG check table
 
-Filled in at the end of the work.
+Evidence: `test/hybrid/integration.mjs` scenarios *native post form editor…*
+(extended) and *form labels name their fields…* (new, `forms-fixture.mjs`
+mounts the real MkInput/MkTextarea/MkDialog/MkModal), each run in Chromium and
+WebKit.
+
+| Check | Rule | Result | Evidence / note |
+|---|---|---|---|
+| MkInput/MkTextarea label is a real label; click focuses | FORM-01, A11Y names | PASS | Chromium + WebKit: `getByRole('textbox',{name})`, label click focuses field |
+| Caption/unsaved hint describe the field | FORM-01 | PASS | `aria-describedby` resolves to caption, then caption + hint |
+| Unsaved manual-save value is visible and Escape reverts it | SAVE-02 | PASS | value returns to saved, parent never updated |
+| Settings "saved" confirmation per field | SAVE-01 | NOT RUN | Deferred (C7); existing `promiseDialog` success overlay unchanged |
+| Composer CW/hashtags named by visible label, no placeholder | FORM-01 | PASS | both browsers |
+| Poll choice labels / remove names | FORM-01, A11Y names | PASS (code) / NOT RUN (browser) | Rendered only by the full island; typecheck + build only |
+| Failed send keeps text, states reason, Retry in place | STATE-04, FORM-03, STATUS-03 | PASS (view) / NOT RUN (end to end) | Ledger view: `role=alert`, reason text, Retry emits; the `notes/create` failure path needs a backend |
+| Restored draft announced with Clear | SAVE-05, STATUS-02 | PASS (view) / NOT RUN (end to end) | `role=status`, Clear emits |
+| No input lost on close | OVERLAY-04, SAVE-05 | PASS (code review) | close never asks; pending draft save flushed on unmount; failure path never clears |
+| Attachment keyboard reorder | INTUIT-04, A11Y keyboard | NOT RUN | Needs files in the full island |
+| Chat form: label, named icon buttons, remove button, Retry | FORM-01, FORM-03 | NOT RUN (browser) | Typecheck + lint + build; page needs a backend |
+| Overlay is a named modal dialog | OVERLAY-02 | PASS | `getByRole('dialog',{name})` both browsers |
+| Initial focus: warning confirm rests on Cancel | CONTROL-04, OVERLAY-02 | PASS | Enter on resting focus cancels |
+| Escape closes; focus returns to opener | OVERLAY-02, OVERLAY-03 | PASS (keyboard-opened) | WebKit does not focus mouse-clicked buttons, so a mouse-opened dialog returns focus to `<body>` there (platform behaviour) |
+| Backdrop click never discards dialog input | OVERLAY-04 | PASS | edited input survives backdrop click; Escape still cancels |
+| 44px targets (new controls) | A11Y targets | PASS (CSS) / NOT RUN (measured) | ledger action, chat remove, poll remove widths |
+| Contrast of ledger/labels light+dark | A11Y contrast | NOT RUN | Uses theme tokens (`--MI_THEME-error`, fg at 0.75); themed app render needs a backend |
+| Renders 320/740/1280, light/dark, 200% text | VERIFY | NOT RUN | No backend in this session; ledger wraps (`flex-wrap`, `overflow-wrap:anywhere`) by construction |
+| Long JA/KO/EN labels | VERIFY | NOT RUN | Same reason |
+| Reduced motion / in-app animation setting | Motion | NOT APPLICABLE | No motion added |
+| Transparency | Identity | NOT APPLICABLE | No new translucent surfaces |
+| typecheck / eslint (touched files) / build | VERIFY-06 | PASS | `vue-tsc` clean; eslint 0 errors (warnings pre-existing); `pnpm build` done |
+| SPDX | AGENTS.md | PASS for my files | One miss is another worker's `test/hybrid/.shell-probe.mjs` |
+| Full `test:hybrid` | VERIFY-06 | FAIL (not mine) | timeline/sidebar scenarios failed mid-edit by the reading/shell workers; none import compose files |
