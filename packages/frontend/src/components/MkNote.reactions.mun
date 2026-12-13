@@ -5,6 +5,7 @@
 
 // Native port of MkReactionsViewer and its reaction buttons. Ordering, toggle,
 // menus and the "who reacted" tooltip live in note-native-reactions.ts.
+import c from "./MkNote.module.scss"
 import { theme, motion, UnicodeEmoji } from "./MkNote.parts.mun"
 
 const accentedBg = "var(--MI_THEME-accentedBg)"
@@ -66,9 +67,13 @@ struct ReactionButton: View {
     let canToggle = services.reactionCanToggle(reaction)
     let display = services.reactionSize()
     let size = sizes[display.size] ?? sizes.medium
+    // Named by emoji and count; "mine" is aria-pressed plus a check glyph and
+    // a heavier ring, so it never rests on the accent colour alone.
+    let name = reaction[0] === ":" ? reaction.replace(/:/g, "").replace(/@\.$/, "") : services.emojiName(reaction)
     Element("button", {
       type: "button",
-      className: "_button",
+      className: "_button " + c.reaction,
+      "aria-label": `${name} ${count}`,
       "aria-pressed": String(reacted),
       "aria-disabled": String(!canToggle),
       ref: services.reactionDetails(noteId, reaction, mock),
@@ -77,6 +82,9 @@ struct ReactionButton: View {
     }) {
       ReactionIcon(reaction: reaction, emojiUrl: emojiUrl, limitWidth: display.limitWidth, services: services, settings: settings)
         .allowsHitTesting(false)
+      if reacted {
+        Element("i", { className: "ti ti-check " + c.mine, "aria-hidden": "true" })
+      }
       Text(count)
         .contentTransition(.numericText(value: count))
         .fontSize(size.count)
@@ -88,7 +96,7 @@ struct ReactionButton: View {
       .foregroundStyle(reacted ? theme.accent : "inherit")
       .background(reacted ? accentedBg : canToggle ? (hovering ? "rgba(0, 0, 0, 0.1)" : theme.buttonBg) : "transparent")
       .cornerRadius(size.radius)
-      .border(reacted ? theme.accent : "transparent", 1)
+      .border(reacted ? theme.accent : "transparent", reacted ? 2 : 1)
       .style({ height: `${size.height}px`, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: canToggle ? "pointer" : "default", boxSizing: "border-box" })
       .overlay {
         if burst > 0 {

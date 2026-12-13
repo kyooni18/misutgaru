@@ -40,6 +40,11 @@ struct Timeline: View {
   var body: some View {
     let ts = services.i18n.ts
     Element("div", {}) {
+      // Always present so assistive tech hears the change from empty: it
+      // speaks once when notes start waiting, not on every arrival.
+      Element("div", { className: c.status, role: "status" }) {
+        Text(input.queued > 0 ? ts.newNotesWaiting : "")
+      }
       if input.queued > 0 {
         NewNotes(label: ts.newNote, count: input.queued, blur: input.blur, action: services.releaseQueue)
           .transition(input.animation ? queueTransition : Transition.identity)
@@ -53,6 +58,24 @@ struct Timeline: View {
         .style({ containerType: "inline-size" })
       if input.canFetchOlder {
         LoadMore(loading: input.fetchingOlder, animation: input.animation, services: services)
+      } else if input.ended {
+        Element("p", { className: c.end }) { Text(ts.noMoreHistory) }
+      }
+    }
+  }
+}
+
+/**
+ * The tide line: a quiet boundary above the newest note that was already
+ * shown before the reader pulled in held notes. Above it is new.
+ */
+struct TideLine: View {
+  let label
+  var body: some View {
+    Element("div", { className: c.tide, role: "separator", "aria-label": label }) {
+      Element("span", { className: c.tideLabel, "aria-hidden": "true" }) {
+        Icon(name: "ti-arrow-bar-to-up")
+        Text(label)
       }
     }
   }
@@ -85,6 +108,9 @@ struct Row: View {
   let services
   var body: some View {
     Element("div", { "data-scroll-anchor": row.id }) {
+      if row.mark {
+        TideLine(label: row.mark.label)
+      }
       if row.separator {
         DateSeparator(prev: row.separator.prev, next: row.separator.next)
       }

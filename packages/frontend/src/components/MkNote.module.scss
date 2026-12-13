@@ -42,10 +42,45 @@
 .portrait img:first-child {
 	box-shadow: 0 0 0 2px var(--paper, var(--MI_THEME-panel)), 0 0 0 3px var(--MI-hairline), 0 3px 5px var(--MI_THEME-shadow);
 }
-.byline { font-size: 1.04em; letter-spacing: -.012em; }
+// Reading type scale (UI_DIRECTION D4, review T1–T3). Emphasis runs body >
+// author > meta: the body is the largest type at every width and never falls
+// under 15px, the name leads by weight rather than size, meta stays >= 12px.
+// `em` keeps all three following the user's font-size setting.
+.byline { font-size: max(14px, 1em); font-weight: 650; letter-spacing: -.008em; }
+.meta { font-size: max(12px, .857em); line-height: 1.5; }
 .handle { color: var(--ink, var(--MI_THEME-fg)); }
+.dot {
+	flex: none;
+	padding-inline: 6px;
+	color: var(--ink, var(--MI_THEME-fg));
+}
+.host {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	min-inline-size: 0;
+	flex-shrink: 9999;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--ink, var(--MI_THEME-fg));
+}
+.favicon {
+	flex: none;
+	inline-size: 1.15em;
+	block-size: 1.15em;
+	border-radius: 3px;
+	object-fit: contain;
+}
+.swatch {
+	flex: none;
+	inline-size: 6px;
+	block-size: 6px;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px var(--MI-hairlineStrong);
+}
 .prose {
-	line-height: 1.62;
+	font-size: max(15px, 1.0715em);
+	line-height: 1.6;
 	overflow-wrap: anywhere;
 	&:not(:empty) { margin-top: 6px; }
 }
@@ -68,15 +103,39 @@
 		&:enabled:active, &[aria-pressed=true] { @include depth.recessed; }
 	}
 }
+// React leads the row and is the one action with a resting surface; details,
+// clip and menu form a trailing group pushed to the end.
 .actions {
-	[data-action="ti-paperclip"], [data-action="ti-dots"] { margin-inline-start: auto; }
+	[data-action="ti-message-2"], [data-action="ti-paperclip"], [data-action="ti-dots"] { margin-inline-start: auto; }
+	[data-action="ti-message-2"] + [data-action="ti-paperclip"],
+	[data-action="ti-message-2"] + [data-action="ti-dots"],
 	[data-action="ti-paperclip"] + [data-action="ti-dots"] { margin-inline-start: 0; }
-	[data-action="ti-message-2"] {
+	[data-primary] {
+		min-inline-size: 48px;
 		background-color: var(--MI-hairline);
 		@include depth.raised;
 	}
 }
 
+// Reaction pills: the summary sits right above the action row. On touch the
+// pill grows to a 44px target (min-block-size wins over the inline height).
+.reaction {
+	min-inline-size: 36px;
+	font-variant-numeric: tabular-nums;
+	&:focus-visible {
+		outline: 2px solid var(--MI_THEME-fg);
+		outline-offset: 1px;
+	}
+	@media (any-pointer: coarse) {
+		min-block-size: 44px;
+		min-inline-size: 44px;
+	}
+}
+.mine {
+	font-size: .55em;
+	margin-inline-start: 3px;
+	@media (forced-colors: active) { color: Highlight; }
+}
 .choice {
 	background-color: var(--MI-hairline);
 	@include depth.recessed;

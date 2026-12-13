@@ -95,6 +95,60 @@
 	font-variant-numeric: tabular-nums;
 	> * { display: flex; gap: 8px; align-items: center; }
 }
+// The tide line: a water mark across the paper with its label on the margin
+// axis, quieter than a date separator and never a filled bar.
+.tide {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 22px 10px var(--margin-axis);
+	color: var(--ink);
+	&::before, &::after {
+		content: "";
+		height: 2px;
+		background: color-mix(in srgb, var(--ink) 45%, transparent);
+		box-shadow: 0 1px var(--MI-highlight);
+	}
+	&::before { flex: 0 0 12px; }
+	&::after { flex: 1; }
+	@media (forced-colors: active) {
+		&::before, &::after { background: CanvasText; }
+	}
+}
+.tideLabel {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: max(12px, .857em);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: .02em;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+.end {
+	margin: 0;
+	padding: 28px 22px 32px;
+	text-align: center;
+	color: var(--MI_THEME-fg);
+	font-size: max(12px, .857em);
+	&::before {
+		content: "";
+		display: block;
+		inline-size: 32px;
+		block-size: 2px;
+		margin: 0 auto 12px;
+		background: var(--MI-hairlineStrong);
+	}
+}
+.status {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
 @container (max-width: 480px) {
 	.rule { --margin-axis: 38px; margin-inline-end: 14px; }
 }

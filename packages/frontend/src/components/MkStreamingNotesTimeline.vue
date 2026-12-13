@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
+import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, shallowRef, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
@@ -179,8 +179,18 @@ let scrollContainer: HTMLElement | null = null;
 
 function onScrollContainerScroll() {
 	if (isTop()) {
-		paginator.releaseQueue();
+		releaseHeld();
 	}
+}
+
+// The tide line: the newest note that was shown before the reader last pulled
+// in held notes. Everything above it arrived while they were reading further
+// down. Session-only, so "seen" means "was in the list", not "was looked at".
+const tideMark = shallowRef<string | null>(null);
+
+function releaseHeld() {
+	if (paginator.queuedAheadItemsCount.value > 0) tideMark.value = paginator.items.value[0]?.id ?? null;
+	paginator.releaseQueue();
 }
 
 const island = useTemplateRef<{ $el: HTMLElement }>('island');
@@ -251,7 +261,7 @@ useGlobalEvent('noteRemovedFromAntenna', (antennaId, noteId) => {
 });
 
 function releaseQueue() {
-	paginator.releaseQueue();
+	releaseHeld();
 	scrollToTop(rootEl.value!);
 }
 
@@ -388,6 +398,7 @@ onUnmounted(() => {
 function reloadTimeline() {
 	return new Promise<void>((res) => {
 		adInsertionCounter = 0;
+		tideMark.value = null;
 
 		paginator.reload().then(() => {
 			res();
@@ -432,6 +443,7 @@ const rows = computed<readonly TimelineRow[]>(() => {
 			entry,
 			separator: info ? Object.freeze({ prev: info.prevText, next: info.nextText }) : null,
 			ad: note._shouldInsertAd_ ? adFor(note.id) : null,
+			mark: i > 0 && note.id === tideMark.value ? Object.freeze({ newer: i, label: i18n.tsx._reading.tideLine({ n: i }) }) : null,
 		}));
 	}
 	return Object.freeze(result);
@@ -482,12 +494,13 @@ const inputs = computed<TimelineInputs>(() => Object.freeze({
 	canFetchOlder: paginator.canFetchOlder.value,
 	fetchingOlder: paginator.fetchingOlder.value,
 	animation: prefer.s.animation,
+	ended: !paginator.canFetchOlder.value && paginator.items.value.length > 0,
 }));
 
 const router = useRouter();
 let loadMoreObserver: IntersectionObserver | null = null;
 const services: TimelineServices = {
-	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
+	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, noMoreHistory: i18n.ts.noMoreHistory, newNotesWaiting: i18n.ts._reading.newNotesWaiting, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
 	host,
 	releaseQueue,
 	fetchOlder: () => { paginator.fetchOlder(); },
