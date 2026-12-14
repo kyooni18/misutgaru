@@ -24,7 +24,8 @@ const special: Record<string, { title: string; icon: string; to?: string; show?:
 	settings: { title: i18n.ts.settings, icon: 'ti ti-settings', to: '/settings' },
 	controlPanel: { title: i18n.ts.controlPanel, icon: 'ti ti-dashboard', to: '/admin', show: () => $i != null && ($i.isAdmin || $i.isModerator) },
 	more: {
-		title: i18n.ts.more, icon: 'ti ti-grid-dots',
+		// Same name as the phone toolbar's button: both open every destination.
+		title: i18n.ts.menu, icon: 'ti ti-grid-dots',
 		run: async anchor => {
 			const { dispose } = await os.popupAsyncWithDialog(import('@/components/MkLaunchPad.vue').then(x => x.default), { anchorElement: anchor }, {
 				closed: () => dispose(),
