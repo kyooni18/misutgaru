@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <Transition
+	:css="asSheet"
+	v-bind="transitionHooks"
 	:enterActiveClass="prefer.s.animation ? $style.transition_window_enterActive : ''"
 	:leaveActiveClass="prefer.s.animation ? $style.transition_window_leaveActive : ''"
 	:enterFromClass="prefer.s.animation ? (asSheet ? $style.transition_sheet_enterFrom : $style.transition_window_enterFrom) : ''"
@@ -16,6 +18,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<!-- 구름: the floating sheet carries a progressive blur that builds up above it, so the timeline softens instead of meeting an edge. -->
 		<div v-if="asFloating" :class="$style.floatingBase" aria-hidden="true"></div>
 		<MunIsland v-if="asFloating" :class="$style.floatingBlur" :load="loadBlur" :inputs="floatingBlurInputs" aria-hidden="true"/>
+		<!-- The tail points back at the button that opened this window, until it is dragged away. -->
+		<div v-if="tether && tethered && !maximized" data-window-tail :class="[$style.tail, $style['tail_' + tether.side]]" :style="tailStyle" aria-hidden="true"></div>
 		<div :class="$style.body" class="_shadow" role="dialog" :aria-labelledby="titleId" @pointerdown="onBodyPointerDown" @keydown="onKeydown">
 			<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu">
 				<span :class="$style.headerLeft">
@@ -57,13 +61,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, provide, useId, useTemplateRef, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, useId, useTemplateRef, ref } from 'vue';
 import type { MenuItem } from '@/types/menu.js';
 import { elementContains } from '@/utility/element-contains.js';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { shellTier } from '@/utility/shell-tier.js';
+import { takeWindowOrigin, liveOriginRect, placeNearOrigin } from '@/utility/window-origin.js';
+import type { WindowPlacement } from '@/utility/window-origin.js';
 import { ui } from '@@/js/config.js';
 import MunIsland from '@/components/MunIsland.vue';
 
@@ -145,6 +151,17 @@ const asSheet = shellTier.value === 'compact';
 const asFloating = asSheet && ui === 'gureum';
 const loadBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
 const floatingBlurInputs = Object.freeze({ kind: 'sheet' as const, animated: prefer.s.animation });
+
+// The button this window came from. The window grows out of it, points back at
+// it and shrinks into it; dragging the window away cuts the tether.
+const origin = asSheet ? null : takeWindowOrigin();
+const tether = ref<WindowPlacement | null>(null);
+const tethered = ref(origin != null);
+const tailStyle = computed(() => {
+	const point = tether.value?.point;
+	if (point == null) return {};
+	return tether.value?.side === 'left' || tether.value?.side === 'right' ? { top: `${point.y - 7}px` } : { left: `${point.x - 7}px` };
+});
 
 const INITIAL_WINDOW_WIDTH_RATIO = 0.5;
 const INITIAL_WINDOW_HEIGHT_RATIO = 0.75;
@@ -328,6 +345,7 @@ function onHeaderPointerdown(evt: PointerEvent) {
 		const x = getPositionX(me);
 		const y = getPositionY(me);
 
+		tethered.value = false;
 		move(x, y);
 	});
 }
@@ -511,26 +529,127 @@ function onBrowserResize() {
 	if (position.top < 0) main.style.top = '0'; // 上はみ出し
 }
 
-onMounted(() => {
-	if (asSheet) {
-		top();
-		window.addEventListener('resize', onBrowserResize);
-		return;
-	}
+// Size, then position beside the opening button when there is room, else centred.
+// Applied from the transition's before-enter hook so the enter animation measures
+// the final box.
+function onBeforeEnter(el: Element) {
+	const node = el as HTMLElement;
 	let initialWidth = props.initialWidth;
 	let initialHeight = props.initialHeight;
 
 	if (initialWidth == null) initialWidth = Math.min(Math.max(Math.round(window.innerWidth * INITIAL_WINDOW_WIDTH_RATIO), INITIAL_WINDOW_WIDTH_MIN), INITIAL_WINDOW_WIDTH_MAX);
 	if (initialHeight == null) initialHeight = Math.max(Math.round(window.innerHeight * INITIAL_WINDOW_HEIGHT_RATIO), INITIAL_WINDOW_HEIGHT_MIN);
 
-	applyTransformWidth(initialWidth);
-	applyTransformHeight(initialHeight);
+	initialWidth = Math.min(initialWidth, window.innerWidth);
+	initialHeight = Math.min(initialHeight, window.innerHeight);
 
-	if (rootEl.value) {
-		applyTransformTop((window.innerHeight / 2) - (rootEl.value.offsetHeight / 2));
-		applyTransformLeft((window.innerWidth / 2) - (rootEl.value.offsetWidth / 2));
+	if (origin) {
+		tether.value = placeNearOrigin(origin.rect, initialWidth, initialHeight);
+		if (tether.value == null) tethered.value = false;
 	}
 
+	const placed = tether.value;
+	const width = placed?.width ?? initialWidth;
+	const height = placed?.height ?? initialHeight;
+	node.style.width = width + 'px';
+	node.style.height = height + 'px';
+	node.style.left = (placed?.left ?? (window.innerWidth - width) / 2) + 'px';
+	node.style.top = (placed?.top ?? (window.innerHeight - height) / 2) + 'px';
+}
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// The unfolded card is a circle reveal centred on the tail tip, scaled down and
+// moved onto the button's centre; the open and close animations run between
+// that state and the resting one.
+function foldedState(node: HTMLElement, tip: { x: number; y: number }) {
+	const box = node.getBoundingClientRect();
+	const o = liveOriginRect(origin!);
+	const scale = 0.2;
+	const dx = o.left + o.width / 2 - (box.left + tip.x);
+	const dy = o.top + o.height / 2 - (box.top + tip.y);
+	return {
+		clipPath: `circle(${Math.min(o.width, o.height) / 2 / scale}px at ${tip.x}px ${tip.y}px)`,
+		transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+		transformOrigin: `${tip.x}px ${tip.y}px`,
+		opacity: 0.2,
+	};
+}
+
+function openState(node: HTMLElement, tip: { x: number; y: number }) {
+	const w = node.offsetWidth;
+	const h = node.offsetHeight;
+	const far = Math.hypot(Math.max(tip.x, w - tip.x), Math.max(tip.y, h - tip.y)) + 80;
+	return {
+		clipPath: `circle(${far}px at ${tip.x}px ${tip.y}px)`,
+		transform: 'translate(0px, 0px) scale(1)',
+		transformOrigin: `${tip.x}px ${tip.y}px`,
+		opacity: 1,
+	};
+}
+
+// The button the window came from reacts: pressed in as it opens, popping back out when the window lands in it.
+function pulseOrigin(frames: Keyframe[], duration: number) {
+	if (origin == null || !origin.el.isConnected) return;
+	try {
+		origin.el.animate(frames, { duration, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.4)' });
+	} catch {
+		// Not animatable (e.g. detached): the window animation alone is enough.
+	}
+}
+
+function onEnter(el: Element, done: () => void) {
+	const node = el as HTMLElement;
+	if (!prefer.s.animation || reducedMotion.matches) {
+		done();
+		return;
+	}
+
+	const placed = tether.value;
+	const tail = node.querySelector('[data-window-tail]');
+	let anim: Animation;
+	if (origin && placed && tethered.value) {
+		anim = node.animate([foldedState(node, placed.point), openState(node, placed.point)], { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' });
+		pulseOrigin([{ transform: 'scale(1)' }, { transform: 'scale(0.86)', offset: 0.3 }, { transform: 'scale(1)' }], 380);
+		tail?.animate([{ opacity: 0, scale: '0' }, { opacity: 1, scale: '1' }], { duration: 220, delay: 180, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.5)', fill: 'backwards' });
+	} else {
+		anim = node.animate([{ opacity: 0, transform: 'translateY(10px) scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.1)' });
+	}
+	anim.onfinish = () => done();
+	anim.oncancel = () => done();
+}
+
+function onLeave(el: Element, done: () => void) {
+	const node = el as HTMLElement;
+	if (!prefer.s.animation || reducedMotion.matches) {
+		done();
+		return;
+	}
+
+	const placed = tether.value;
+	let anim: Animation;
+	if (origin && placed && tethered.value && !maximized.value && !minimized.value) {
+		node.querySelector('[data-window-tail]')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
+		anim = node.animate([openState(node, placed.point), foldedState(node, placed.point)], { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' });
+		anim.onfinish = () => {
+			pulseOrigin([{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.35 }, { transform: 'scale(1)' }], 360);
+			done();
+		};
+	} else {
+		anim = node.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px) scale(0.97)' }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+		anim.onfinish = () => done();
+	}
+	anim.oncancel = () => done();
+}
+
+const transitionHooks = asSheet ? {} : { onBeforeEnter, onEnter, onLeave };
+
+onMounted(() => {
+	if (asSheet) {
+		top();
+		window.addEventListener('resize', onBrowserResize);
+		return;
+	}
 	// 他のウィンドウ内のボタンなどを押してこのウィンドウが開かれた場合、親が最前面になろうとするのでそれに隠されないようにする
 	top();
 
@@ -723,6 +842,41 @@ defineExpose({
 	&:active {
 		cursor: grabbing;
 	}
+}
+
+// The pointer tail: a rotated square on the edge facing the button, borders on
+// its two outward sides only. The body paints over its inner half.
+.tail {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	background: var(--MI_THEME-panel);
+	transform: rotate(45deg);
+	pointer-events: none;
+}
+
+.tail_right {
+	left: -7px;
+	border-left: 0.5px solid var(--MI_THEME-divider);
+	border-bottom: 0.5px solid var(--MI_THEME-divider);
+}
+
+.tail_left {
+	right: -7px;
+	border-top: 0.5px solid var(--MI_THEME-divider);
+	border-right: 0.5px solid var(--MI_THEME-divider);
+}
+
+.tail_bottom {
+	top: -7px;
+	border-top: 0.5px solid var(--MI_THEME-divider);
+	border-left: 0.5px solid var(--MI_THEME-divider);
+}
+
+.tail_top {
+	bottom: -7px;
+	border-bottom: 0.5px solid var(--MI_THEME-divider);
+	border-right: 0.5px solid var(--MI_THEME-divider);
 }
 
 // A small grabber pill hinting that the card can be dragged.
