@@ -2193,10 +2193,10 @@ html[data-color-scheme=light] .preview {
 	color: var(--MI_THEME-fg);
 	font-family: inherit;
 
-	&:focus {
-		outline: 2px solid currentColor;
-		outline-offset: -2px;
-		border-radius: 6px;
+	// the caret already marks focus; the global :focus-visible ring boxes the whole editor
+	&:focus,
+	&:focus-visible {
+		outline: none;
 	}
 
 	&:disabled {
