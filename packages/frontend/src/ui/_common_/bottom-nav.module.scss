@@ -46,11 +46,18 @@
 	line-height: 1;
 }
 .label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 	max-width: 100%;
 	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	// Long translations (German "Benachrichtigungen") hyphenate onto a second
+	// line instead of losing their ending to an ellipsis.
+	hyphens: auto;
+	overflow-wrap: anywhere;
+	text-align: center;
 	font-size: 10.5px;
+	line-height: 1.12;
 	font-weight: 560;
 	letter-spacing: .01em;
 }
@@ -78,6 +85,13 @@
 	color: var(--MI_THEME-fgOnAccent);
 	font: 650 10px/16px system-ui, sans-serif;
 	&:not(:empty) { height: 16px; padding: 0 4.5px; top: -6px; }
+}
+// On the narrowest phones (320px) each tab is ~62px; win back the side padding
+// so long translations fit in two hyphenated lines.
+@media (max-width: 359px) {
+	.root { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+	.tab { padding-inline: 0; }
+	.label { font-size: 10px; letter-spacing: 0; }
 }
 @media (hover: hover) {
 	.tab:not(.compose):hover { color: var(--MI_THEME-fg); }
