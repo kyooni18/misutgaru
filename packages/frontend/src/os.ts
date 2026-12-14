@@ -249,7 +249,11 @@ export async function popupAsyncWithDialog<T extends Component>(
 }
 
 /** The open page slide-over navigates in place instead of a second sheet opening. */
-export const pageSheet: { navigate: ((path: string) => void) | null } = { navigate: null };
+export const pageSheet: {
+	navigate: ((path: string) => void) | null;
+	currentPath: (() => string) | null;
+	close: (() => void) | null;
+} = { navigate: null, currentPath: null, close: null };
 
 export function pageWindow(path: string) {
 	if (pageSheet.navigate) {
@@ -268,7 +272,12 @@ export function pageWindow(path: string) {
  * MkWindow decides its own form: a floating window, or a bottom sheet on the
  * compact tier.
  */
+/** Sidebar destinations toggle: pressing the one already open closes its sheet. */
 export function openDestination(path: string) {
+	if (pageSheet.currentPath?.() === path) {
+		pageSheet.close?.();
+		return;
+	}
 	pageWindow(path);
 }
 

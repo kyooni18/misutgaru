@@ -173,6 +173,8 @@ function popout() {
 
 const navigateHere = (path: string) => windowRouter.pushByPath(path);
 pageSheet.navigate = navigateHere;
+pageSheet.currentPath = () => windowRouter.getCurrentFullPath();
+pageSheet.close = () => windowEl.value?.close();
 
 onMounted(() => {
 	analytics.page({
@@ -187,7 +189,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-	if (pageSheet.navigate === navigateHere) pageSheet.navigate = null;
+	if (pageSheet.navigate === navigateHere) Object.assign(pageSheet, { navigate: null, currentPath: null, close: null });
 	openingWindowsCount.value--;
 });
 

@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<XTitlebar v-if="prefer.r.showTitlebar.value" style="flex-shrink: 0;"/>
 
 	<div :class="$style.nonTitlebarArea">
-		<XSidebar v-if="!isMobile" :class="$style.sidebar"/>
+		<XSidebar v-if="!isMobile" :class="$style.sidebar" :widgetsVisible="showWidgetsColumn"/>
 
 		<div :class="[$style.contents, !isMobile && prefer.r.showTitlebar.value ? $style.withSidebarAndTitlebar : null]" @contextmenu.stop="onContextmenu">
 			<div>
@@ -25,6 +25,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<XBottomNav v-if="isMobile" :menuOpen="drawerMenuShowing" @menu="open => drawerMenuShowing = open"/>
 		</div>
 
+		<!-- Wide desktop windows keep the widgets beside the timeline. -->
+		<div v-if="showWidgetsColumn" :class="$style.widgets">
+			<XWidgets/>
+		</div>
 	</div>
 
 	<XCommon v-model:drawerMenuShowing="drawerMenuShowing" v-model:widgetsShowing="widgetsShowing"/>
@@ -56,6 +60,7 @@ import { shouldSuggestRestoreBackup } from '@/preferences/utility.js';
 import { DI } from '@/di.js';
 import { shouldSuggestReload } from '@/utility/reload-suggest.js';
 
+const XWidgets = defineAsyncComponent(() => import('@/ui/_common_/widgets.vue'));
 const XStatusBars = defineAsyncComponent(() => import('@/ui/_common_/statusbars.vue'));
 const XAnnouncements = defineAsyncComponent(() => import('@/ui/_common_/announcements.vue'));
 
@@ -64,6 +69,8 @@ const isRoot = computed(() => mainRouter.currentRoute.value.name === 'index');
 // The shell tier (compact / rail / sidebar) comes from one matchMedia module,
 // so it follows window resizes and short landscape phones.
 const isMobile = computed(() => shellTier.value === 'compact');
+
+const showWidgetsColumn = computed(() => shellTier.value === 'sidebar');
 
 const pageMetadata = ref<null | PageMetadata>(null);
 const widgetsShowing = ref(false);
@@ -180,6 +187,7 @@ function onContextmenu(ev: PointerEvent) {
 }
 
 .widgets {
+	flex: none;
 	width: 350px;
 	height: 100%;
 	box-sizing: border-box;

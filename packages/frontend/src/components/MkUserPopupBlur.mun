@@ -8,7 +8,7 @@ import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
 
 export function popupBlurView(amount) {
   return ProgressiveBlur(BlurProfile.radial({ around: 'center', inner: 120, outer: 190 }).easing('easeOut'), {
-    radius: 6,
+    radius: 18,
     amount,
     fadeMs: 280,
     in: RoundedRectangle(40),

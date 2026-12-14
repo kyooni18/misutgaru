@@ -13,7 +13,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 >
 	<div v-show="showing" ref="rootEl" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px', transformOrigin: above ? 'center bottom' : 'center top' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
 		<MunIsland v-if="showing || blurIslandReady" :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @ready="blurIslandReady = true" @error="reportBlurError"/>
-		<div class="pbe-content mkup-shell _popup _shadow">
+		<div class="pbe-content mkup-shell">
 			<MunIsland v-if="!cardFailed && (showing || cardReady)" class="mkup-native" :load="loadCard" :inputs="cardInputs" @ready="cardReady = true" @error="onCardError" @event="onCardEvent"/>
 			<MkError v-if="cardFailed" class="mkup-feedback" @retry="retryCard"/>
 			<MkError v-else-if="error" class="mkup-feedback" @retry="fetchUser()"/>
@@ -281,7 +281,8 @@ onUnmounted(() => {
 	grid-template-rows: auto auto auto auto;
 	position: relative;
 	overflow: clip;
-	box-shadow: 0 2px 6px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.12);
+	// No card: the progressive blur behind is the surface.
+	border-radius: var(--MI-radius);
 }
 
 // The card owns its DOM; subgrid aligns independently-owned Vue widgets
