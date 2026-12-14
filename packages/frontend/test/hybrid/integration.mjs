@@ -655,7 +655,91 @@ test('shared navigation, controlled switches and offline retry', { timeout: 6000
   }
 });
 
-test('floating Mün navigation keeps mobile destinations when tabs move to the bottom', { timeout: 60000 }, async () => {
+test('More sheet opens from the toolbar, contains focus and dismisses back to it', { timeout: 60000 }, async () => {
+  const options = config();
+  const mocks = {
+    '/number.js': `
+      import {createApp, h} from 'vue';
+      import Nav from '/src/ui/_common_/bottom-nav.vue';
+      createApp({ render: () => h(Nav) }).mount('#app');
+    `,
+    '@/preferences.js': "import {reactive} from 'vue'; export const prefer=reactive({s:{animation:true}})",
+    '@/os.js': 'export function post() { window.composed = true; }',
+    '@/i.js': "export const $i={id:'me',username:'barley'}",
+    '@/i18n.js': "export const i18n={ts:{home:'Home',search:'Search',note:'Note',notifications:'Notifications',other:'More',navbar:'Navigation',unread:'Unread',account:'Account',favorites:'Favorites',edit:'Edit',widgets:'Widgets',menu:'Menu',close:'Close'}}",
+    '@/router.js': `
+      import {ref} from 'vue';
+      const listeners = new Set();
+      export const mainRouter = { currentRoute: ref({ path: '/' }), on: (e, f) => listeners.add(f), off: (e, f) => listeners.delete(f) };
+      window.navigate = () => listeners.forEach(f => f());
+    `,
+    '@/ui/_common_/shell-navigation.js': `
+      import {ref} from 'vue';
+      const item = (key, title) => Object.freeze({ key, title, icon: 'ti ti-' + key });
+      const known = { notifications: item('notifications', 'Notifications'), drive: item('drive', 'Drive'), clip: item('clip', 'Clip'), settings: item('settings', 'Settings') };
+      export const isTimelinePath = path => path === '/';
+      export const describeDestination = key => known[key] ?? null;
+      export const destinationGrouper = (path, used = new Set()) => keys => Object.freeze(keys.filter(k => !used.has(k) && known[k] && used.add(k)).map(k => known[k]));
+      export const allDestinationKeys = () => Object.keys(known);
+      export const slotKeys = ref(['drive']);
+      export const accountSnapshot = () => Object.freeze({ name: 'Barley', username: 'barley', host: 'example.test', avatarUrl: null });
+      export function openDestination(key) { window.opened = key; return true; }
+      export function goHome() {}
+      export function showSection() {}
+      export function openAccountMenu() {}
+      export function editSlots() {}
+    `,
+  };
+  options.plugins.unshift({
+    name: 'more-sheet-fixture', enforce: 'pre',
+    resolveId(id) {
+      const key = id === './shell-navigation.js' ? '@/ui/_common_/shell-navigation.js' : id.startsWith(root + '/src/') ? '@/' + id.slice(root.length + 5) : id;
+      if (Object.hasOwn(mocks, key)) return '\0sheet-' + key;
+    },
+    load(id) { if (id.startsWith('\0sheet-')) return mocks[id.slice(7)]; },
+  });
+  const server = await createServer(options);
+  await server.listen();
+  const browser = await (process.env.HYBRID_BROWSER === 'webkit' ? webkit : chromium).launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 393, height: 700 } });
+    page.setDefaultTimeout(6000);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
+    const more = page.getByTestId('bottom-nav-more');
+    const sheet = page.getByTestId('more-sheet');
+    const inSheet = () => page.evaluate(() => document.querySelector('[data-testid=more-sheet]')?.contains(document.activeElement) ?? false);
+    // Open from the keyboard: Safari does not focus buttons on click, so there would be nothing to restore.
+    await more.focus();
+    await page.keyboard.press('Enter');
+    await sheet.waitFor();
+    await page.waitForFunction(() => document.querySelector('[data-testid=more-sheet]')?.contains(document.activeElement));
+    // Tabbing past the last control wraps instead of escaping behind the sheet.
+    // WebKit only tabs through buttons with Option held, as Safari does with its default setting.
+    const tab = process.env.HYBRID_BROWSER === 'webkit' ? 'Alt+Tab' : 'Tab';
+    for (let i = 0; i < 12; i++) await page.keyboard.press(tab);
+    assert.equal(await inSheet(), true);
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'detached' });
+    assert.equal(await more.evaluate(el => el === document.activeElement || el.contains(document.activeElement)), true);
+    // A tap outside, even where More sits under the backdrop, dismisses; so does a route change.
+    await more.click();
+    await sheet.waitFor();
+    const box = await more.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await sheet.waitFor({ state: 'detached' });
+    await more.click();
+    await sheet.waitFor();
+    await sheet.getByText('Drive').click();
+    assert.equal(await page.evaluate(() => window.opened), 'drive');
+    await page.evaluate(() => window.navigate());
+    await sheet.waitFor({ state: 'detached' });
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+});
+
+test('phone timeline header hands navigation to the toolbar and keeps its picker', { timeout: 60000 }, async () => {
   const options = config();
   const mocks = {
     '/number.js': `
@@ -663,6 +747,8 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
       import Header from '/src/components/global/MkPageHeader.vue';
       import Tabs from '/src/components/MkTabs.vue';
       import {prefer} from '@/preferences.js';
+      import {mobileSection} from '@/utility/mobile-section.js';
+      window.section = value => { mobileSection.value = value; };
       const bottom = ref(false), mobile = ref(true), tab = ref('home');
       const tabs = ['home', 'planet', 'users', 'world'].map(key => ({ title: key, iconOnly: true, icon: 'ti ti-' + key, key }));
       window.mode = (below, phone, blur) => { bottom.value = below; mobile.value = phone; prefer.s.useBlurEffect = blur; };
@@ -675,6 +761,7 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
           bottom.value ? h(Tabs, {...props, centered:true, tabHighlightUpper:true, blur:prefer.s.useBlurEffect}) : null,
         ];
       }});
+      window.tab = () => tab.value;
       app.provide('shell', {isMobile: mobile, openDrawer() { window.opened = true; }});
       app.mount('#app');
     `,
@@ -705,24 +792,31 @@ test('floating Mün navigation keeps mobile destinations when tabs move to the b
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/number`);
     await page.addStyleTag({ content: 'body { margin: 0 } ._button { font: inherit; border: none; padding: 0 }' });
     const button = name => page.getByRole('button', { name, exact: true });
-    await page.locator('header [data-pb-amount]').waitFor();
-    await button('Menu').click();
-    assert.equal(await page.evaluate(() => window.opened), true);
-    await button('Notifications, Unread').click();
+    const header = page.locator('header');
+    const picker = page.getByTestId('timeline-picker');
+    await picker.waitFor();
+    // The toolbar owns navigation on phones: no drawer or section shortcuts in the header.
+    for (const name of ['Menu', 'Notifications', 'Notifications, Unread', 'Widgets', 'Account']) {
+      assert.equal(await button(name).count(), 0, name);
+    }
+    assert.ok((await header.boundingBox()).height <= 52);
+    await picker.selectOption('planet');
+    await page.waitForFunction(() => window.tab() === 'planet');
+    assert.match(await header.innerText(), /planet/);
+    // A section opened from the toolbar shows its title and a way back.
+    await page.evaluate(() => window.section('notifications'));
     await page.getByRole('heading', { name: 'Notifications' }).waitFor();
+    assert.equal(await picker.count(), 0);
     await button('Timeline').click();
-    await button('planet').click();
-    await page.getByRole('button', {name:'planet', pressed:true}).waitFor();
+    await picker.waitFor();
     await page.evaluate(() => window.mode(true, true, true));
     await page.locator('[data-pb-amount]').nth(1).waitFor();
-    await button('Widgets').click();
-    await page.getByRole('heading', { name: 'Widgets' }).waitFor();
-    await button('Timeline').click();
+    await page.getByRole('button', { name: 'planet', pressed: true }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.setViewportSize({ width: 740, height: 480 });
     await page.evaluate(() => window.mode(false, false, false));
     await page.locator('[data-pb-amount]').first().waitFor({ state: 'detached' });
-    await page.locator('header').getByRole('button', { name: 'planet', pressed: true }).waitFor();
+    await header.getByRole('button', { name: 'planet', pressed: true }).waitFor();
     await page.addStyleTag({ content: '#app { overflow: auto; height: 240px } header { position: sticky; top: 0 } #app::after { content: ""; display: block; height: 900px }' });
     await page.locator('#app').evaluate(el => { el.scrollTop = 400; });
     await button('world').click();
