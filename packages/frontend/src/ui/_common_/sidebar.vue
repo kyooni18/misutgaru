@@ -175,7 +175,7 @@ const inputs = computed<SidebarInputs>(() => {
 .host {
 	box-sizing: border-box;
 	width: calc(248px + env(safe-area-inset-left, 0px));
-	padding: 8px 4px 8px calc(10px + env(safe-area-inset-left, 0px));
+	padding-inline-start: env(safe-area-inset-left, 0px);
 	flex: none;
 	height: 100%;
 	@media (max-width: 1279px) { width: calc(86px + env(safe-area-inset-left, 0px)); }
