@@ -401,10 +401,10 @@ struct CwBlock: View {
       if note.cw !== "" {
         mfmView({ text: note.cw, author: note.user, emojiUrls: note.emojis, emojiMenu: emojiMenu, emojiMenuReaction: emojiMenu, services: services, settings: settings })
       }
-      PillButton(expanded: shown, action: () => onToggle(!shown), content: [
+      PillButton(action: () => onToggle(!shown), content: [
         Element("b", {}, shown ? ts._cw.hide : ts._cw.show),
         shown ? null : Text(`(${parts})`).padding({ leading: 4 }),
-      ], settings: settings)
+      ], expanded: shown, settings: settings)
     }
       .style({ overflowWrap: "break-word", cursor: "default" })
   }
