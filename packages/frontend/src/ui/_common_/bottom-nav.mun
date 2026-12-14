@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Compact-tier global toolbar: five equal destinations on an edge-to-edge
-// surface. The Vue host owns routing, unread state and the More sheet.
+// Compact-tier global toolbar: equal-width destinations on an edge-to-edge
+// surface. The Vue host owns routing, unread state and the sidebar drawer.
 
 import { controlMotion, motionEnabled, pressEvents } from '../../components/MkControlMotion.mun'
 import c from './bottom-nav.module.scss'

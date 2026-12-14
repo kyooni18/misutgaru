@@ -18,17 +18,17 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	gap: 3px;
 	min-width: 44px;
 	min-height: var(--MI-bottomNavHeight);
-	padding: 6px 2px 5px;
+	padding: 9px 2px 6px;
 	box-sizing: border-box;
-	color: color-mix(in srgb, currentColor 72%, transparent);
+	color: inherit;
 	-webkit-tap-highlight-color: transparent;
 
 	&[aria-current], &[aria-expanded=true] { color: var(--MI_THEME-navActive); }
-	&:focus-visible { outline: 2px solid var(--MI_THEME-focus); outline-offset: -4px; border-radius: 10px; }
+	&:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 10px; }
 }
 .mark {
 	position: absolute;
@@ -46,22 +46,20 @@
 	line-height: 1;
 }
 .label {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
+	display: block;
 	max-width: 100%;
-	overflow: hidden;
-	// Long translations (German "Benachrichtigungen") hyphenate onto a second
-	// line instead of losing their ending to an ellipsis.
+	// Let the toolbar grow with translations and larger text settings.
 	hyphens: auto;
+	text-wrap: balance;
 	overflow-wrap: anywhere;
 	text-align: center;
-	font-size: 10.5px;
-	line-height: 1.12;
-	font-weight: 560;
+	font-size: 0.8rem;
+	line-height: 1.2;
+	font-weight: 550;
 	letter-spacing: .01em;
 }
 .compose {
+	justify-content: center;
 	color: var(--MI_THEME-accent);
 
 	.icon {
@@ -75,7 +73,9 @@
 .badge {
 	position: absolute;
 	top: -3px;
-	inset-inline-start: calc(100% - 6px);
+	inset-inline-start: calc(100% - 9px);
+	white-space: nowrap;
+	width: max-content;
 	box-sizing: border-box;
 	min-width: 8px;
 	height: 8px;
@@ -84,17 +84,16 @@
 	box-shadow: 0 0 0 2px var(--MI_THEME-navBg);
 	color: var(--MI_THEME-fgOnAccent);
 	font: 650 10px/16px system-ui, sans-serif;
-	&:not(:empty) { height: 16px; padding: 0 4.5px; top: -6px; }
+	&:not(:empty) { height: 16px; padding: 0 3px; top: -6px; }
 }
-// On the narrowest phones (320px) each tab is ~62px; win back the side padding
-// so long translations fit in two hyphenated lines.
+// Give long translations the full tab width on narrow phones.
 @media (max-width: 359px) {
 	.root { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 	.tab { padding-inline: 0; }
-	.label { font-size: 10px; letter-spacing: 0; }
+	.label { letter-spacing: 0; }
 }
 @media (hover: hover) {
-	.tab:not(.compose):hover { color: var(--MI_THEME-fg); }
+	.tab:not(.compose):hover { background: var(--MI-hairlineStrong); }
 	.compose:hover .icon { background: color-mix(in srgb, var(--MI_THEME-accent) 20%, transparent); }
 }
 @media (forced-colors: active) {

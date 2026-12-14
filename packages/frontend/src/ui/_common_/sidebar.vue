@@ -17,7 +17,7 @@ import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { shellTier } from '@/utility/shell-tier.js';
 import { useRouter } from '@/router.js';
-import { accountSnapshot, destinationGrouper, editSlots, goHome, isTimelinePath, openAccountMenu, openDestination, slotKeys } from './shell-navigation.js';
+import { accountSnapshot, destinationGrouper, editSlots, goHome, openAccountMenu, openDestination, slotKeys, timelineSection } from './shell-navigation.js';
 
 const props = withDefaults(defineProps<{ asDrawer?: boolean; widgetsVisible?: boolean }>(), { widgetsVisible: undefined });
 const emit = defineEmits<{ navigate: []; widgets: [] }>();
@@ -37,6 +37,7 @@ const services = Object.freeze<SidebarServices>({
 
 const inputs = computed<SidebarInputs>(() => {
 	const path = router.currentRoute.value.path;
+	const section = timelineSection(path);
 	const group = destinationGrouper(path);
 	const slots = group(slotKeys.value);
 	const primary = group(['search', 'notifications']);
@@ -46,7 +47,8 @@ const inputs = computed<SidebarInputs>(() => {
 		drawer: !!props.asDrawer,
 		blur: prefer.s.useBlurEffect,
 		widgetsVisible: props.widgetsVisible,
-		homeActive: isTimelinePath(path),
+		homeActive: section === 'timeline',
+		widgetsActive: section === 'widgets',
 		primary, slots, secondary: group(sidebarSheetKeys),
 		text: Object.freeze({
 			account: i18n.ts.accounts, home: i18n.ts.home, note: i18n.ts.note,

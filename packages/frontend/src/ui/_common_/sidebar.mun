@@ -52,7 +52,7 @@ struct Sidebar: View {
         Element("div", { className: c.links }) {
           Destination(item: { key: "home", title: t.home, icon: "ti ti-home", active: input.homeActive }, input: input, services: services)
           Destinations(items: input.primary, input: input, services: services)
-          Destination(item: { key: "widgets", title: t.widgets, icon: "ti ti-apps" }, input: input, services: services)
+          Destination(item: { key: "widgets", title: t.widgets, icon: "ti ti-apps", active: input.widgetsActive }, input: input, services: services)
           Element("div", {
             className: c.favorites, role: "group", "aria-label": t.pinned,
             onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },

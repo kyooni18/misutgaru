@@ -23,6 +23,7 @@ export interface SidebarInputs extends Record<string, unknown> {
 	readonly widgetsVisible?: boolean;
 	readonly blur: boolean;
 	readonly homeActive: boolean;
+	readonly widgetsActive: boolean;
 	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread', string>>;
 }
 export interface SidebarServices {

@@ -16,6 +16,7 @@ import { $i } from '@/i.js';
 import { getAccountMenu } from '@/accounts.js';
 import { identityServices } from '@/utility/identity-services.js';
 import { markMobileSection, mobileSection, showMobileSection } from '@/utility/mobile-section.js';
+import { shellTier } from '@/utility/shell-tier.js';
 import { mainRouter } from '@/router.js';
 
 // Everything except the timeline opens as a window (a bottom sheet on phones),
@@ -36,13 +37,20 @@ const special: Record<string, { title: string; icon: string; to?: string; show?:
 
 export const isTimelinePath = (path: string) => path === '/' || path === '/timeline';
 
+// Match the section rendered by timeline.vue, including restored history entries.
+export function timelineSection(path: string) {
+	if (!isTimelinePath(path)) return null;
+	return shellTier.value === 'compact' ? mobileSection.value : 'timeline';
+}
+
 export function describeDestination(key: string, path = mainRouter.currentRoute.value.path): SidebarItem | null {
 	const s = special[key];
 	if (s) return s.show && !s.show() ? null : Object.freeze({ key, title: s.title, icon: s.icon, active: s.to != null && path === s.to });
 	const def = navbarItemDef[key];
 	// navbarItemDef is reactive, so its computed refs arrive already unwrapped.
 	if (def == null || unref(def.show) === false) return null;
-	return Object.freeze({ key, count: unref(def.indicateValue), title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, active: def.to != null && path === def.to });
+	const active = (def.to != null && path === def.to) || (key === 'notifications' && timelineSection(path) === 'notifications');
+	return Object.freeze({ key, count: unref(def.indicateValue), title: def.title, icon: def.icon, indicated: unref(def.indicated) ?? false, active });
 }
 
 /** navbarItemDef actions anchor their popups to ev.currentTarget. Returns whether a window opened. */

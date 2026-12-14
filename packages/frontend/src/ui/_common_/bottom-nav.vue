@@ -17,25 +17,25 @@ import * as os from '@/os.js';
 import { $i } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { mainRouter } from '@/router.js';
-import { mobileSection } from '@/utility/mobile-section.js';
-import { describeDestination, goHome, isTimelinePath, openDestination, showSection } from './shell-navigation.js';
+import { describeDestination, goHome, openDestination, showSection, timelineSection } from './shell-navigation.js';
 
 const props = defineProps<{ menuOpen: boolean }>();
 const emit = defineEmits<{ (ev: 'menu', open: boolean): void }>();
 
 const load = () => import('@/hybrid/bottom-nav.js').then(m => m.bottomNav);
 const inputs = computed(() => {
-	const onTimeline = isTimelinePath(mainRouter.currentRoute.value.path);
-	const notifications = describeDestination('notifications');
+	const path = mainRouter.currentRoute.value.path;
+	const search = describeDestination('search', path);
+	const notifications = describeDestination('notifications', path);
 	const items: BottomNavItem[] = [
-		{ key: 'home', title: i18n.ts.home, icon: 'ti ti-home', active: onTimeline && mobileSection.value === 'timeline' && !props.menuOpen },
-		{ key: 'search', title: i18n.ts.search, icon: 'ti ti-search' },
+		{ key: 'home', title: i18n.ts.home, icon: 'ti ti-home', active: timelineSection(path) === 'timeline' && !props.menuOpen },
+		{ key: 'search', title: i18n.ts.search, icon: 'ti ti-search', active: search?.active && !props.menuOpen },
 	];
 	if ($i) {
 		items.push({ key: 'compose', title: i18n.ts.note, icon: 'ti ti-pencil' });
 		items.push({
 			key: 'notifications', title: i18n.ts.notifications, icon: 'ti ti-bell',
-			active: onTimeline && mobileSection.value === 'notifications' && !props.menuOpen,
+			active: notifications?.active && !props.menuOpen,
 			indicated: notifications?.indicated ?? false, count: notifications?.count,
 		});
 	}
