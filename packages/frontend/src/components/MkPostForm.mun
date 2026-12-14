@@ -23,7 +23,7 @@ export function postFormHeaderView(inputs, emit, services) {
   const send = name => event => emit(name, event)
 
   const left = Element('div', { className: c.headerLeft },
-    inputs.fixed ? null : pressButton({ type: 'button', className: cls('_button', c.cancel), 'aria-label': t.cancel, onClick: send('cancel') }, icon('ti ti-x')),
+    inputs.fixed ? null : pressButton({ type: 'button', className: '_button', 'aria-label': t.cancel, onClick: send('cancel') }, icon('ti ti-x')),
     pressButton({ type: 'button', className: '_button', 'aria-label': t.account, onClick: send('account'), ref: services.slot('account', t.account) },
       Element('img', { className: c.avatar, src: inputs.avatarUrl, alt: '', style: { borderRadius: '100%' } })),
   )
@@ -90,7 +90,7 @@ export function postFormTargetsView(inputs, emit) {
           Element('span', null,
             Element('span', null, `@${user.username}`),
             user.host == null ? null : Element('span', { style: { opacity: 0.5 } }, `@${user.host}`)),
-          Element('button', { type: 'button', className: '_button', style: { padding: '4px 8px' }, 'aria-label': t.remove, onClick: () => emit('removeRecipient', user.id) }, icon('ti ti-x'))).keyed(user.id)),
+          Element('button', { type: 'button', className: '_button', style: { padding: '4px 8px' }, 'aria-label': `${t.remove} @${user.username}${user.host ? '@' + user.host : ''}`, onClick: () => emit('removeRecipient', user.id) }, icon('ti ti-x'))).keyed(user.id)),
         Element('button', { type: 'button', className: '_buttonPrimary', style: { padding: '4px', borderRadius: '8px' }, 'aria-label': t.add, onClick: () => emit('addRecipient') }, icon('ti ti-plus ti-fw')))),
   ]
 }
@@ -112,18 +112,23 @@ struct PostEditor: View {
     let commit = name => event => { if (!event.isComposing) emit(name, event.currentTarget.value) }
     let forward = name => event => emit(name, event)
     let composeEnd = name => event => { emit("compositionend", event); emit(name, event.currentTarget.value) }
+    let missingCw = input.useCw && !input.cw.trim()
     let cwId = input.datalistId + "-cw"
     let textId = input.datalistId + "-text"
     Group {
       Element("div", { className: c.cwOuter, style: { display: input.useCw ? "" : "none" } }) {
         Element("input", {
           className: c.cw, value: input.cw, placeholder: t.annotation, disabled: input.disabled,
-          "aria-label": t.annotation, "aria-invalid": String(input.cwOver),
-          "aria-describedby": input.cwRemaining == null ? undefined : cwId,
+          "aria-label": t.annotation, required: input.useCw, "aria-invalid": String(input.cwOver || missingCw),
+          "aria-describedby": missingCw || input.cwRemaining != null ? cwId : undefined,
           onInput: commit("cw"), onKeydown: forward("keydown"), onKeyup: forward("keyup"), onCompositionend: composeEnd("cw"),
           ref: services.slot("cwInput", null),
         })
-        LimitHint(identifier: cwId, remaining: input.cwRemaining, over: input.cwOver, message: t.tooLong)
+        if missingCw {
+          Element("div", { id: cwId, className: editorStyles.hint }) { Text(t.cwRequired) }
+        } else {
+          LimitHint(identifier: cwId, remaining: input.cwRemaining, over: input.cwOver, message: t.tooLong)
+        }
       }
       Element("div", { className: cls(c.textOuter, input.useCw && c.withCw) }) {
         if input.channelColor != null {
@@ -306,14 +311,34 @@ export function postFormPollView(inputs, emit) {
   if (poll == null) return null
   const patch = (field, value) => emit('poll', { field, value })
   const field = (label, control) => Element('label', { className: c.pollField }, Element('span', { className: c.pollLabel }, label), control)
-  const select = (value, options, onChange) => Element('select', { className: c.pollInput, value, onChange: event => onChange(event.currentTarget.value) },
-    ...options.map(option => Element('option', { value: option.value }, option.label).keyed(option.value)))
-  return Element('div', { className: c.poll },
-    poll.choices.length < 2 ? Element('p', { className: c.pollCaution }, icon('ti ti-alert-triangle'), t.pollNoOnlyOneChoice) : null,
+  const select = (value, options, onChange) => Element('span', { className: editorStyles.select },
+    Element('select', { className: c.pollInput, value, onChange: event => onChange(event.currentTarget.value) },
+      ...options.map(option => Element('option', { value: option.value }, option.label).keyed(option.value))),
+    icon('ti ti-chevron-down'))
+  const base = inputs.editor.datalistId + '-poll'
+  const incomplete = poll.choices.filter(choice => choice.trim()).length < 2
+  const expiration = {
+    'aria-invalid': String(!!poll.expirationError),
+    'aria-describedby': poll.expirationError ? base + '-expiration' : undefined,
+  }
+  return Element('fieldset', { className: c.poll, disabled: inputs.editor.disabled, 'aria-label': t.poll },
+    incomplete ? Element('p', { className: c.pollCaution, role: 'status' }, t.pollNoOnlyOneChoice) : null,
     Element('ul', { className: c.pollChoices },
-      ...poll.choices.map((choice, i) => Element('li', null,
-        Element('input', { className: c.pollInput, value: choice, placeholder: poll.placeholders[i], onInput: event => { if (!event.isComposing) patch('choice', { i, value: event.currentTarget.value }) }, onCompositionend: event => patch('choice', { i, value: event.currentTarget.value }) }),
-        Element('button', { type: 'button', className: '_button', 'aria-label': t.remove, onClick: () => patch('remove', i) }, icon('ti ti-x'))).keyed(i))),
+      ...poll.choices.map((choice, i) => {
+        const label = poll.placeholders[i]
+        const error = incomplete && !choice.trim() ? null : poll.choiceErrors[i]
+        const id = base + '-' + i
+        return Element('li', null,
+          Element('div', { className: editorStyles.choice },
+            Element('input', {
+              className: c.pollInput, value: choice, placeholder: label, required: true,
+              'aria-label': label, 'aria-invalid': String(!!error), 'aria-describedby': error ? id : undefined,
+              onInput: event => { if (!event.isComposing) patch('choice', { i, value: event.currentTarget.value }) },
+              onCompositionend: event => patch('choice', { i, value: event.currentTarget.value }),
+            }),
+            error ? Element('span', { id, className: editorStyles.problem, role: 'status' }, error) : null),
+          Element('button', { type: 'button', className: '_button', 'aria-label': t.remove + ' ' + label, onClick: () => patch('remove', i) }, icon('ti ti-x'))).keyed(i)
+      })),
     Element('button', { type: 'button', className: cls('_button', c.pollAdd), disabled: poll.choices.length >= 10, onClick: () => patch('add', null) },
       poll.choices.length < 10 ? t.add : t.pollNoMore),
     Element('label', { className: c.pollSwitch },
@@ -322,11 +347,12 @@ export function postFormPollView(inputs, emit) {
     Element('div', { className: c.pollExpiration },
       field(t.pollExpiration, select(poll.expiration, poll.expirationOptions, value => patch('expiration', value))),
       poll.expiration === 'at' ? Element('div', { className: c.pollExpirationDetail },
-        field(t.pollDeadlineDate, Element('input', { className: c.pollInput, type: 'date', value: poll.atDate, onChange: event => patch('atDate', event.currentTarget.value) })),
-        field(t.pollDeadlineTime, Element('input', { className: c.pollInput, type: 'time', value: poll.atTime, onChange: event => patch('atTime', event.currentTarget.value) }))).keyed('at')
+        field(t.pollDeadlineDate, Element('input', { ...expiration, className: c.pollInput, type: 'date', value: poll.atDate, onChange: event => patch('atDate', event.currentTarget.value) })),
+        field(t.pollDeadlineTime, Element('input', { ...expiration, className: c.pollInput, type: 'time', value: poll.atTime, onChange: event => patch('atTime', event.currentTarget.value) }))).keyed('at')
         : poll.expiration === 'after' ? Element('div', { className: c.pollExpirationDetail },
-          field(t.pollDuration, Element('input', { className: c.pollInput, type: 'number', min: 1, value: String(poll.after), onInput: event => patch('after', Number(event.currentTarget.value) || 0) })),
-          field(' ', select(poll.unit, poll.unitOptions, value => patch('unit', value)))).keyed('after') : null))
+          field(t.pollDuration, Element('input', { ...expiration, className: c.pollInput, type: 'number', min: 1, value: String(poll.after), onInput: event => patch('after', Number(event.currentTarget.value) || 0) })),
+          field(t.pollUnit, select(poll.unit, poll.unitOptions, value => patch('unit', value)))).keyed('after') : null),
+    poll.expirationError ? Element('div', { id: base + '-expiration', className: editorStyles.problem, role: 'status' }, poll.expirationError) : null)
 }
 
 // The note preview, like MkNotePreview.

@@ -48,7 +48,7 @@ export interface PostFormTargetsInputs extends Record<string, unknown> {
 
 export interface PostFormEditorInputs extends Record<string, unknown> {
 	readonly c: PostFormClasses;
-	readonly t: Readonly<{ annotation: string; hashtags: string; note: string; tooLong: string }>;
+	readonly t: Readonly<{ cwRequired: string; annotation: string; hashtags: string; note: string; tooLong: string }>;
 	readonly cw: string;
 	readonly useCw: boolean;
 	readonly cwRemaining: number | null;
@@ -97,6 +97,8 @@ export interface PostFormUploaderItem {
 export interface PostFormPollInputs {
 	readonly choices: readonly string[];
 	readonly placeholders: readonly string[];
+	readonly choiceErrors: readonly (string | null)[];
+	readonly expirationError: string | null;
 	readonly multiple: boolean;
 	readonly expiration: 'infinite' | 'at' | 'after';
 	readonly expirationOptions: readonly { label: string; value: string }[];

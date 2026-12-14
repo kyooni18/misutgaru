@@ -238,6 +238,26 @@ const cwTextLength = computed((): number => {
 
 const maxCwTextLength = 100;
 
+// Match notes/create and notes/drafts/create. JSON Schema counts Unicode code points.
+const choiceErrors = computed(() => {
+	const choices = poll.value?.choices ?? [];
+	return Object.freeze(choices.map((choice, index) => {
+		if (!choice.trim()) return i18n.ts._gridComponent._error.requiredValue;
+		const length = Array.from(choice).length;
+		if (length > 50) return i18n.tsx._dialog.charactersExceeded({ current: length, max: 50 });
+		if (choices.indexOf(choice) !== index) return i18n.ts._gridComponent._error.notUnique;
+		return null;
+	}));
+});
+
+const expirationError = computed(() => {
+	const current = poll.value;
+	if (!current) return null;
+	if (current.expiredAfter != null && (!Number.isSafeInteger(current.expiredAfter) || current.expiredAfter < 1)) return i18n.ts._followApproval.invalidPeriod;
+	if (current.expiresAt != null && !Number.isFinite(current.expiresAt)) return i18n.ts.invalidValue;
+	return null;
+});
+
 const canPost = computed((): boolean => {
 	return !props.mock && !preparing.value && !posting.value && !posted.value && !uploader.uploading.value && (uploader.items.value.length === 0 || uploader.readyForUpload.value) &&
 		(
@@ -257,7 +277,7 @@ const canPost = computed((): boolean => {
 				) : true
 		) &&
 		(files.value.length <= 16) &&
-		(!poll.value || poll.value.choices.length >= 2);
+		(!poll.value || (poll.value.choices.length >= 2 && !choiceErrors.value.some(Boolean) && !expirationError.value));
 });
 
 // cannot save pure renote as draft
@@ -1480,7 +1500,7 @@ const targetsInputs = computed<PostFormTargetsInputs>(() => Object.freeze({
 }));
 const editorInputs = computed<PostFormEditorInputs>(() => Object.freeze({
 	c: toolbarClasses,
-	t: Object.freeze({ annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong }),
+	t: Object.freeze({ cwRequired: i18n.ts.cwNotationRequired, annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong }),
 	cw: cw.value ?? '',
 	useCw: useCw.value,
 	cwRemaining: maxCwTextLength - cwTextLength.value < 20 ? maxCwTextLength - cwTextLength.value : null,
@@ -1635,7 +1655,7 @@ function updatePoll(field: string, value: unknown) {
 	poll.value = {
 		choices,
 		multiple,
-		expiresAt: state.mode === 'at' ? new Date(`${state.atDate} ${state.atTime}`).getTime() : null,
+		expiresAt: state.mode === 'at' ? new Date(`${state.atDate}T${state.atTime}`).getTime() : null,
 		expiredAfter: state.mode === 'after' ? Math.floor(state.after) * unitMs[state.unit] : null,
 	};
 }
@@ -1671,12 +1691,12 @@ function fileIcon(type: string): string {
 const islandStrings = Object.freeze({
 	cancel: i18n.ts.cancel, account: i18n.ts.account, visibility: i18n.ts.visibility, disableFederation: i18n.ts._visibility.disableFederation, other: i18n.ts.other,
 	quoteAttached: i18n.ts.quoteAttached, recipient: i18n.ts.recipient, remove: i18n.ts.remove, add: i18n.ts.add,
-	annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong,
+	cwRequired: i18n.ts.cwNotationRequired, annotation: i18n.ts.annotation, hashtags: i18n.ts.hashtags, note: i18n.ts.note, tooLong: i18n.ts.tooLong,
 	cwShow: i18n.ts._cw.show, cwHide: i18n.ts._cw.hide, deletedNote: i18n.ts.deletedNote,
 	showHowToUse: i18n.ts._postForm.showHowToUse, close: i18n.ts.close, notSpecifiedMentionWarning: i18n.ts.notSpecifiedMentionWarning,
 	tip: i18n.ts.tip, gotIt: i18n.ts.gotIt, uploaderTip: i18n.ts._postForm.uploaderTip, preprocessing: i18n.ts.preprocessing,
-	pollNoOnlyOneChoice: i18n.ts._poll.noOnlyOneChoice, pollNoMore: i18n.ts._poll.noMore, pollCanMultipleVote: i18n.ts._poll.canMultipleVote,
-	pollExpiration: i18n.ts._poll.expiration, pollDeadlineDate: i18n.ts._poll.deadlineDate, pollDeadlineTime: i18n.ts._poll.deadlineTime, pollDuration: i18n.ts._poll.duration,
+	poll: i18n.ts.poll, pollNoOnlyOneChoice: i18n.ts._poll.noOnlyOneChoice, pollNoMore: i18n.ts._poll.noMore, pollCanMultipleVote: i18n.ts._poll.canMultipleVote,
+	pollUnit: i18n.ts._followApproval.unit, pollExpiration: i18n.ts._poll.expiration, pollDeadlineDate: i18n.ts._poll.deadlineDate, pollDeadlineTime: i18n.ts._poll.deadlineTime, pollDuration: i18n.ts._poll.duration,
 });
 
 const islandInputs = computed<PostFormInputs>(() => {
@@ -1730,6 +1750,8 @@ const islandInputs = computed<PostFormInputs>(() => {
 		}),
 		poll: currentPoll == null ? null : Object.freeze({
 			choices: Object.freeze([...currentPoll.choices]),
+			choiceErrors: choiceErrors.value,
+			expirationError: expirationError.value,
 			placeholders: Object.freeze(currentPoll.choices.map((_, i) => i18n.tsx._poll.choiceN({ n: i + 1 }))),
 			multiple: currentPoll.multiple,
 			expiration: pollExpiration.value.mode,
@@ -1974,7 +1996,7 @@ defineExpose({
 	z-index: 1000;
 	min-height: 50px;
 	display: flex;
-	flex-wrap: nowrap;
+	flex-wrap: wrap;
 	gap: 4px;
 }
 
@@ -1984,11 +2006,13 @@ defineExpose({
 	flex-wrap: nowrap;
 	align-items: center;
 	gap: 6px;
-	padding-left: 12px;
-}
+	padding-inline-start: 8px;
 
-.cancel {
-	padding: 8px;
+	> button {
+		min-width: 40px;
+		min-height: 44px;
+		border-radius: var(--MI-radius);
+	}
 }
 
 .avatar {
@@ -2002,17 +2026,20 @@ defineExpose({
 .headerRight {
 	display: flex;
 	min-height: 48px;
-	font-size: 0.9em;
-	flex-wrap: nowrap;
+	font-size: 1em;
 	align-items: center;
-	margin-left: auto;
+	margin-inline-start: auto;
 	gap: 4px;
-	overflow: clip;
-	padding-left: 4px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	min-width: 0;
 }
 
 .submit {
-	margin: 12px 12px 12px 6px;
+	margin: 6px 12px 6px 4px;
+	max-width: calc(100% - 16px);
+	min-height: 44px;
+	overflow-wrap: anywhere;
 	vertical-align: bottom;
 
 	&:focus-visible {
@@ -2046,17 +2073,19 @@ defineExpose({
 }
 
 .submitInner {
-	padding: 0 12px;
-	line-height: 34px;
+	padding: 9px 14px;
+	line-height: 1.35;
 	font-weight: bold;
 	border-radius: 999px;
-	min-width: 90px;
+	min-width: min(90px, 100%);
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
 	background: var(--MI-actionGradient);
 }
 
 .headerRightItem {
+	min-width: 40px;
+	min-height: 44px;
 	margin: 0;
 	padding: 8px;
 	border-radius: var(--MI-radius);
@@ -2070,7 +2099,7 @@ defineExpose({
 	}
 
 	&.danger {
-		color: #ff2a2a;
+		color: var(--MI_THEME-error);
 	}
 }
 
@@ -2227,7 +2256,7 @@ html[data-color-scheme=light] .preview {
 }
 
 .footerRight {
-	flex: 0;
+	flex: 0 0 44px;
 	margin-left: auto;
 	display: grid;
 	grid-auto-flow: row;
@@ -2270,9 +2299,8 @@ html[data-color-scheme=light] .preview {
 }
 
 @container (max-width: 500px) {
-	.headerRight {
-		font-size: .9em;
-	}
+	.headerLeft { gap: 0; padding-inline-start: 4px; }
+	.headerRight { gap: 0; }
 
 	.headerRightButtonText {
 		display: none;
@@ -2283,7 +2311,7 @@ html[data-color-scheme=light] .preview {
 	}
 
 	.submit {
-		margin: 8px 8px 8px 4px;
+		margin: 4px 8px 4px 2px;
 	}
 
 	.toSpecified {
@@ -2296,7 +2324,8 @@ html[data-color-scheme=light] .preview {
 	.cw,
 	.hashtags,
 	.text {
-		padding: 0 16px;
+		padding-inline: 16px;
+		font-size: max(16px, 1.1em);
 	}
 
 	.text {
@@ -2309,10 +2338,6 @@ html[data-color-scheme=light] .preview {
 }
 
 @container (max-width: 350px) {
-	.footer {
-		font-size: 0.9em;
-	}
-
 	.footerLeft {
 		grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
 	}
@@ -2321,9 +2346,7 @@ html[data-color-scheme=light] .preview {
 		grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
 	}
 
-	.headerRight {
-		gap: 0;
-	}
+	.submitInner { min-width: 0; padding-inline: 10px; }
 
 }
 
@@ -2664,13 +2687,16 @@ html[data-color-scheme=light] .preview {
 }
 
 .poll {
+	min-width: 0;
+	margin: 0;
+	border: 0;
 	padding: 8px 16px;
 }
 
 .pollCaution {
 	margin: 0 0 8px 0;
-	font-size: 0.8em;
-	color: #f00;
+	font-size: .92em;
+	color: var(--MI_THEME-fg);
 
 	> i {
 		margin-right: 4px;
@@ -2685,14 +2711,11 @@ html[data-color-scheme=light] .preview {
 	> li {
 		display: flex;
 		margin: 8px 0;
-
-		> input {
-			flex: 1;
-		}
+		align-items: start;
 
 		> button {
-			width: 32px;
-			padding: 4px 0;
+			width: 44px;
+			min-height: 44px;
 		}
 	}
 }
@@ -2700,23 +2723,23 @@ html[data-color-scheme=light] .preview {
 .pollInput {
 	box-sizing: border-box;
 	min-width: 0;
-	height: 36px;
+	width: 100%;
+	min-height: 44px;
 	padding: 0 10px;
 	font: inherit;
-	font-size: 0.9em;
+	font-size: max(16px, 1em);
 	color: var(--MI_THEME-fg);
 	background: var(--MI_THEME-panel);
-	border: solid 1px var(--MI_THEME-divider);
-	border-radius: 6px;
-	outline: none;
+	border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+	border-radius: 8px;
 
-	&:focus {
-		border-color: var(--MI_THEME-accent);
-	}
+	&[aria-invalid=true] { border-color: var(--MI_THEME-error); }
+	&:focus { outline: 2px solid currentColor; outline-offset: 1px; }
 }
 
 .pollAdd {
 	margin: 8px 0;
+	min-height: 44px;
 	padding: 8px 16px;
 	border-radius: 6px;
 	background: var(--MI_THEME-buttonBg);
@@ -2728,6 +2751,8 @@ html[data-color-scheme=light] .preview {
 
 .pollSwitch {
 	display: flex;
+	min-height: 44px;
+	cursor: pointer;
 	align-items: center;
 	gap: 8px;
 	margin: 8px 0;
@@ -2742,21 +2767,24 @@ html[data-color-scheme=light] .preview {
 
 .pollExpirationDetail {
 	display: flex;
-	flex-grow: 9999;
+	flex: 2 1 240px;
+	min-width: 0;
+	flex-wrap: wrap;
 	align-items: end;
 	gap: 4px;
 }
 
 .pollField {
 	display: flex;
-	flex: 1 1 auto;
+	min-width: 0;
+	flex: 1 1 115px;
 	flex-direction: column;
 	gap: 4px;
 }
 
 .pollLabel {
-	font-size: 0.85em;
-	opacity: 0.8;
+	font-size: .92em;
+	font-weight: 550;
 }
 //#endregion
 </style>
