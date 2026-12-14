@@ -50,7 +50,6 @@
 	width: min(var(--height), 44px);
 	height: min(var(--height), 44px);
 	border-radius: 50%;
-	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&[aria-pressed="true"] {
 		background: var(--MI-selectionBg);

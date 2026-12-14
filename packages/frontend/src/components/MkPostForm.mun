@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { pendingDots, pressButton } from "./MkControlMotion.mun"
 import editorStyles from "./MkPostForm.module.scss"
 import { Element } from '@mun-ui/core'
 import { mfmView } from './MkNote.mfm.mun'
@@ -22,26 +23,26 @@ export function postFormHeaderView(inputs, emit, services) {
   const send = name => event => emit(name, event)
 
   const left = Element('div', { className: c.headerLeft },
-    inputs.fixed ? null : Element('button', { type: 'button', className: cls('_button', c.cancel), 'aria-label': t.cancel, onClick: send('cancel') }, icon('ti ti-x')),
-    Element('button', { type: 'button', className: '_button', 'aria-label': t.account, onClick: send('account'), ref: services.slot('account', t.account, true) },
+    inputs.fixed ? null : pressButton({ type: 'button', className: cls('_button', c.cancel), 'aria-label': t.cancel, onClick: send('cancel') }, icon('ti ti-x')),
+    pressButton({ type: 'button', className: '_button', 'aria-label': t.account, onClick: send('account'), ref: services.slot('account', t.account) },
       Element('img', { className: c.avatar, src: inputs.avatarUrl, alt: '', style: { borderRadius: '100%' } })),
   )
 
   const visibility = inputs.channelName == null
-    ? Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': `${t.visibility}: ${inputs.visibilityName}`, onClick: send('visibility'), ref: services.slot('visibility', t.visibility) },
+    ? pressButton({ type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': `${t.visibility}: ${inputs.visibilityName}`, onClick: send('visibility'), ref: services.slot('visibility', t.visibility) },
       Element('span', null, icon(visibilityIcons[inputs.visibility])),
       Element('span', { className: c.headerRightButtonText }, inputs.visibilityName))
-    : Element('button', { type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': inputs.channelName, disabled: true },
+    : pressButton({ type: 'button', className: cls('_button', c.headerRightItem, c.visibility), 'aria-label': inputs.channelName, disabled: true },
       Element('span', null, icon('ti ti-device-tv')),
       Element('span', { className: c.headerRightButtonText }, inputs.channelName))
 
   const submitLabel = inputs.posted ? null
-    : inputs.posting ? Element('span', null, ...[0, 1, 2].map(() => Element('span', { className: c.ellipsisDot }, '.')))
+    : inputs.posting ? pendingDots()
       : inputs.submitText
 
   const right = Element('div', { className: c.headerRight },
     inputs.channelName != null && inputs.fixed ? null : visibility,
-    inputs.visibility === 'specified' ? null : Element('button', {
+    inputs.visibility === 'specified' ? null : pressButton({
       type: 'button',
       className: cls('_button', c.headerRightItem, inputs.localOnly && c.danger),
       'aria-label': t.disableFederation,
@@ -50,8 +51,8 @@ export function postFormHeaderView(inputs, emit, services) {
       onClick: send('localOnly'),
       ref: services.slot('localOnly', t.disableFederation),
     }, icon(inputs.localOnly ? 'ti ti-rocket-off' : 'ti ti-rocket')),
-    Element('button', { type: 'button', className: cls('_button', c.headerRightItem), 'aria-label': t.other, onClick: send('other'), ref: services.slot('other', t.other) }, icon('ti ti-dots')),
-    Element('button', { type: 'button', className: cls('_button', c.submit), disabled: !inputs.canPost, 'aria-label': inputs.submitText, 'aria-busy': inputs.posting ? 'true' : 'false', 'data-testid': 'post-form-submit', onClick: send('post'), ref: services.slot('submit', null, true) },
+    pressButton({ type: 'button', className: cls('_button', c.headerRightItem), 'aria-label': t.other, onClick: send('other'), ref: services.slot('other', t.other) }, icon('ti ti-dots')),
+    pressButton({ type: 'button', className: cls('_button', c.submit), disabled: !inputs.canPost, 'aria-label': inputs.submitText, 'aria-busy': inputs.posting ? 'true' : 'false', 'data-testid': 'post-form-submit', onClick: send('post'), ref: services.slot('submit', null) },
       Element('div', { className: c.submitInner }, submitLabel, Element('i', { className: inputs.submitIcon, style: { marginLeft: '6px' }, 'aria-hidden': 'true' }))),
   )
 
@@ -60,7 +61,7 @@ export function postFormHeaderView(inputs, emit, services) {
 
 export function postFormFooterView(inputs, emit, services) {
   const { c } = inputs
-  const button = item => Element('button', {
+  const button = item => pressButton({
     type: 'button',
     className: cls('_button', c.footerButton, item.active && c.footerButtonActive),
     'aria-label': item.text,

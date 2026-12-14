@@ -9,9 +9,9 @@ import { theme, motion, UnicodeEmoji } from "./MkNote.parts.mun"
 
 const accentedBg = "var(--MI_THEME-accentedBg)"
 const sizes = {
-  small: { height: 32, font: "1em", radius: 4, count: "0.9em" },
-  medium: { height: 42, font: "1.5em", radius: 6, count: "0.7em" },
-  large: { height: 52, font: "2em", radius: 8, count: "0.6em" },
+  small: { height: 32, font: "1em", radius: 12, count: "0.9em" },
+  medium: { height: 42, font: "1.5em", radius: 14, count: "0.7em" },
+  large: { height: 52, font: "2em", radius: 16, count: "0.6em" },
 }
 
 export struct ReactionsViewer: View {
@@ -86,7 +86,7 @@ struct ReactionButton: View {
       .padding({ leading: 6, trailing: 6 })
       .fontSize(size.font)
       .foregroundStyle(reacted ? theme.accent : "inherit")
-      .background(reacted ? accentedBg : canToggle ? (hovering ? "rgba(0, 0, 0, 0.1)" : theme.buttonBg) : "transparent")
+      .background(reacted ? accentedBg : canToggle ? (hovering ? theme.buttonHoverBg : theme.buttonBg) : "transparent")
       .cornerRadius(size.radius)
       .border(reacted ? theme.accent : "transparent", 1)
       .style({ height: `${size.height}px`, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: canToggle ? "pointer" : "default", boxSizing: "border-box" })

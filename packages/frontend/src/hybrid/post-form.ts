@@ -127,8 +127,8 @@ export interface PostFormInputs extends Record<string, unknown> {
 }
 
 export interface PostFormServices {
-	/** A stable ref callback per key: registers the element and attaches its tooltip/click animation. */
-	slot(key: string, tooltip: string | null, clickAnime?: boolean): (element: HTMLElement | null) => void;
+	/** A stable ref callback per key: registers the element and attaches its tooltip. */
+	slot(key: string, tooltip: string | null): (element: HTMLElement | null) => void;
 }
 
 /** The whole form also renders MFM and avatars through the note services. */

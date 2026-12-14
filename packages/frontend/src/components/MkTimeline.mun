@@ -8,6 +8,7 @@
 // this view renders the new-notes button, the notes, day separators, ads and
 // the load-more control from one immutable snapshot. Sizes, colors and motion
 // match the former CSS module; siblings that move are animated by the host.
+import { controlMotion } from "./MkControlMotion.mun"
 import { noteView } from "./MkNote.mun"
 import { theme, Icon } from "./MkNote.parts.mun"
 import { channelState } from "../hybrid/note-channels.js"
@@ -79,6 +80,7 @@ struct NewNotes: View {
         onClick: action,
         onPointerdown: () => { pressed = true },
         onPointerup: () => { pressed = false },
+        onPointercancel: () => { pressed = false },
         onPointerleave: () => { pressed = false },
       }) {
         Icon(name: "ti-circle-arrow-up")
@@ -89,6 +91,8 @@ struct NewNotes: View {
         .foregroundStyle("var(--MI_THEME-fgOnAccent)")
         .background(pressed ? "hsl(from var(--MI_THEME-accent) h s calc(l - 5))" : hovering ? "hsl(from var(--MI_THEME-accent) h s calc(l + 5))" : theme.accent)
         .cornerRadius(999)
+        .scaleEffect(pressed ? 0.96 : 1)
+        .animation(controlMotion(pressed), value: [pressed, hovering])
         .onHover { h in hovering = h }
         .style({ position: "relative", display: "block", width: "max-content", margin: "auto" })
     }
@@ -219,7 +223,7 @@ struct Ad: View {
           Element("div", {}) {
             Element("div", {}, `Ads by ${services.host}`)
             if shown.ratio !== 0 {
-              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false }, services: services)
+              AdButton(label: ts._ad.reduceFrequencyOfThisAd, action: () => { replacement = services.reduceAd(shown); replaced = true; menu = false })
             }
             Element("button", { type: "button", className: "_textButton", onClick: () => { menu = false } }, ts._ad.back)
           }
@@ -253,11 +257,10 @@ struct Ad: View {
   }
 }
 
-/** MkButton's default look, including its press ripple. */
+/** Native press feedback for ad controls. */
 struct AdButton: View {
   let label
   let action
-  let services
   @State var hovering = false
   @State var pressed = false
   var body: some View {
@@ -265,14 +268,11 @@ struct AdButton: View {
       type: "button",
       className: "_button",
       onClick: action,
-      onMousedown: services.ripple,
       onPointerdown: () => { pressed = true },
       onPointerup: () => { pressed = false },
+      onPointercancel: () => { pressed = false },
       onPointerleave: () => { pressed = false },
     }) {
-      Element("div", { "data-ripples": "" })
-        .allowsHitTesting(false)
-        .style({ position: "absolute", zIndex: 0, top: 0, left: 0, width: "100%", height: "100%", borderRadius: "inherit", overflow: "clip" })
       Element("div", {}, label)
         .allowsHitTesting(false)
         .style({ position: "relative", zIndex: 1 })
@@ -282,12 +282,12 @@ struct AdButton: View {
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
       .cornerRadius(theme.radius)
       .onHover { h in hovering = h }
+      .scaleEffect(pressed ? 0.96 : 1)
+      .animation(controlMotion(pressed), value: [pressed, hovering])
       .zIndex(1)
       .style({
         position: "relative", display: "block", minWidth: "100px", width: "max-content", margin: "8px auto", textAlign: "center", fontWeight: "normal",
         overflow: "clip", boxSizing: "border-box", boxShadow: `0 0 0 1px ${theme.hairline}`,
-        transform: pressed ? "translateY(0.5px)" : undefined,
-        transition: "background-color var(--MI-dur) var(--MI-easeOut), transform var(--MI-durFast) var(--MI-easeOut)",
       })
   }
 }

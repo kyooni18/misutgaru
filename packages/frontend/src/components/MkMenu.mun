@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: syuilo and misskey-project
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { controlMotion, pendingDots } from "./MkControlMotion.mun"
 import { Element, viewHost } from '@mun-ui/core'
 import { BlurProfile, ProgressiveBlur, focus } from '@mun-ui/progressive-blur'
 import c from './MkMenu.module.scss'
@@ -27,14 +28,15 @@ function switchButton(item, menu, caret = false) {
     'data-testid': 'switch-toggle',
     ref: menu.services.tooltip(item.checked ? menu.services.onText : menu.services.offText),
     onClick: event => { event.preventDefault(); event.stopPropagation(); if (!item.disabled) item.toggle() },
-  }, div(cls(c.knob, item.checked && c.knobChecked)))
+  }, div(cls(c.knob, item.checked && c.knobChecked)).style({ translate: item.checked ? 'calc(var(--height) * 0.6 - 2px)' : '0px' })
+    .animation(controlMotion(), item.checked))
 }
 
 function row(item, menu) {
   if (item.type === 'divider') return Element('div', { role: 'separator', tabIndex: -1, className: c.divider })
   if (item.type === 'label') return Element('div', { role: 'menuitem', tabIndex: -1, className: c.label }, Element('span', {}, item.text))
   if (item.type === 'pending') return Element('span', { role: 'menuitem', tabIndex: 0, 'aria-busy': 'true', className: `${c.pending} ${c.item}` },
-    Element('span', {}, Element('span', {}, ...[0, 1, 2].map(() => Element('span', { className: c.dot }, '.')))))
+    pendingDots())
   if (item.type === 'component') return Element('div', { role: 'menuitem', tabIndex: -1 }, leaf(item.component))
   const parent = item.type === 'parent' || item.type === 'radio'
   const isLink = item.type === 'link' || item.type === 'a'

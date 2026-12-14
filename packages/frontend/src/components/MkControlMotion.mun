@@ -1,0 +1,59 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { motionPolicy } from "../motion/core/policy.js"
+
+export function motionEnabled() {
+  const policy = motionPolicy.snapshot()
+  return policy.userEnabled && !policy.reducedMotion && policy.documentVisible
+}
+
+export function controlMotion(pressed = false) {
+  if (!motionEnabled()) return null
+  return pressed ? Animation.easeOut(duration: 0.09) : Animation.spring(response: 0.26, dampingFraction: 0.86)
+}
+
+export function pressEvents(set) {
+  const reset = () => set(false)
+  return {
+    onPointerdown: event => { if (event.button === 0 && !event.currentTarget.disabled) set(true) },
+    onPointercancel: reset,
+    onPointerup: reset,
+    onPointerleave: reset,
+    onBlur: reset,
+  }
+}
+
+export function pressButton(attributes, ...children) {
+  return PressButton(attributes: attributes, content: children)
+}
+
+struct PressButton: View {
+  let attributes
+  let content
+  @State var pressed = false
+  var body: some View {
+    Element("button", { ...attributes, ...pressEvents(value => { pressed = value }) }) { content }
+      .scaleEffect(pressed ? 0.96 : 1)
+      .animation(controlMotion(pressed), value: pressed)
+  }
+}
+
+export function pendingDots() {
+  return PendingDots()
+}
+
+struct PendingDots: View {
+  @State var phase = false
+  var body: some View {
+    Element("span", {}) {
+      ForEach([0, 1, 2], { id: i => i }) { i in
+        Text(".")
+          .opacity(phase ? 0.25 : 1)
+          .animation(motionEnabled() ? Animation.easeInOut(duration: 0.56).delay(i * 0.16).repeatForever(autoreverses: true) : null, value: phase)
+      }
+    }
+      .onAppear { phase = motionEnabled() }
+  }
+}

@@ -24,6 +24,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <script lang="ts" setup>
 import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
+import { animate, cubicBezier, motionValue, timing } from '@mun-ui/animation';
+import { motionPolicy } from '@/motion/core/policy.js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
 import { getScrollContainer, scrollToTop } from '@@/js/scroll.js';
@@ -400,6 +402,7 @@ function reloadTimeline() {
 // A null entry is a note hidden by a hard mute or a plugin: like the former
 // empty MkNote, its row keeps the day separator and ad.
 const entries = shallowReactive(new Map<string, NoteEntry | null>());
+
 function register(id: string, entry: NoteEntry | null | undefined) {
 	if (entry === undefined) entries.delete(id);
 	else entries.set(id, entry);
@@ -411,6 +414,7 @@ const toTimelineAd = (ad: Ad | null): TimelineAd | null => ad && Object.freeze({
 });
 // One ad per row for the row's lifetime, as each MkAd chose once.
 const rowAds = new Map<string, TimelineAd | null>();
+
 function adFor(id: string) {
 	if (shouldHideAds) return null;
 	if (!rowAds.has(id)) rowAds.set(id, toTimelineAd(chooseAd(['horizontal', 'horizontal-big'])));
@@ -439,16 +443,21 @@ const rows = computed<readonly TimelineRow[]>(() => {
 // glide to their new place. Positions are read before the island updates and
 // compared once its DOM has changed.
 const rowTops = new Map<string, number>();
+const rowOffsets = new WeakMap<HTMLElement, number>();
+let stopRowMotion: (() => void) | undefined;
+const rowTiming = timing({ duration: 0.7, curve: cubicBezier(0.23, 1, 0.32, 1) });
 watch(rows, () => {
 	rowTops.clear();
 	const host = rootEl.value;
-	if (host == null || !prefer.s.animation) return;
+	if (host == null || !prefer.s.animation || motionPolicy.snapshot().reducedMotion) return;
 	for (const el of host.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
 		rowTops.set(el.dataset.scrollAnchor!, el.getBoundingClientRect().top);
 	}
 }, { flush: 'sync' });
 const moveObserver = new MutationObserver(() => {
 	if (rowTops.size === 0 || rootEl.value == null) return;
+	// Measure the current visual positions before clearing an interrupted move.
+	const moves = new Map<HTMLElement, number>();
 	for (const el of rootEl.value.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
 		const before = rowTops.get(el.dataset.scrollAnchor!);
 		if (before == null) {
@@ -461,17 +470,46 @@ const moveObserver = new MutationObserver(() => {
 			}
 			continue;
 		}
-		const delta = before - el.getBoundingClientRect().top;
-		if (Math.abs(delta) < 0.5) continue;
-		el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+		const offset = rowOffsets.get(el) ?? 0;
+		const delta = before - el.getBoundingClientRect().top + offset;
+		if (Math.abs(delta) >= 0.5) moves.set(el, delta);
 	}
 	rowTops.clear();
+	stopRowMotion?.();
+	if (moves.size === 0) return;
+
+	// One Mün clock for the entire batch, independent of each row's enter transition.
+	const progress = motionValue(0);
+	const unsubscribe = progress.subscribeValue(value => {
+		for (const [el, delta] of moves) {
+			const offset = delta * (1 - value);
+			rowOffsets.set(el, offset);
+			el.style.translate = `0px ${offset}px`;
+		}
+	}, { emitCurrent: true });
+	const controls = animate(progress, 1, rowTiming);
+	const clear = () => {
+		if (stopRowMotion !== clear) return;
+		stopRowMotion = undefined;
+		unsubscribe();
+		controls.cancel();
+		for (const el of moves.keys()) {
+			rowOffsets.delete(el);
+			el.style.removeProperty('translate');
+		}
+	};
+	stopRowMotion = clear;
+	void controls.finished.then(clear);
 });
 watch(rootEl, el => {
+	stopRowMotion?.();
 	moveObserver.disconnect();
 	if (el) moveObserver.observe(el, { childList: true, subtree: true });
 }, { immediate: true });
-onUnmounted(() => moveObserver.disconnect());
+onUnmounted(() => {
+	stopRowMotion?.();
+	moveObserver.disconnect();
+});
 
 const inputs = computed<TimelineInputs>(() => Object.freeze({
 	rows: rows.value,
@@ -512,25 +550,6 @@ const services: TimelineServices = {
 			router.pushByPath(ad.url.substring(localUrl.length), null);
 		},
 	} : { href: ad.url, rel: 'nofollow noopener', target: '_blank' },
-	ripple: ev => {
-		const target = ev.currentTarget as HTMLElement;
-		const layer = target.querySelector<HTMLElement>('[data-ripples]');
-		if (layer == null) return;
-		const rect = target.getBoundingClientRect();
-		const x = ev.clientX - rect.left;
-		const y = ev.clientY - rect.top;
-		const scale = Math.max(...[[0, 0], [target.clientWidth, 0], [0, target.clientHeight], [target.clientWidth, target.clientHeight]].map(([px, py]) => Math.hypot(px - x, py - y))) * 2;
-		const ripple = window.document.createElement('div');
-		Object.assign(ripple.style, {
-			position: 'absolute', width: '2px', height: '2px', borderRadius: '100%', background: 'rgba(0, 0, 0, 0.1)', opacity: '1', transform: 'scale(1)',
-			transition: 'transform var(--MI-motion-duration-layout, 240ms) var(--MI-easeOut), opacity var(--MI-motion-duration-layout, 240ms) var(--MI-easeOut)',
-			top: `${y - 1}px`, left: `${x - 1}px`,
-		});
-		layer.appendChild(ripple);
-		window.setTimeout(() => { ripple.style.transform = `scale(${scale / 2})`; }, 1);
-		window.setTimeout(() => { ripple.style.transition = 'all 1s ease'; ripple.style.opacity = '0'; }, 1000);
-		window.setTimeout(() => { ripple.remove(); }, 2000);
-	},
 };
 onUnmounted(() => loadMoreObserver?.disconnect());
 

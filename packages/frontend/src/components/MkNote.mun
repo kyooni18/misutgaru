@@ -299,6 +299,7 @@ struct NoteHeader: View {
         note.user.host ? Element("span", {}, `@${services.toUnicode(note.user.host)}`) : null)
         .padding({ trailing: 8 })
         .fontSize("90%")
+        .foregroundStyle(theme.muted)
         .style({ flexShrink: 9999999, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" })
       if note.user.badgeRoles && note.user.badgeRoles.length > 0 {
         HStack(spacing: 3) {
@@ -475,12 +476,10 @@ struct Article: View {
                     }
                   }
                     .padding(12)
-                    .border(theme.divider, 0.5)
-                    .cornerRadius(theme.radius)
-                    .style({ marginTop: "8px" })
+                    .style({ marginTop: "8px", borderInlineStart: `2px solid ${theme.link}` })
                 }
               }
-                .style({ overflowWrap: "break-word" })
+                .style({ overflowWrap: "break-word", lineHeight: 1.65 })
               if files.length > 0 && (!settings.showCwMedia || appear.cw == null || input.showContent) {
                 MediaList(files: files, user: appear.user, forceShow: false, services: services, settings: settings)
                   .padding({ top: 8 })
@@ -497,8 +496,7 @@ struct Article: View {
               if appear.renoteId {
                 SimpleNote(note: appear.renote ?? null, services: services, settings: settings, m: m)
                   .padding(m.quotePadding)
-                  .cornerRadius(8)
-                  .style({ border: `dashed 1px ${theme.renote}`, overflow: "clip", margin: "8px 0" })
+                  .style({ borderInlineStart: `2px solid ${theme.renote}`, overflow: "clip", margin: "8px 0" })
               }
               if input.isLong {
                 CollapseControl(collapsed: input.collapsed, services: services, settings: settings)

@@ -2,6 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { controlMotion, pressEvents } from "./MkControlMotion.mun"
 import { floatingBarView } from "./global/MkPageHeader.actions.mun"
 import bar from "./global/MkPageHeader.actions.module.scss"
 import c from "./MkTabs.module.scss"
@@ -47,9 +48,11 @@ struct TabStrip: View {
 
 struct TabChoice: View {
   let item
+  @State var pressed = false
   let services
   var body: some View {
     Element("button", {
+      ...pressEvents(value => { pressed = value }),
       type: "button", className: "_button " + c.choice + (item.compact && item.icon ? " " + c.compact : ""),
       "aria-label": item.title,
       "aria-pressed": item.action ? undefined : String(item.selected),
@@ -60,10 +63,13 @@ struct TabChoice: View {
         Element("i", { className: item.icon, "aria-hidden": "true" })
       }
       if !item.icon || !item.compact || item.selected {
-        Element("span", { className: c.label }) {
-          Text(item.title)
-        }
+        Element("span", { className: c.label }) { Text(item.title) }
       }
+      Element("span", { className: c.underline, "aria-hidden": "true" })
+        .scaleEffect({ x: item.selected ? 1 : 0, y: 1 })
+        .animation(controlMotion(), value: item.selected)
     }
+      .scaleEffect(pressed ? 0.96 : 1)
+      .animation(controlMotion(pressed), value: pressed)
   }
 }

@@ -33,22 +33,6 @@
 	white-space: nowrap;
 	border-radius: var(--MI-radius);
 	font-weight: 600;
-	transition: background-color var(--MI-dur) var(--MI-easeOut),
-		color var(--MI-dur) var(--MI-easeOut),
-		scale var(--MI-durFast) var(--MI-easeOut);
-
-	&::after {
-		content: "";
-		position: absolute;
-		inset-inline: 18%;
-		inset-block-end: 3px;
-		height: 2px;
-		border-radius: 3px;
-		background: currentColor;
-		scale: 0 1;
-		transition: scale var(--MI-dur) var(--MI-easeOut);
-	}
-
 	&:focus-visible {
 		outline: 2px solid currentColor;
 		outline-offset: -3px;
@@ -58,16 +42,25 @@
 		&:hover { background: var(--MI-hairline); }
 	}
 
-	&:active { scale: .96; background: var(--MI_THEME-buttonHoverBg); }
+	&:active { background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
 		color: var(--MI_THEME-navActive);
 		background: transparent;
-		&::after { scale: 1; }
 	}
 }
 
-.upper .choice[aria-pressed="true"]::after {
+.underline {
+	position: absolute;
+	inset-inline: 18%;
+	inset-block-end: 3px;
+	height: 2px;
+	border-radius: 3px;
+	background: currentColor;
+	pointer-events: none;
+}
+
+.upper .underline {
 	inset-block: 3px auto;
 }
 

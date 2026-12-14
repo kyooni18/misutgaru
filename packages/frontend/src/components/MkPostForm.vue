@@ -22,7 +22,7 @@ import * as Misskey from 'misskey-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
 import { toASCII, toUnicode } from 'punycode.js';
 import { host, url } from '@@/js/config.js';
-import type { DirectiveBinding, ObjectDirective, ShallowRef } from 'vue';
+import type { ShallowRef } from 'vue';
 import type { PostFormProps } from '@/types/post-form.js';
 import type { MenuItem } from '@/types/menu.js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.types.js';
@@ -56,7 +56,6 @@ import { startTour } from '@/utility/tour.js';
 import { closeTip } from '@/tips.js';
 import MunIsland from '@/components/MunIsland.vue';
 import { attachTooltip } from '@/directives/tooltip.js';
-import { clickAnimeDirective } from '@/directives/click-anime.js';
 import type { PostFormEditorInputs, PostFormFooterInputs, PostFormFullServices, PostFormHeaderInputs, PostFormInputs, PostFormPollInputs, PostFormServices, PostFormTargetNote, PostFormTargetsInputs } from '@/hybrid/post-form.js';
 import type { NoteActionServices } from '@/utility/note-native-services.js';
 import type { MkABehavior } from '@/components/global/MkA.vue';
@@ -1401,7 +1400,7 @@ const classes = useCssModule();
 const slotServices: PostFormServices = Object.freeze({
 	slot: (() => {
 		const slots = new Map<string, (element: HTMLElement | null) => void>();
-		return (key: string, tooltip: string | null, clickAnime = false) => {
+		return (key: string, tooltip: string | null) => {
 			let slot = slots.get(key);
 			if (slot) return slot;
 			let cleanup: (() => void) | undefined;
@@ -1410,16 +1409,7 @@ const slotServices: PostFormServices = Object.freeze({
 				cleanup = undefined;
 				islandElements.value = { ...islandElements.value, [key]: element ?? undefined };
 				if (element == null) return;
-				const disposers: (() => void)[] = [];
-				if (tooltip != null) disposers.push(attachTooltip(element, tooltip));
-				if (clickAnime) {
-					const directive = clickAnimeDirective as ObjectDirective<HTMLElement>;
-					const binding = {} as DirectiveBinding<unknown>;
-					// The directive reads the first child, which Mün appends after the ref.
-					queueMicrotask(() => { if (element.isConnected) directive.mounted?.(element, binding, null as never, null); });
-					disposers.push(() => directive.beforeUnmount?.(element, binding, null as never, null));
-				}
-				cleanup = () => disposers.forEach(dispose => dispose());
+				if (tooltip != null) cleanup = attachTooltip(element, tooltip);
 			};
 			slots.set(key, slot);
 			return slot;
@@ -1980,18 +1970,6 @@ defineExpose({
 }
 
 //#region header
-@keyframes ellipsis {
-	0%, 80%, 100% { opacity: 1; }
-	40% { opacity: 0; }
-}
-
-.ellipsisDot {
-	animation: ellipsis 1.4s infinite ease-in-out both;
-
-	&:nth-child(2) { animation-delay: 0.16s; }
-	&:nth-child(3) { animation-delay: 0.32s; }
-}
-
 .header {
 	z-index: 1000;
 	min-height: 50px;
@@ -2055,7 +2033,6 @@ defineExpose({
 	}
 
 	&:enabled:hover > .submitInner { filter: brightness(1.06); }
-	&:enabled:active > .submitInner { scale: .96; }
 }
 
 .colorBar {
@@ -2073,7 +2050,6 @@ defineExpose({
 	line-height: 34px;
 	font-weight: bold;
 	border-radius: 999px;
-	transition: filter var(--MI-durFast) var(--MI-easeOut), scale var(--MI-durFast) var(--MI-easeOut);
 	min-width: 90px;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
@@ -2084,7 +2060,6 @@ defineExpose({
 	margin: 0;
 	padding: 8px;
 	border-radius: var(--MI-radius);
-	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&:hover {
 		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
@@ -2233,6 +2208,7 @@ html[data-color-scheme=light] .preview {
 	width: 100%;
 	min-height: 90px;
 	max-height: 500px;
+	line-height: 1.65;
 	field-sizing: content;
 }
 
@@ -2268,7 +2244,6 @@ html[data-color-scheme=light] .preview {
 	width: auto;
 	height: 100%;
 	border-radius: var(--MI-radius);
-	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&:hover {
 		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));

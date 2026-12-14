@@ -6,17 +6,30 @@
 // Native Mün floating compose button for mobile layouts. The Vue host owns the
 // scroll tracking and the compose service; this view only renders the button.
 
-import { Element } from '@mun-ui/core'
+import { controlMotion, pressEvents } from '../../components/MkControlMotion.mun'
 import c from './mobile-post-button.module.scss'
 
-const cls = (...names) => names.filter(Boolean).join(' ')
-
 export function mobilePostButtonView(inputs, services) {
-  return Element('button', {
-    className: cls('_button', c.root, inputs.tucked && c.tucked),
-    'aria-label': inputs.label,
-    onClick: () => services.post(),
-  },
-    Element('i', { className: 'ti ti-pencil' }),
-  )
+  return MobilePostButton(input: inputs, services: services)
+}
+
+struct MobilePostButton: View {
+  let input
+  let services
+  @State var pressed = false
+  var body: some View {
+    Element("button", {
+      ...pressEvents(value => { pressed = value }),
+      type: "button", className: "_button " + c.root,
+      "aria-label": input.label, disabled: input.tucked,
+      onClick: () => services.post(),
+    }) {
+      Element("i", { className: "ti ti-pencil" })
+    }
+      .allowsHitTesting(!input.tucked)
+      .opacity(input.tucked ? 0 : 1)
+      .offset(0, input.tucked ? 16 : 0)
+      .scaleEffect(pressed ? 0.95 : 1)
+      .animation(controlMotion(pressed), value: [pressed, input.tucked])
+  }
 }

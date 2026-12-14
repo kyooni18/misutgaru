@@ -56,8 +56,6 @@ export interface TimelineServices {
 	/** Mutes the ad and returns the replacement, if any. */
 	reduceAd(ad: TimelineAd): TimelineAd | null;
 	adLink(ad: TimelineAd): Record<string, unknown>;
-	/** MkButton's press ripple, drawn into the button's [data-ripples] layer. */
-	ripple(ev: MouseEvent): void;
 }
 
 export const timeline = defineMunIsland<TimelineInputs, TimelineServices>((inputs, context) => timelineView(inputs, context.services));
