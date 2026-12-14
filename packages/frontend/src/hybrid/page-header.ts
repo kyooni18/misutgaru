@@ -29,9 +29,7 @@ export interface PageHeaderInputs extends Record<string, unknown> {
 	readonly mobile: boolean;
 	readonly compact: boolean;
 	readonly section: MobileSection;
-	readonly indicated: boolean;
-	readonly unread: boolean;
-	readonly text: Readonly<Record<'timeline' | 'menu' | 'account' | 'notifications' | 'widgets' | 'unread', string>>;
+	readonly text: Readonly<Record<'timeline' | 'account' | 'notifications' | 'widgets', string>>;
 	readonly tabs: TabsInputs;
 	readonly actions: readonly HeaderAction[];
 	readonly settings: NoteSettings;
@@ -40,7 +38,6 @@ export interface PageHeaderInputs extends Record<string, unknown> {
 export interface HeaderServices extends TabsServices {
 	top(event: Event): void;
 	account(event: PointerEvent): void;
-	drawer(): void;
 	section(section: MobileSection): void;
 }
 export type PageHeaderServices = HeaderServices & typeof identityServices;

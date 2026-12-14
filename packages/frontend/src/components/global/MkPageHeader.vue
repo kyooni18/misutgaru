@@ -34,7 +34,6 @@ import type { entities } from 'misskey-js';
 import { mobileSection } from '@/utility/mobile-section.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
-import { navbarItemDef } from '@/navbar.js';
 import { scrollToTop } from '@@/js/scroll.js';
 import { getAccountMenu } from '@/accounts.js';
 import { $i } from '@/i.js';
@@ -58,17 +57,10 @@ const thin_ = props.thin || inject('shouldHeaderThin', false);
 
 const hasTabs = computed(() => props.tabs.length > 0);
 const shell = inject(DI.mobileShell, null);
-// Phone shell: the bottom bar is gone, so nav / notifications / widgets live up here.
+// Phone shell: navigation lives in the bottom toolbar; the header keeps the page's own controls.
 const mobileNav = computed(() => shell != null && shell.isMobile.value && !thin_ && $i != null);
 const compactTimelineBar = computed(() => mobileNav.value && !!props.displayMyAvatar);
 
-const menuIndicated = computed(() => {
-	for (const def in navbarItemDef) {
-		if (def === 'notifications') continue;
-		if (navbarItemDef[def].indicated) return true;
-	}
-	return false;
-});
 const hasActions = computed(() => props.actions && props.actions.length > 0);
 const show = computed(() => {
 	return mobileNav.value || !hideTitle.value || hasTabs.value || hasActions.value;
@@ -100,7 +92,6 @@ const services = Object.freeze<PageHeaderServices>({
 		const items = await getAccountMenu({ withExtraOperation: true });
 		os.popupMenu(items, anchor);
 	},
-	drawer: () => shell?.openDrawer(),
 	section(section) {
 		mobileSection.value = section;
 	},
@@ -136,14 +127,12 @@ const inputs = computed<PageHeaderInputs>(() => {
 		mobile: mobileNav.value,
 		compact,
 		section: compact ? mobileSection.value : 'timeline',
-		indicated: menuIndicated.value,
-		unread: !!$i?.hasUnreadNotification,
 		text: Object.freeze({
-			timeline: i18n.ts.timeline, menu: i18n.ts.menu, account: i18n.ts.account,
-			notifications: i18n.ts.notifications, widgets: i18n.ts.widgets, unread: i18n.ts.unread,
+			timeline: i18n.ts.timeline, account: i18n.ts.account,
+			notifications: i18n.ts.notifications, widgets: i18n.ts.widgets,
 		}),
 		tabs: tabOptions({
-			tabs: props.tabs, tab: props.tab, compact, centered: !compact,
+			tabs: props.tabs, tab: props.tab, compact, centered: !compact && !props.displayMyAvatar,
 			upper: false, segmented: false, label: compact ? i18n.ts.timeline : undefined,
 		}),
 		actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({

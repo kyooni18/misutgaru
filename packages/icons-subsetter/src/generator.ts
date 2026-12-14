@@ -8,7 +8,7 @@ import path from 'node:path';
 import { generateSubsettedFont } from './subsetter.js';
 
 const filesToScan = {
-	frontend: 'packages/frontend/src/**/*.{ts,vue}',
+	frontend: 'packages/frontend/src/**/*.{ts,vue,mun}',
 	//frontendShared: 'packages/frontend-shared/js/**/*.{ts}',  // 現時点では該当がないのでスキップ。ここをコメントアウトするときは、各フロントエンドにこのチャンクのCSSのimportを追加すること
 	frontendEmbed: 'packages/frontend-embed/src/**/*.{ts,vue}',
 };

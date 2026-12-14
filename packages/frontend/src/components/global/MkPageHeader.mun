@@ -28,15 +28,9 @@ struct PageHeader: View {
         }
       }
       Element("div", { className: [c.row, input.thin && c.thin, titled && c.titled, input.compact && c.compact].filter(Boolean).join(" ") }) {
-        if input.mobile {
-          HeaderControl(
-            label: reading ? text.menu : text.timeline,
-            icon: reading ? "ti-menu-2" : "ti-arrow-left",
-            dot: reading && input.indicated,
-            action: () => { if (reading) services.drawer(); else services.section("timeline") },
-            services: services
-          )
-        } else if input.account {
+        if input.mobile && !reading {
+          HeaderControl(label: text.timeline, icon: "ti-arrow-left", action: () => services.section("timeline"), services: services)
+        } else if !input.mobile && input.account {
           Element("button", { type: "button", className: "_button " + c.control + " " + c.account, "aria-label": text.account, onClick: services.account }) {
             Avatar(user: input.account, size: 30, link: false, preview: false, services: services, settings: input.settings)
           }
@@ -48,6 +42,8 @@ struct PageHeader: View {
           Element("h1", { className: c.section }) {
             Text(input.section === "notifications" ? text.notifications : text.widgets)
           }
+        } else if input.compact && input.tabs.items.length > 0 {
+          TimelinePicker(input: input, services: services)
         } else if input.tabs.items.length > 0 {
           Element("div", { className: c.tabs }) {
             tabsView(input.tabs, services)
@@ -58,11 +54,34 @@ struct PageHeader: View {
             headerActionsView({ actions: input.actions, buttonClass: c.control }, services)
           }
         }
-        if input.compact {
-          Element("div", { className: c.sections, role: "group", "aria-label": text.menu }) {
-            HeaderControl(label: input.unread ? text.notifications + ", " + text.unread : text.notifications, icon: "ti-bell", dot: input.unread, active: input.section === "notifications", action: () => services.section("notifications"), services: services)
-            HeaderControl(label: text.widgets, icon: "ti-apps", active: input.section === "widgets", action: () => services.section("widgets"), services: services)
-          }
+      }
+    }
+  }
+}
+
+// Phones: one native picker for the current timeline instead of a strip of icons.
+// The <select> covers the visible label, so the platform's own chooser opens.
+struct TimelinePicker: View {
+  let input
+  let services
+  var body: some View {
+    let items = input.tabs.items.filter(item => !item.action)
+    let current = items.find(item => item.selected)
+    Element("div", { className: c.picker }) {
+      Element("span", { className: c.pickerLabel, "aria-hidden": "true" }) {
+        Element("span", { className: "_nowrap" }) { Text(current ? current.title : input.text.timeline) }
+        Element("i", { className: "ti ti-chevron-down", "aria-hidden": "true" })
+      }
+      Element("select", {
+        className: c.pickerSelect, "aria-label": input.text.timeline, "data-testid": "timeline-picker",
+        value: current ? current.id : "",
+        onChange: event => {
+          let item = items.find(entry => entry.id === event.currentTarget.value)
+          if item { services.select(item.index, event) }
+        },
+      }) {
+        ForEach(items, { id: item => item.id }) { item in
+          Element("option", { value: item.id, selected: item.selected }) { Text(item.title) }
         }
       }
     }

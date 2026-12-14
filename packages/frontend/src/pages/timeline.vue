@@ -218,133 +218,116 @@ onActivated(() => {
 	switchTlIfNeeded();
 });
 
-async function chooseList(ev: PointerEvent): Promise<void> {
-	os.popupMenu(await listMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
-}
-
-async function chooseAntenna(ev: PointerEvent): Promise<void> {
-	os.popupMenu(await antennaMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
-}
-
-async function chooseChannel(ev: PointerEvent): Promise<void> {
-	os.popupMenu(await channelMenuItems(), (ev.currentTarget ?? ev.target) as HTMLElement);
-}
-
-const headerActions = computed<PageHeaderItem[]>(() => {
-	const items: PageHeaderItem[] = [{
-		icon: 'ti ti-dots',
-		text: i18n.ts.options,
-		handler: (ev) => {
-			const menuItems: MenuItem[] = [];
-
-			if ($i && shell?.isMobile.value) {
-				// the picker only holds timelines; lists, antennas and channels live here on phones
-				menuItems.push({
-					type: 'parent',
-					icon: 'ti ti-list',
-					text: i18n.ts.lists,
-					children: listMenuItems,
-				}, {
-					type: 'parent',
-					icon: 'ti ti-antenna',
-					text: i18n.ts.antennas,
-					children: antennaMenuItems,
-				}, {
-					type: 'parent',
-					icon: 'ti ti-device-tv',
-					text: i18n.ts.channel,
-					children: channelMenuItems,
-				}, {
-					type: 'divider',
-				});
-			}
-
-			menuItems.push({
-				type: 'switch',
-				icon: 'ti ti-repeat',
-				text: i18n.ts.showRenotes,
-				ref: withRenotes,
-			});
-
-			if (isBasicTimeline(src.value) && hasWithReplies(src.value)) {
-				menuItems.push({
-					type: 'switch',
-					icon: 'ti ti-messages',
-					text: i18n.ts.showRepliesToOthersInTimeline,
-					ref: withReplies,
-					disabled: onlyFiles,
-				});
-			}
-
-			menuItems.push({
-				type: 'switch',
-				icon: 'ti ti-eye-exclamation',
-				text: i18n.ts.withSensitive,
-				ref: withSensitive,
-			}, {
-				type: 'switch',
-				icon: 'ti ti-photo',
-				text: i18n.ts.fileAttachedOnly,
-				ref: onlyFiles,
-				disabled: isBasicTimeline(src.value) && hasWithReplies(src.value) ? withReplies : false,
-			}, {
-				type: 'divider',
-			}, {
-				type: 'switch',
-				text: i18n.ts.showFixedPostForm,
-				ref: showFixedPostForm,
-			});
-
-			os.popupMenu(menuItems, ev.currentTarget ?? ev.target);
-		},
+function filterMenu(ev: PointerEvent) {
+	const menuItems: MenuItem[] = [{
+		type: 'switch',
+		icon: 'ti ti-repeat',
+		text: i18n.ts.showRenotes,
+		ref: withRenotes,
 	}];
 
-	if (deviceKind === 'desktop' && !shell?.isMobile.value) {
-		items.unshift({
-			icon: 'ti ti-refresh',
-			text: i18n.ts.reload,
-			handler: () => {
-				tlComponent.value?.reloadTimeline();
-			},
+	if (isBasicTimeline(src.value) && hasWithReplies(src.value)) {
+		menuItems.push({
+			type: 'switch',
+			icon: 'ti ti-messages',
+			text: i18n.ts.showRepliesToOthersInTimeline,
+			ref: withReplies,
+			disabled: onlyFiles,
 		});
 	}
 
-	return items;
-});
+	menuItems.push({
+		type: 'switch',
+		icon: 'ti ti-eye-exclamation',
+		text: i18n.ts.withSensitive,
+		ref: withSensitive,
+	}, {
+		type: 'switch',
+		icon: 'ti ti-photo',
+		text: i18n.ts.fileAttachedOnly,
+		ref: onlyFiles,
+		disabled: isBasicTimeline(src.value) && hasWithReplies(src.value) ? withReplies : false,
+	});
 
-const headerTabs = computed(() => [...(prefer.r.pinnedUserLists.value.map(l => ({
+	os.popupMenu(menuItems, ev.currentTarget ?? ev.target);
+}
+
+// Less frequent destinations and settings: other feeds, reload on touch devices, the fixed form.
+function overflowMenu(ev: PointerEvent) {
+	const menuItems: MenuItem[] = [];
+
+	if ($i) {
+		menuItems.push({
+			type: 'parent',
+			icon: 'ti ti-list',
+			text: i18n.ts.lists,
+			children: listMenuItems,
+		}, {
+			type: 'parent',
+			icon: 'ti ti-antenna',
+			text: i18n.ts.antennas,
+			children: antennaMenuItems,
+		}, {
+			type: 'parent',
+			icon: 'ti ti-device-tv',
+			text: i18n.ts.channel,
+			children: channelMenuItems,
+		}, {
+			type: 'divider',
+		});
+	}
+
+	if (!showsReload.value) {
+		menuItems.push({
+			icon: 'ti ti-refresh',
+			text: i18n.ts.reload,
+			action: () => tlComponent.value?.reloadTimeline(),
+		});
+	}
+
+	menuItems.push({
+		type: 'switch',
+		icon: 'ti ti-pencil',
+		text: i18n.ts.showFixedPostForm,
+		ref: showFixedPostForm,
+	});
+
+	os.popupMenu(menuItems, ev.currentTarget ?? ev.target);
+}
+
+const showsReload = computed(() => deviceKind === 'desktop' && !shell?.isMobile.value);
+
+const headerActions = computed<PageHeaderItem[]>(() => [
+	...(showsReload.value ? [{
+		icon: 'ti ti-refresh',
+		text: i18n.ts.reload,
+		handler: () => tlComponent.value?.reloadTimeline(),
+	}] : []),
+	{
+		icon: 'ti ti-adjustments-horizontal',
+		text: i18n.ts.filter,
+		handler: filterMenu,
+	},
+	{
+		icon: 'ti ti-dots',
+		text: i18n.ts.options,
+		handler: overflowMenu,
+	},
+]);
+
+// Every tab is a feed; lists, antennas and channels open from the overflow menu instead.
+const headerTabs = computed(() => [...prefer.r.pinnedUserLists.value.map(l => ({
 	key: 'list:' + l.id,
 	title: l.name,
-	icon: 'ti ti-star',
-	iconOnly: true,
-}))), ...availableBasicTimelines().map(tl => ({
+})), ...availableBasicTimelines().map(tl => ({
 	key: tl,
 	title: i18n.ts._timelines[tl],
-	icon: basicTimelineIconClass(tl),
-	iconOnly: true,
-})), {
-	icon: 'ti ti-list',
-	title: i18n.ts.lists,
-	iconOnly: true,
-	onClick: chooseList,
-}, {
-	icon: 'ti ti-antenna',
-	title: i18n.ts.antennas,
-	iconOnly: true,
-	onClick: chooseAntenna,
-}, {
-	icon: 'ti ti-device-tv',
-	title: i18n.ts.channel,
-	iconOnly: true,
-	onClick: chooseChannel,
-}].filter(t => !(shell?.isMobile.value && 'onClick' in t)) as Tab[]);
-
-const headerTabsWhenNotLogin = computed(() => [...availableBasicTimelines().map(tl => ({
-	key: tl,
-	title: i18n.ts._timelines[tl],
-	icon: basicTimelineIconClass(tl),
-	iconOnly: true,
 }))] as Tab[]);
+
+const headerTabsWhenNotLogin = computed(() => availableBasicTimelines().map(tl => ({
+	key: tl,
+	title: i18n.ts._timelines[tl],
+})) as Tab[]);
 
 definePage(() => ({
 	title: i18n.ts.timeline,
