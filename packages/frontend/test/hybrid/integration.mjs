@@ -666,7 +666,7 @@ test('More sheet opens from the toolbar, contains focus and dismisses back to it
     '@/preferences.js': "import {reactive} from 'vue'; export const prefer=reactive({s:{animation:true}})",
     '@/os.js': 'export function post() { window.composed = true; }',
     '@/i.js': "export const $i={id:'me',username:'barley'}",
-    '@/i18n.js': "export const i18n={ts:{home:'Home',search:'Search',note:'Note',notifications:'Notifications',other:'More',navbar:'Navigation',unread:'Unread',account:'Account',favorites:'Favorites',edit:'Edit',widgets:'Widgets',menu:'Menu',close:'Close'}}",
+    '@/i18n.js': "export const i18n={ts:{home:'Home',search:'Search',note:'Note',notifications:'Notifications',navbar:'Navigation',unread:'Unread',account:'Account',other:'Other',favorites:'Favorites',edit:'Edit',widgets:'Widgets',menu:'Menu',close:'Close'}}",
     '@/router.js': `
       import {ref} from 'vue';
       const listeners = new Set();
@@ -773,7 +773,7 @@ test('phone timeline header hands navigation to the toolbar and keeps its picker
     '@/os.js': 'export function popupMenu() {}',
     '@/accounts.js': 'export function getAccountMenu() {}',
     '@/i.js': 'export const $i={hasUnreadNotification:true}',
-    '@/i18n.js': "export const i18n={ts:{timeline:'Timeline',menu:'Menu',account:'Account',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
+    '@/i18n.js': "export const i18n={ts:{timeline:'Timeline',menu:'Menu',account:'Account',other:'Other',notifications:'Notifications',widgets:'Widgets',unread:'Unread'}}",
   };
   options.plugins.unshift({
     name: 'header-fixture', enforce: 'pre',

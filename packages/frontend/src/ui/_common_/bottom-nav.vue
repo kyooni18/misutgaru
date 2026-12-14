@@ -41,7 +41,7 @@ const inputs = computed(() => {
 			indicated: notifications?.indicated ?? false, count: notifications?.count,
 		});
 	}
-	items.push({ key: 'more', title: i18n.ts.other, icon: 'ti ti-menu-2', active: moreShowing.value });
+	items.push({ key: 'more', title: i18n.ts.menu, icon: 'ti ti-menu-2', active: moreShowing.value });
 	return Object.freeze({
 		items: Object.freeze(items.map(item => Object.freeze(item))),
 		label: i18n.ts.navbar,
