@@ -256,6 +256,12 @@ export const pageSheet: {
 } = { navigate: null, currentPath: null, close: null };
 
 export function pageWindow(path: string) {
+	// Pressing what opened the side view again (a note's link, a sidebar
+	// button) closes it, as the sidebar buttons do.
+	if (pageSheet.currentPath?.() === path) {
+		pageSheet.close?.();
+		return;
+	}
 	if (pageSheet.navigate) {
 		pageSheet.navigate(path);
 		return;

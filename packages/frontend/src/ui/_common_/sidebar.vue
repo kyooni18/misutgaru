@@ -4,11 +4,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<MunIsland :class="[$style.host, { [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
+<MunIsland ref="island" :class="[$style.host, { [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { flipLayout } from './sidebar-flip.js';
 import type { SidebarInputs, SidebarServices } from '@/hybrid/sidebar.js';
 import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
@@ -42,6 +43,17 @@ const services = Object.freeze<SidebarServices>({
 	},
 });
 
+const island = useTemplateRef<{ $el: Element } | null>('island');
+const rail = computed(() => !props.asDrawer && (shellTier.value === 'rail' ? !railExpanded.value : store.r.menuDisplay.value === 'sideIcon'));
+// Icons, labels and the brand glide from their rail places to their full ones
+// (and back) while the frame springs its width, instead of jumping.
+watch(rail, () => {
+	const root = (island.value?.$el as HTMLElement | undefined) ?? null;
+	if (root == null || !prefer.s.animation) return;
+	const play = flipLayout(root);
+	void nextTick(() => requestAnimationFrame(play));
+}, { flush: 'pre' });
+
 const inputs = computed<SidebarInputs>(() => {
 	const path = router.currentRoute.value.path;
 	const section = timelineSection(path);
@@ -50,7 +62,7 @@ const inputs = computed<SidebarInputs>(() => {
 	const primary = group(['search', 'notifications']);
 	return Object.freeze({
 		account: accountSnapshot(),
-		rail: !props.asDrawer && (shellTier.value === 'rail' ? !railExpanded.value : store.r.menuDisplay.value === 'sideIcon'),
+		rail: rail.value,
 		collapsible: !props.asDrawer && shellTier.value !== 'compact',
 		drawer: !!props.asDrawer,
 		blur: !props.asDrawer && prefer.s.useBlurEffect,

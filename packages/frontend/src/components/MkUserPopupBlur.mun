@@ -16,11 +16,14 @@ export function popupBlurView(amount) {
 }
 
 // The slide-over sheet: an even blur across the whole sheet, no panel colour.
-export function sheetBlurView(amount) {
-  return ProgressiveBlur(BlurProfile.uniform(), {
+export function sheetBlurView(amount, vertical) {
+  // Full under the sheet, fading out past its leading (or top) edge: no card edge.
+  const profile = vertical
+    ? BlurProfile.linear({ from: { x: 0.5, y: 0 }, to: { x: 0.5, y: 0.1 } })
+    : BlurProfile.linear({ from: { x: 0, y: 0.5 }, to: { x: 0.14, y: 0.5 } })
+  return ProgressiveBlur(profile.easing('easeOut'), {
     radius: 24,
     amount,
     fadeMs: 240,
-    in: RoundedRectangle(20),
   })
 }

@@ -219,10 +219,13 @@ onMounted(() => {
 
 	// Open below the source, but flip above it when the card (whose height is
 	// only known once the user has loaded) would run past the viewport bottom.
+	// The side is decided once, from a typical loaded height, so the card never
+	// flips between above and below while it is popping out of the avatar; a
+	// card above simply grows upwards as it loads.
+	const spaceBelow = window.innerHeight - rect.bottom - margin;
+	above.value = spaceBelow < 340 && rect.top - margin > spaceBelow;
 	const place = () => {
 		const height = rootEl.value?.offsetHeight ?? 0;
-		const spaceBelow = window.innerHeight - rect.bottom - margin;
-		above.value = height > spaceBelow && rect.top - margin > spaceBelow;
 		top.value = (above.value ? rect.top - height : rect.bottom) + window.scrollY;
 	};
 	place();

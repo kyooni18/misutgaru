@@ -98,7 +98,7 @@ const sizeStyle = computed(() => {
 });
 
 const loadBlur = () => import('@/hybrid/popup-blur.js').then(m => m.sheetBlur);
-const blurInputs = Object.freeze({ amount: 1 });
+const blurInputs = Object.freeze({ amount: 1, vertical: axis === 'y' });
 const loadControls = () => import('@/hybrid/sheet-controls.js').then(m => m.sheetControls);
 
 function controlsOf(buttons: WindowButton[], prefix: string): SheetControl[] {
@@ -198,12 +198,11 @@ defineExpose({
 // No panel: the sheet is only the progressive blur of what is behind it.
 .blur {
 	position: absolute;
-	inset: 0;
+	// Reaches past the sheet so the blur feathers out instead of ending in an edge.
+	inset: -10px -10px -10px -64px;
 	pointer-events: none;
-	border-radius: 20px;
-	overflow: clip;
 
-	.bottom > & { border-radius: 20px 20px 0 0; }
+	.bottom > & { inset: -56px 0 0 0; }
 }
 
 .body {
@@ -214,11 +213,8 @@ defineExpose({
 	contain: content;
 	width: 100%;
 	height: 100%;
-	border-radius: 20px;
-	background: color-mix(in srgb, var(--MI_THEME-panel) 55%, transparent);
 
 	.bottom > & {
-		border-radius: 20px 20px 0 0;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 		box-sizing: border-box;
 	}
