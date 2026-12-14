@@ -18,7 +18,7 @@
 
 import { animate, motionValue, spring, VelocityTracker } from '@mun-ui/animation';
 import type { AnimationControls } from '@mun-ui/animation';
-import { liveOriginRect } from '@/utility/sheet-origin.js';
+import { popFromOrigin } from '@/utility/sheet-origin.js';
 import type { SheetOrigin } from '@/utility/sheet-origin.js';
 
 export type SheetAxis = 'x' | 'y';
@@ -72,7 +72,7 @@ export class StackSheet {
 		if (this.origin && this.animated) {
 			// The pop is the original window unfold, keyframe for keyframe.
 			this.presence.set(1);
-			this.unfold(true);
+			popFromOrigin(this.el, this.origin, true);
 			return;
 		}
 		this.run(0, this.presence, 1, ENTER);
@@ -88,7 +88,7 @@ export class StackSheet {
 		this.el.style.pointerEvents = 'none';
 		return new Promise(resolve => {
 			if (this.origin && this.animated) {
-				void this.unfold(false).finished.then(() => resolve(), () => resolve());
+				void popFromOrigin(this.el, this.origin, false).finished.then(() => resolve(), () => resolve());
 				return;
 			}
 			const controls = this.run(0, this.presence, 0, EXIT);
@@ -161,57 +161,6 @@ export class StackSheet {
 		const controls = animate(value, to, spring(spec));
 		this.motions[slot] = controls;
 		return controls;
-	}
-
-	/** Where the reveal circle is centred: the sheet's point nearest the button. */
-	private tip(): { x: number; y: number } {
-		const box = this.el.getBoundingClientRect();
-		const o = liveOriginRect(this.origin!);
-		const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
-		return {
-			x: clamp(o.left + o.width / 2 - box.left, 28, box.width - 28),
-			y: clamp(o.top + o.height / 2 - box.top, 28, box.height - 28),
-		};
-	}
-
-	/**
-	 * Circle reveal centred on the tip, scaled down onto the button's centre,
-	 * and back; the button presses in as the sheet leaves it and pops when the
-	 * sheet lands in it.
-	 */
-	private unfold(opening: boolean): Animation {
-		const tip = this.tip();
-		const box = this.el.getBoundingClientRect();
-		const o = liveOriginRect(this.origin!);
-		const scale = 0.2;
-		const folded = {
-			clipPath: `circle(${Math.min(o.width, o.height) / 2 / scale}px at ${tip.x}px ${tip.y}px)`,
-			transform: `translate(${o.left + o.width / 2 - (box.left + tip.x)}px, ${o.top + o.height / 2 - (box.top + tip.y)}px) scale(${scale})`,
-			transformOrigin: `${tip.x}px ${tip.y}px`,
-			opacity: 0.2,
-		};
-		const far = Math.hypot(Math.max(tip.x, box.width - tip.x), Math.max(tip.y, box.height - tip.y)) + 80;
-		const open = {
-			clipPath: `circle(${far}px at ${tip.x}px ${tip.y}px)`,
-			transform: 'translate(0px, 0px) scale(1)',
-			transformOrigin: `${tip.x}px ${tip.y}px`,
-			opacity: 1,
-		};
-		this.pulseOrigin(opening
-			? [{ transform: 'scale(1)' }, { transform: 'scale(0.86)', offset: 0.3 }, { transform: 'scale(1)' }]
-			: [{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.35 }, { transform: 'scale(1)' }], opening ? 380 : 360, opening ? 0 : 200);
-		return opening
-			? this.el.animate([folded, open], { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' })
-			: this.el.animate([open, folded], { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' });
-	}
-
-	private pulseOrigin(frames: Keyframe[], duration: number, delay: number) {
-		if (this.origin == null || !this.origin.el.isConnected) return;
-		try {
-			this.origin.el.animate(frames, { duration, delay, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.4)' });
-		} catch {
-			// Not animatable: the sheet's own motion is enough.
-		}
 	}
 
 	private paint() {
