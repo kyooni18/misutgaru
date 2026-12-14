@@ -128,6 +128,10 @@ export function springPop(el: HTMLElement, origin: () => SheetOrigin | null, con
 	};
 
 	const paint = () => {
+		// The surface may still be moving into place (its position and height are
+		// set after it mounts), so follow it every frame instead of trusting the
+		// first measurement; otherwise it grows from a stale corner.
+		geometry = measure() ?? geometry;
 		if (geometry == null) return;
 		const v = p.get();
 		const { tip, dx, dy, from, far } = geometry;

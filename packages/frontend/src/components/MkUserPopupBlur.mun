@@ -14,3 +14,13 @@ export function popupBlurView(amount) {
     in: RoundedRectangle(40),
   })
 }
+
+// The slide-over sheet: an even blur across the whole sheet, no panel colour.
+export function sheetBlurView(amount) {
+  return ProgressiveBlur(BlurProfile.uniform(), {
+    radius: 24,
+    amount,
+    fadeMs: 240,
+    in: RoundedRectangle(20),
+  })
+}

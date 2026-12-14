@@ -262,8 +262,9 @@ onUnmounted(() => {
 	grid-template-rows: auto auto auto auto;
 	position: relative;
 	overflow: clip;
-	// No card: the progressive blur behind is the surface.
+	// A thin tint over the progressive blur behind; no opaque card.
 	border-radius: var(--MI-radius);
+	background: color-mix(in srgb, var(--MI_THEME-panel) 55%, transparent);
 }
 
 // The card owns its DOM; subgrid aligns independently-owned Vue widgets

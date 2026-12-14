@@ -20,6 +20,7 @@ dismiss it. Motion comes from the Mün spring engine in hybrid/stack-sheet.ts.
 	@pointerdown="top"
 	@keydown="onKeydown"
 >
+	<MunIsland :class="$style.blur" :load="loadBlur" :inputs="blurInputs"/>
 	<div :class="$style.body">
 		<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu" @pointerdown="onHeaderPointerdown">
 			<span v-if="axis === 'y'" :class="$style.grip" aria-hidden="true"></span>
@@ -96,6 +97,8 @@ const sizeStyle = computed(() => {
 	return { '--sheet-width': `${Math.max(360, width)}px` };
 });
 
+const loadBlur = () => import('@/hybrid/popup-blur.js').then(m => m.sheetBlur);
+const blurInputs = Object.freeze({ amount: 1 });
 const loadControls = () => import('@/hybrid/sheet-controls.js').then(m => m.sheetControls);
 
 function controlsOf(buttons: WindowButton[], prefix: string): SheetControl[] {
@@ -192,6 +195,17 @@ defineExpose({
 	transform-origin: 50% 0;
 }
 
+// No panel: the sheet is only the progressive blur of what is behind it.
+.blur {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: 20px;
+	overflow: clip;
+
+	.bottom > & { border-radius: 20px 20px 0 0; }
+}
+
 .body {
 	position: relative;
 	display: flex;
@@ -201,14 +215,12 @@ defineExpose({
 	width: 100%;
 	height: 100%;
 	border-radius: 20px;
-	background: var(--MI_THEME-panel);
-	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), -8px 0 40px rgba(0, 0, 0, 0.22);
+	background: color-mix(in srgb, var(--MI_THEME-panel) 55%, transparent);
 
 	.bottom > & {
 		border-radius: 20px 20px 0 0;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 		box-sizing: border-box;
-		box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 -12px 40px rgba(0, 0, 0, 0.18);
 	}
 
 	// Sheets pushed back in the stack dim, so the top one reads as current.
@@ -239,7 +251,6 @@ defineExpose({
 	cursor: grab;
 	font-size: 0.9em;
 	font-weight: bold;
-	background: var(--MI_THEME-panel);
 
 	&:active { cursor: grabbing; }
 
@@ -276,7 +287,6 @@ defineExpose({
 	opacity: var(--sheet-presence, 1);
 	flex: 1;
 	overflow: auto;
-	background: var(--MI_THEME-panel);
 	container-type: size;
 }
 </style>

@@ -72,7 +72,7 @@ export class StackSheet {
 		if (this.origin && this.animated) {
 			// The pop is the original window unfold, keyframe for keyframe.
 			this.presence.set(1);
-			popFromOrigin(this.el, this.origin, true);
+			popFromOrigin(this.el, this.origin, true, false);
 			return;
 		}
 		this.run(0, this.presence, 1, ENTER);
@@ -88,7 +88,7 @@ export class StackSheet {
 		this.el.style.pointerEvents = 'none';
 		return new Promise(resolve => {
 			if (this.origin && this.animated) {
-				void popFromOrigin(this.el, this.origin, false).finished.then(() => resolve(), () => resolve());
+				void popFromOrigin(this.el, this.origin, false, false).finished.then(() => resolve(), () => resolve());
 				return;
 			}
 			const controls = this.run(0, this.presence, 0, EXIT);
