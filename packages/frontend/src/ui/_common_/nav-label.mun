@@ -1,0 +1,27 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// A short navigation label that may wrap onto a second line. Chromium never
+// hyphenates an English word that starts with a capital letter (it treats it
+// as a proper noun), so "Announcements" broke as "Announcem / ents". Putting
+// the capital in its own inline box leaves a lowercase word that every engine
+// hyphenates ("Announce- / ments"), with no visual change. (::first-letter
+// would be neater but WebKit ignores it on the line-clamped labels.)
+import { Element, Text } from "@mun-ui/core"
+
+export struct NavLabel: View {
+  let text
+  let className
+  var body: some View {
+    Element("span", { className: className }) {
+      if /^[A-Z][a-z]/.test(text) {
+        Element("span", {}) { Text(text.charAt(0)) }
+        Text(text.slice(1))
+      } else {
+        Text(text)
+      }
+    }
+  }
+}

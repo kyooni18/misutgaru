@@ -5,6 +5,7 @@
 import { controlMotion, pressEvents } from "../../components/MkControlMotion.mun"
 import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
 import c from "./sidebar.module.scss"
+import { NavLabel } from "./nav-label.mun"
 
 export function sidebarView(input, services) {
   return Sidebar(input: input, services: services)
@@ -133,7 +134,7 @@ struct Destination: View {
       },
     }) {
       Glyph(icon: item.icon)
-      Element("span", { className: c.label }) { Text(item.title) }
+      NavLabel(text: item.title, className: c.label)
       if item.indicated {
         Element("span", { className: c.badge, "aria-hidden": "true" }) {
           if item.count { Text(item.count) }

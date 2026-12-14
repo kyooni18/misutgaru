@@ -8,6 +8,7 @@
 
 import { controlMotion, motionEnabled, pressEvents } from '../../components/MkControlMotion.mun'
 import c from './bottom-nav.module.scss'
+import { NavLabel } from './nav-label.mun'
 
 export function bottomNavView(input, services) {
   return BottomNav(input: input, services: services)
@@ -64,7 +65,7 @@ struct Tab: View {
         .scaleEffect(pressed ? 0.92 : 1)
         .animation(controlMotion(pressed), value: pressed)
       if !compose {
-        Element("span", { className: c.label }) { Text(item.title) }
+        NavLabel(text: item.title, className: c.label)
       }
     }
   }
