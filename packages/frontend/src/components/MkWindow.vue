@@ -24,6 +24,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					</template>
 				</span>
 				<span :id="titleId" :class="$style.headerTitle" @pointerdown.prevent="onHeaderPointerdown">
+					<span v-if="!asSheet" :class="$style.grip" aria-hidden="true"></span>
 					<slot name="header"></slot>
 				</span>
 				<span :class="$style.headerRight">
@@ -31,7 +32,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<button v-for="button in buttonsRight" v-tooltip="button.title" class="_button" :aria-label="button.title" :class="[$style.headerButton, { [$style.highlighted]: button.highlighted }]" @click="button.onClick"><i :class="button.icon"></i></button>
 					</template>
 					<template v-if="!asSheet"><button v-if="canResize && minimized" v-tooltip="i18n.ts.windowRestore" class="_button" :aria-label="i18n.ts.windowRestore" :class="$style.headerButton" @click="unMinimize()"><i class="ti ti-maximize"></i></button>
-					<button v-else-if="canResize && !maximized" v-tooltip="i18n.ts.windowMinimize" class="_button" :aria-label="i18n.ts.windowMinimize" :class="$style.headerButton" @click="minimize()"><i class="ti ti-minimize"></i></button>
+					
 					<button v-if="canResize && maximized" v-tooltip="i18n.ts.windowRestore" class="_button" :aria-label="i18n.ts.windowRestore" :class="$style.headerButton" @click="unMaximize()"><i class="ti ti-picture-in-picture"></i></button>
 					<button v-else-if="canResize && !maximized && !minimized" v-tooltip="i18n.ts.windowMaximize" class="_button" :aria-label="i18n.ts.windowMaximize" :class="$style.headerButton" @click="maximize()"><i class="ti ti-rectangle"></i></button></template>
 					<button v-if="closeButton" v-tooltip="i18n.ts.close" class="_button" :aria-label="i18n.ts.close" :class="$style.headerButton" @click="close()"><i class="ti ti-x"></i></button>
@@ -546,15 +547,17 @@ defineExpose({
 </script>
 
 <style lang="scss" module>
-.transition_window_enterActive,
+.transition_window_enterActive {
+	transition: opacity 0.18s ease-out, transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.15) !important;
+}
 .transition_window_leaveActive {
-	transition: opacity 0.2s, transform 0.2s !important;
+	transition: opacity 0.14s ease-in, transform 0.14s ease-in !important;
 }
 .transition_window_enterFrom,
 .transition_window_leaveTo {
 	pointer-events: none;
 	opacity: 0;
-	transform: scale(0.9);
+	transform: translateY(10px) scale(0.96);
 }
 
 .transition_sheet_enterFrom {
@@ -653,13 +656,15 @@ defineExpose({
 	contain: content;
 	width: 100%;
 	height: 100%;
-	border-radius: var(--MI-radius);
-	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 8px 28px rgba(0, 0, 0, 0.18);
+	// A floating popup card, not an OS window: generous radius and a soft,
+	// layered shadow so it lifts off the page.
+	border-radius: 18px;
+	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), 0 2px 6px rgba(0, 0, 0, 0.08), 0 18px 48px rgba(0, 0, 0, 0.26);
 }
 
 .header {
-	// A simple frame: a slim strip in the panel colour, no blurred title bar.
-	--height: 30px;
+	// Roomy, borderless title strip that melts into the content.
+	--height: 44px;
 
 	display: flex;
 	align-items: center;
@@ -669,20 +674,20 @@ defineExpose({
 	user-select: none;
 	height: var(--height);
 	padding: 0 4px;
+	padding: 0 8px;
 	background: var(--MI_THEME-panel);
-	border-bottom: solid 0.5px var(--MI_THEME-divider);
-	font-size: 0.8em;
-	font-weight: 600;
+	font-size: 0.9em;
+	font-weight: 700;
 
 	&.mini {
-		--height: 26px;
+		--height: 34px;
 	}
 }
 
 .headerButton {
-	height: calc(var(--height) - 6px);
-	width: calc(var(--height) - 6px);
-	border-radius: 6px;
+	height: calc(var(--height) - 12px);
+	width: calc(var(--height) - 12px);
+	border-radius: 50%;
 	opacity: 0.6;
 
 	&:hover {
@@ -712,8 +717,24 @@ defineExpose({
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	cursor: move;
+	cursor: grab;
 	touch-action: none;
+
+	&:active {
+		cursor: grabbing;
+	}
+}
+
+// A small grabber pill hinting that the card can be dragged.
+.grip {
+	position: absolute;
+	top: 5px;
+	left: 50%;
+	width: 32px;
+	height: 4px;
+	margin-left: -16px;
+	border-radius: 2px;
+	background: color(from var(--MI_THEME-fg) srgb r g b / 0.18);
 }
 
 .content {
@@ -721,6 +742,8 @@ defineExpose({
 	overflow: auto;
 	background: var(--MI_THEME-panel);
 	container-type: size;
+	// Keep scrolling content from poking through the rounded corners.
+	border-radius: 0 0 18px 18px;
 }
 
 $handleSize: 8px;
