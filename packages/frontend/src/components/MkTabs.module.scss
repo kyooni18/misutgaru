@@ -32,8 +32,22 @@
 	padding-inline: 12px;
 	white-space: nowrap;
 	border-radius: 999px;
-	font-weight: 500;
-	transition: background-color var(--MI-durFast) var(--MI-easeOut);
+	font-weight: 600;
+	transition: background-color var(--MI-dur) var(--MI-easeOut),
+		color var(--MI-dur) var(--MI-easeOut),
+		scale var(--MI-durFast) var(--MI-easeOut);
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset-inline: calc(50% - 7px);
+		inset-block-end: 3px;
+		height: 2px;
+		border-radius: 3px;
+		background: currentColor;
+		scale: 0 1;
+		transition: scale var(--MI-dur) var(--MI-easeOut);
+	}
 
 	&:focus-visible {
 		outline: 2px solid currentColor;
@@ -44,23 +58,12 @@
 		&:hover { background: var(--MI-hairline); }
 	}
 
-	&:active { background: var(--MI_THEME-buttonHoverBg); }
+	&:active { scale: .96; background: var(--MI_THEME-buttonHoverBg); }
 
 	&[aria-pressed="true"] {
-		font-weight: 650;
+		color: var(--MI_THEME-navActive);
 		background: color-mix(in srgb, var(--MI_THEME-accent) 14%, var(--MI_THEME-panel));
-		box-shadow: inset 0 0 0 1px var(--MI-hairline);
-
-		&::after {
-			content: "";
-			position: absolute;
-			inset-inline: calc(50% - 7px);
-			inset-block-end: 3px;
-			height: 2px;
-			border-radius: 3px;
-			background: currentColor;
-			background: color-mix(in srgb, currentColor 65%, var(--MI_THEME-accent));
-		}
+		&::after { scale: 1; }
 	}
 }
 

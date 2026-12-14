@@ -6,6 +6,13 @@
 	button {
 		min-inline-size: 36px;
 		min-block-size: 36px;
+		border-radius: 999px;
+		transition: background-color var(--MI-durFast) var(--MI-easeOut),
+			scale var(--MI-dur) var(--MI-easeOut);
+		@media (hover: hover) {
+			&:enabled:hover { background-color: var(--MI_THEME-accentedBg); }
+		}
+		&:enabled:active { scale: .91; transition-duration: var(--MI-durFast); }
 		font-variant-numeric: tabular-nums;
 
 		&:focus-visible {
@@ -23,6 +30,7 @@
 // Keep the row in flow on touch devices, including touch laptops.
 @media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
 	.floating {
+		transition: opacity var(--MI-durFast) var(--MI-easeOut);
 		position: absolute;
 		inset-block-start: 12px;
 		inset-inline-end: 12px;

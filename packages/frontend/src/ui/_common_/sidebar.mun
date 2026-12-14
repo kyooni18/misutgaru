@@ -20,6 +20,12 @@ struct Sidebar: View {
       "aria-label": t.navbar,
     }) {
       Element("div", { className: c.identity }) {
+        if !input.rail {
+          Element("div", { className: c.brand, "aria-hidden": "true" }) {
+            Text("misutgaru")
+            Element("span", { className: c.fields })
+          }
+        }
         if user {
           Element("button", {
             type: "button", className: "_button " + c.account, "aria-label": t.account + ", @" + user.username,

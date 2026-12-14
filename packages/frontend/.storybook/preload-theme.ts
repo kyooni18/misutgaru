@@ -9,6 +9,7 @@ import JSON5 from 'json5';
 const keys = [
 	'_dark',
 	'_light',
+	'l-misutgaru',
 	'l-light',
 	'l-coffee',
 	'l-apricot',
@@ -18,6 +19,7 @@ const keys = [
 	'l-cherry',
 	'l-sushi',
 	'l-u0',
+	'd-misutgaru',
 	'd-dark',
 	'd-persimmon',
 	'd-astro',
