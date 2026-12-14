@@ -364,7 +364,7 @@ struct CollapseControl: View {
   @State var hovering = false
   var body: some View {
     let ts = services.i18n.ts
-    Element("button", { type: "button", className: "_button", onClick: event => { event.stopPropagation(); services.setCollapsed(!collapsed) } }) {
+    Element("button", { type: "button", className: "_button", "aria-expanded": String(!collapsed), onClick: event => { event.stopPropagation(); services.setCollapsed(!collapsed) } }) {
       Text(collapsed ? ts.showMore : ts.showLess)
         .fontSize("0.8em")
         .padding({ top: 6, bottom: 6, leading: 10, trailing: 10 })
@@ -401,7 +401,7 @@ struct CwBlock: View {
       if note.cw !== "" {
         mfmView({ text: note.cw, author: note.user, emojiUrls: note.emojis, emojiMenu: emojiMenu, emojiMenuReaction: emojiMenu, services: services, settings: settings })
       }
-      PillButton(action: () => onToggle(!shown), content: [
+      PillButton(expanded: shown, action: () => onToggle(!shown), content: [
         Element("b", {}, shown ? ts._cw.hide : ts._cw.show),
         shown ? null : Text(`(${parts})`).padding({ leading: 4 }),
       ], settings: settings)

@@ -189,7 +189,7 @@ rt {
 }
 
 :focus-visible {
-	outline: var(--MI_THEME-focus) solid 2px;
+	outline: currentColor solid 2px;
 	outline-offset: -2px;
 
 	&:hover {
@@ -810,10 +810,6 @@ html[data-color-scheme=dark] ._woodenFrame {
 
 
 // Shared polish: focus ring, scrollbars, selection, reduced motion
-:focus-visible {
-	outline-color: var(--MI_THEME-focus);
-}
-
 * {
 	scrollbar-width: thin;
 	scrollbar-color: color-mix(in srgb, var(--MI_THEME-fg) 22%, transparent) transparent;

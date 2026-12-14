@@ -516,13 +516,19 @@ const inputs = computed<TimelineInputs>(() => Object.freeze({
 	queued: paginator.queuedAheadItemsCount.value,
 	canFetchOlder: paginator.canFetchOlder.value,
 	fetchingOlder: paginator.fetchingOlder.value,
+	olderError: paginator.olderError.value,
 	animation: prefer.s.animation,
 }));
 
 const router = useRouter();
 let loadMoreObserver: IntersectionObserver | null = null;
 const services: TimelineServices = {
-	i18n: { ts: { newNote: i18n.ts.newNote, loadMore: i18n.ts.loadMore, _ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd } } },
+	i18n: { ts: {
+		newNote: i18n.ts.newNoteRecived, loadMore: i18n.ts.loadMore, loading: i18n.ts.loading,
+		retry: i18n.ts.retry, somethingHappened: i18n.ts.somethingHappened,
+		ads: i18n.ts.ads, details: i18n.ts.details,
+		_ad: { back: i18n.ts._ad.back, reduceFrequencyOfThisAd: i18n.ts._ad.reduceFrequencyOfThisAd },
+	} },
 	host,
 	releaseQueue,
 	fetchOlder: () => { paginator.fetchOlder(); },
@@ -531,7 +537,7 @@ const services: TimelineServices = {
 		loadMoreObserver = null;
 		if (el == null || !prefer.s.enableInfiniteScroll) return;
 		loadMoreObserver = new IntersectionObserver(observed => {
-			if (observed.some(e => e.isIntersecting) && !paginator.fetchingOlder.value) paginator.fetchOlder();
+			if (observed.some(e => e.isIntersecting) && !paginator.fetchingOlder.value && !paginator.olderError.value) paginator.fetchOlder();
 		});
 		loadMoreObserver.observe(el);
 	},

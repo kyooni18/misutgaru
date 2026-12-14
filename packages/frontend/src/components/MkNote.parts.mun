@@ -73,6 +73,7 @@ export struct PillButton: View {
   let action
   let content
   let full: Bool = true
+  let expanded = null
   let settings
   @State var hovering = false
   @State var pressed = false
@@ -80,6 +81,7 @@ export struct PillButton: View {
     Element("button", {
       type: "button",
       className: "_button",
+      "aria-expanded": expanded == null ? undefined : String(expanded),
       onClick: event => { event.stopPropagation(); action() },
       onPointerdown: () => { pressed = true },
       onPointerup: () => { pressed = false },
@@ -90,7 +92,7 @@ export struct PillButton: View {
       .padding({ top: 6, bottom: 6, leading: 12, trailing: 12 })
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
       .cornerRadius(999)
-      .style({ boxShadow: `0 0 0 1px ${theme.hairline}`, display: "block", textAlign: "center", minWidth: "100px", width: full ? "100%" : "max-content", boxSizing: "border-box" })
+      .style({ boxShadow: `0 0 0 1px ${theme.hairline}`, display: "block", textAlign: "center", minWidth: "min(100%, 100px)", maxWidth: "100%", overflowWrap: "anywhere", width: full ? "100%" : "max-content", boxSizing: "border-box" })
       .offset(0, pressed ? 0.5 : 0)
       .onHover { h in hovering = h }
       .animation(motion(settings, "ease"), value: hovering || pressed)

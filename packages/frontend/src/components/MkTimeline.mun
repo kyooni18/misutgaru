@@ -8,7 +8,7 @@
 // this view renders the new-notes button, the notes, day separators, ads and
 // the load-more control from one immutable snapshot. Sizes, colors and motion
 // match the former CSS module; siblings that move are animated by the host.
-import { controlMotion } from "./MkControlMotion.mun"
+import { controlMotion, motionEnabled } from "./MkControlMotion.mun"
 import { noteView } from "./MkNote.mun"
 import { theme, Icon } from "./MkNote.parts.mun"
 import { channelState } from "../hybrid/note-channels.js"
@@ -33,7 +33,7 @@ struct Timeline: View {
     let ts = services.i18n.ts
     Element("div", {}) {
       if input.queued > 0 {
-        NewNotes(label: ts.newNote, action: services.releaseQueue)
+        NewNotes(label: `${ts.newNote} (${input.queued})`, action: services.releaseQueue)
       }
       Element("div", {}) {
         ForEach(input.rows, { id: row => row.id }) { row in
@@ -44,7 +44,7 @@ struct Timeline: View {
         .background(theme.panel)
         .style({ containerType: "inline-size" })
       if input.canFetchOlder {
-        LoadMore(loading: input.fetchingOlder, services: services)
+        LoadMore(loading: input.fetchingOlder, failed: input.olderError, services: services)
       }
     }
   }
@@ -94,7 +94,7 @@ struct NewNotes: View {
         .scaleEffect(pressed ? 0.96 : 1)
         .animation(controlMotion(pressed), value: [pressed, hovering])
         .onHover { h in hovering = h }
-        .style({ position: "relative", display: "block", width: "max-content", margin: "auto" })
+        .style({ position: "relative", display: "block", width: "max-content", maxWidth: "100%", minHeight: "44px", overflowWrap: "anywhere", margin: "auto" })
     }
       .padding({ top: "calc(10px + 0.5px)", bottom: 10 })
       .zIndex(1000)
@@ -187,19 +187,27 @@ struct Spinner: View {
 
 struct LoadMore: View {
   let loading: Bool
+  let failed: Bool
   let services
   var body: some View {
     let ts = services.i18n.ts
-    Element("button", { type: "button", className: "_button", disabled: loading, onClick: services.fetchOlder, ref: services.loadMoreRef }) {
-      if loading {
-        Spinner()
-      } else {
-        Element("div", {}, ts.loadMore)
+    Element("button", {
+      type: "button", className: "_button",
+      "aria-label": loading ? ts.loading : failed ? `${ts.retry} · ${ts.loadMore}` : ts.loadMore,
+      "aria-busy": String(loading), "aria-disabled": String(loading),
+      onClick: () => { if (!loading) services.fetchOlder() }, ref: services.loadMoreRef,
+    }) {
+      Element("span", { role: "status" }) {
+        Text(loading ? ts.loading : failed ? `${ts.loadMore} · ${ts.somethingHappened}` : ts.loadMore)
+      }
+      if loading && motionEnabled() { Spinner() }
+      if failed {
+        Element("strong", {}, ts.retry).style({ textDecoration: "underline" })
       }
     }
       .padding(16)
       .background(theme.panel)
-      .style({ display: "block", width: "100%", boxSizing: "border-box" })
+      .style({ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", justifyContent: "center", width: "100%", boxSizing: "border-box", cursor: loading ? "wait" : "pointer" })
   }
 }
 
@@ -233,14 +241,16 @@ struct Ad: View {
             .style({ textAlign: "center", margin: "0 auto", maxWidth: "400px" })
         } else {
           Element("div", {}) {
-            Element("a", services.adLink(shown)) {
-              Element("img", { src: shown.imageUrl })
-                .cornerRadius(5)
-                .style({ display: "block", objectFit: "contain", margin: "auto", maxWidth: maxWidth, maxHeight: maxHeight, filter: hovering ? "contrast(120%)" : undefined })
-              Element("button", { type: "button", className: "_button", onClick: event => { event.preventDefault(); event.stopPropagation(); menu = true } }) {
+            Element("div", {}) {
+              Element("a", services.adLink(shown)) {
+                Element("img", { src: shown.imageUrl, alt: ts.ads })
+                  .cornerRadius(5)
+                  .style({ display: "block", objectFit: "contain", margin: "auto", maxWidth: maxWidth, maxHeight: maxHeight, filter: hovering ? "contrast(120%)" : undefined })
+              }
+              Element("button", { type: "button", className: "_button", "aria-label": `${ts.ads} · ${ts.details}`, onClick: () => { menu = true } }) {
                 Element("i", { className: "ti ti-info-circle" }).fontSize(14).style({ lineHeight: "17px" })
               }
-                .padding(2)
+                .padding(8)
                 .background(theme.panel)
                 .cornerRadius("100%")
                 .style({ position: "absolute", top: "1px", right: "1px", display: "grid", placeContent: "center" })

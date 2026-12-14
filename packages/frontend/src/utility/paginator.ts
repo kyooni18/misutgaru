@@ -42,6 +42,7 @@ export interface IPaginator<T = unknown, _T = T & MisskeyEntity> {
 	queuedAheadItemsCount: Ref<number>;
 	fetching: Ref<boolean>;
 	fetchingOlder: Ref<boolean>;
+	olderError: Ref<boolean>;
 	fetchingNewer: Ref<boolean>;
 	canFetchOlder: Ref<boolean>;
 	canFetchNewer: Ref<boolean>;
@@ -83,6 +84,8 @@ export class Paginator<
 	public queuedAheadItemsCount = ref(0);
 	public fetching = ref(true);
 	public fetchingOlder = ref(false);
+	public olderError = ref(false);
+	private generation = 0;
 	public fetchingNewer = ref(false);
 	public canFetchOlder = ref(false);
 	public canFetchNewer = ref(false);
@@ -204,6 +207,9 @@ export class Paginator<
 	}
 
 	public async init(): Promise<void> {
+		const generation = ++this.generation;
+		this.olderError.value = false;
+		this.fetchingOlder.value = false;
 		this.items.value = [];
 		this.aheadQueue = [];
 		this.queuedAheadItemsCount.value = 0;
@@ -227,12 +233,13 @@ export class Paginator<
 		};
 
 		const apiRes = (await misskeyApi(this.endpoint, data).catch(_ => {
+			if (generation !== this.generation) return null;
 			this.error.value = true;
 			this.fetching.value = false;
 			return null;
 		})) as T[] | null;
 
-		if (apiRes == null) {
+		if (generation !== this.generation || apiRes == null) {
 			return;
 		}
 
@@ -272,7 +279,9 @@ export class Paginator<
 
 	public async fetchOlder(): Promise<void> {
 		if (!this.canFetchOlder.value || this.fetching.value || this.fetchingOlder.value || this.items.value.length === 0) return;
+		const generation = this.generation;
 		this.fetchingOlder.value = true;
+		this.olderError.value = false;
 
 		const data: E['req'] = {
 			...(typeof this.params === 'function' ? this.params() : this.params),
@@ -290,9 +299,12 @@ export class Paginator<
 			return null;
 		})) as T[] | null;
 
+		// A refresh or a new search supersedes this page, including its retry state.
+		if (generation !== this.generation) return;
 		this.fetchingOlder.value = false;
 
 		if (apiRes == null) {
+			this.olderError.value = true;
 			return;
 		}
 
