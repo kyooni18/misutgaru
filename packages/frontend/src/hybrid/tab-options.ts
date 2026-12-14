@@ -38,7 +38,7 @@ export function tabTooltip(title: string) {
 	let dispose: (() => void) | undefined;
 	return (element: HTMLElement | null) => {
 		dispose?.();
-		dispose = element ? attachTooltip(element, title, { noDelay: true }) : undefined;
+		dispose = element && title ? attachTooltip(element, title, { noDelay: true }) : undefined;
 	};
 }
 

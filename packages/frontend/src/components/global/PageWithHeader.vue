@@ -25,7 +25,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, inject, useTemplateRef } from 'vue';
+import { computed, inject, provide, shallowRef, useTemplateRef } from 'vue';
+import type { PageSubTabs } from '@/types/page-sub-tabs.js';
 import { scrollInContainer } from '@@/js/scroll.js';
 import type { PageHeaderProps } from './MkPageHeader.vue';
 import type { PageRole } from '@/page.js';
@@ -48,6 +49,7 @@ const props = withDefaults(defineProps<PageHeaderProps & {
 });
 
 const pageMetadata = inject(DI.pageMetadata, null);
+provide(DI.pageSubTabs, shallowRef<PageSubTabs | null>(null));
 
 // The frame is sized from the page container (via `_spacer` and max-inline-size),
 // not the window, so deck columns and page windows get the same frame.

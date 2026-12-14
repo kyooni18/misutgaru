@@ -3,6 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+@property --bar-extra {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
 // The sticky host reserves the full height, including the floating gutters.
 // Keep the tint above the filters and below the interactive content.
 .bar {
@@ -10,6 +16,8 @@
 	--bar-inset: clamp(8px, 2%, 16px);
 	--bar-radius: 0;
 	--bar-fill: var(--MI_THEME-pageHeaderBg);
+	--bar-tail: 0px;
+	--bar-extra: 0px;
 	position: relative;
 	z-index: 0;
 	box-sizing: border-box;
@@ -36,7 +44,7 @@
 
 			&:where(:not(.bottom)) {
 				// Fade the tint with the blur, keeping the backdrop layers unmasked.
-				> .blur, &::before { inset-block-end: -12px; }
+				--bar-tail: 12px;
 
 				&::before {
 					background: linear-gradient(to bottom,
@@ -49,10 +57,16 @@
 		}
 	}
 
+	// A docked second row hangs below the bar. The blur and tint grow to cover it
+	// instead of stacking a second bar underneath.
+	&:where(:not(.bottom)) {
+		> .blur, &::before { inset-block-end: calc(-1 * (var(--bar-tail) + var(--bar-extra))); }
+	}
+
 	@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
 		&::before {
 			background: var(--MI_THEME-pageHeaderBg);
-			inset-block-end: 0;
+			inset-block-end: calc(-1 * var(--bar-extra));
 			border: 1px solid var(--MI_THEME-divider);
 		}
 
@@ -80,4 +94,11 @@
 		background-image: none;
 		box-shadow: var(--MI-elev2);
 	}
+}
+
+.extended {
+	--bar-extra: 44px;
+	transition: --bar-extra .18s ease;
+
+	@media (prefers-reduced-motion: reduce) { transition: none; }
 }

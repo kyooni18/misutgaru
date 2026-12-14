@@ -21,7 +21,7 @@ struct PageHeader: View {
     let text = input.text
     let reading = input.section === "timeline"
     let titled = !input.hideTitle && reading
-    Element("header", { className: bar.bar + " " + c.header + (input.timeline ? " " + c.timeline : "") }) {
+    Element("header", { className: bar.bar + " " + c.header + (input.timeline ? " " + c.timeline : "") + (input.sub ? " " + bar.extended : "") }) {
       if input.blur {
         Element("div", { className: bar.blur, "aria-hidden": "true" }) {
           floatingBarView("top")
@@ -56,6 +56,11 @@ struct PageHeader: View {
           Element("div", { className: c.actions }) {
             headerActionsView({ actions: input.actions, buttonClass: c.control }, services)
           }
+        }
+      }
+      if input.sub {
+        Element("div", { className: c.sub }) {
+          tabsView(input.sub, services.sub)
         }
       }
     }

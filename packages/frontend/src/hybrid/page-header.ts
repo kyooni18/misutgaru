@@ -4,7 +4,7 @@
  */
 import { pageHeaderView } from '../components/global/MkPageHeader.mun';
 import { defineMunIsland } from './mun-island.js';
-import { stripServices } from './tabs.js';
+import { observeStrip, stripServices, navigate, scroll } from './tabs.js';
 import type { TabsInputs, TabsServices } from './tabs.js';
 import type { HeaderAction } from './header-actions.js';
 import type { UserOnlineIndicatorInputs } from './user-online-indicator.js';
@@ -32,6 +32,8 @@ export interface PageHeaderInputs extends Record<string, unknown> {
 	readonly section: MobileSection;
 	readonly text: Readonly<Record<'timeline' | 'account' | 'notifications' | 'widgets', string>>;
 	readonly tabs: TabsInputs;
+	/** A page-supplied second row, drawn inside the bar so the blur extends over it. */
+	readonly sub: TabsInputs | null;
 	readonly actions: readonly HeaderAction[];
 	readonly settings: NoteSettings;
 }
@@ -40,11 +42,23 @@ export interface HeaderServices extends TabsServices {
 	top(event: Event): void;
 	account(event: PointerEvent): void;
 	section(section: MobileSection): void;
+	selectSub(index: number, event: PointerEvent): void;
 }
 export type PageHeaderServices = HeaderServices & typeof identityServices;
 
+// The second row needs its own scroll-into-view observer; the main strip's one tracks a single element.
+const subObservers = new WeakMap<AbortSignal, ReturnType<typeof observeStrip>>();
+function headerServices(services: PageHeaderServices, signal: AbortSignal) {
+	let observe = subObservers.get(signal);
+	if (!observe) {
+		observe = observeStrip();
+		subObservers.set(signal, observe);
+	}
+	return { ...services, ...stripServices(services, signal), sub: { ...services, select: services.selectSub, observe, navigate, scroll } };
+}
+
 export const pageHeader = defineMunIsland<PageHeaderInputs, PageHeaderServices>((inputs, { services, signal }) =>
-	pageHeaderView(inputs, { ...services, ...stripServices(services, signal) }));
+	pageHeaderView(inputs, headerServices(services, signal)));
 if (import.meta.hot) import.meta.hot.accept('../components/global/MkPageHeader.mun', module => {
-	if (module) pageHeader.replaceRender((inputs, { services, signal }) => module.pageHeaderView(inputs, { ...services, ...stripServices(services, signal) }));
+	if (module) pageHeader.replaceRender((inputs, { services, signal }) => module.pageHeaderView(inputs, headerServices(services, signal)));
 });

@@ -51,6 +51,7 @@ const emit = defineEmits<{
 const injectedPageMetadata = inject(DI.pageMetadata, ref(null));
 const pageMetadata = computed(() => props.overridePageMetadata ?? injectedPageMetadata.value);
 
+const subTabs = inject(DI.pageSubTabs, null);
 const omit = inject('shouldOmitHeaderTitle', false);
 const hideTitle = computed(() => omit || props.hideTitle || (props.canOmitTitle && props.tabs.length > 0));
 const thin_ = props.thin || inject('shouldHeaderThin', false);
@@ -96,6 +97,11 @@ const services = Object.freeze<PageHeaderServices>({
 		showMobileSection(section);
 	},
 	tooltip: tabTooltip,
+	selectSub(index, event) {
+		const sub = subTabs?.value;
+		const item = sub?.tabs[index];
+		if (sub && item) activateTab(item, event, key => sub.select(key));
+	},
 	select(index, event) {
 		const item = props.tabs[index];
 		if (!item) return;
@@ -122,6 +128,10 @@ const inputs = computed<PageHeaderInputs>(() => {
 		status: Object.freeze({ status, label }),
 		settings: noteSettings.value,
 		blur: prefer.s.useBlurEffect,
+		sub: subTabs?.value?.docked ? tabOptions({
+			tabs: subTabs.value.tabs, tab: subTabs.value.tab, compact: false, centered: false,
+			upper: false, segmented: true, label: undefined,
+		}) : null,
 		hideTitle: (compact && hasTabs.value) || !!hideTitle.value || !meta,
 		thin: thin_,
 		timeline: !!props.displayMyAvatar && !thin_,

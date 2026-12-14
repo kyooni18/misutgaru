@@ -28,7 +28,7 @@ export interface TabsServices {
 }
 
 // Keep the chosen destination visible without scrolling its enclosing feed.
-function observeStrip() {
+export function observeStrip() {
 	let resize: ResizeObserver | undefined;
 	let changes: MutationObserver | undefined;
 	return (strip: HTMLElement | null) => {
@@ -52,7 +52,7 @@ function observeStrip() {
 	};
 }
 
-function navigate(event: KeyboardEvent) {
+export function navigate(event: KeyboardEvent) {
 	if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 	const strip = event.currentTarget as HTMLElement;
 	const buttons = Array.from(strip.querySelectorAll('button'));
@@ -67,7 +67,7 @@ function navigate(event: KeyboardEvent) {
 	buttons[(next + buttons.length) % buttons.length].focus();
 }
 
-function scroll(event: WheelEvent) {
+export function scroll(event: WheelEvent) {
 	if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
 	const strip = event.currentTarget as HTMLElement;
 	const before = strip.scrollLeft;

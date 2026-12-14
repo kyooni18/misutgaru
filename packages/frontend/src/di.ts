@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type { InjectionKey, Ref, ComputedRef } from 'vue';
+import type { InjectionKey, Ref, ComputedRef, ShallowRef } from 'vue';
+import type { PageSubTabs } from '@/types/page-sub-tabs.js';
 import type { PageMetadata } from '@/page.js';
 import type { Router } from '@/router.js';
 
@@ -21,6 +22,7 @@ export const DI = {
 	pageMetadata: Symbol() as InjectionKey<Ref<PageMetadata | null>>,
 	viewId: Symbol() as InjectionKey<string>,
 	currentStickyTop: Symbol() as InjectionKey<Ref<number>>,
+	pageSubTabs: Symbol() as InjectionKey<ShallowRef<PageSubTabs | null>>,
 	currentStickyBottom: Symbol() as InjectionKey<Ref<number>>,
 	mfmEmojiReactCallback: Symbol() as InjectionKey<(emoji: string) => void>,
 	inModal: Symbol() as InjectionKey<boolean>,

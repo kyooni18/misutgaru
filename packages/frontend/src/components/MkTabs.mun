@@ -56,7 +56,7 @@ struct TabChoice: View {
       type: "button", className: "_button " + c.choice + (item.compact && item.icon ? " " + c.compact : ""),
       "aria-label": item.title,
       "aria-pressed": item.action ? undefined : String(item.selected),
-      ref: services.tooltip(item.title),
+      ref: services.tooltip((item.compact && item.icon && !item.selected) ? item.title : ""),
       onClick: event => services.select(item.index, event),
     }) {
       if item.icon {
