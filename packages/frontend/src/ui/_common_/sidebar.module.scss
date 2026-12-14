@@ -244,3 +244,24 @@
 	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
 	.compose { width: 48px; height: 48px; margin-inline: auto; }
 }
+
+// Expand/collapse: the frame springs its width while the contents keep the
+// width of the layout they are switching to, pinned to the leading edge. So
+// nothing reflows mid-spring (labels breaking letter by letter, the brand
+// changing height, rail icons sliding); the frame just uncovers or covers it,
+// and the new layout fades in over the old one's place.
+.root:not(.drawer) {
+	overflow: clip;
+	grid-template-columns: var(--layout-width);
+	--layout-width: 248px;
+	&.rail { --layout-width: 86px; }
+	> * { animation: sidebarFull 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+	&.rail > * { animation-name: sidebarRail; }
+}
+.root:not(.drawer, .rail) .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+// Two names so switching layout restarts the fade.
+@keyframes sidebarFull { from { opacity: 0; } }
+@keyframes sidebarRail { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+	.root:not(.drawer) > * { animation: none; }
+}
