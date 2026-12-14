@@ -8,15 +8,23 @@
 // as a proper noun), so "Announcements" broke as "Announcem / ents". Putting
 // the capital in its own inline box leaves a lowercase word that every engine
 // hyphenates ("Announce- / ments"), with no visual change. (::first-letter
-// would be neater but WebKit ignores it on the line-clamped labels.)
+// would be neater but WebKit ignores it on the line-clamped labels.) The rule
+// is English-only: Chromium already hyphenates capitalised German nouns, and
+// splitting those makes it give up ("Benachrichtigungen" overflowed).
 import { Element, Text } from "@mun-ui/core"
 
+const english = /^en\b/i.test(globalThis.document?.documentElement.lang ?? "")
+
+// longClassName (optional) is added when a single word is too long to fit two
+// lines at the normal size, such as German "Benachrichtigungen".
 export struct NavLabel: View {
   let text
   let className
+  let longClassName = null
   var body: some View {
-    Element("span", { className: className }) {
-      if /^[A-Z][a-z]/.test(text) {
+    let long = longClassName && text.split(/\s+/).some(word => word.length >= 15)
+    Element("span", { className: className + (long ? " " + longClassName : "") }) {
+      if english && /^[A-Z][a-z]/.test(text) {
         Element("span", {}) { Text(text.charAt(0)) }
         Text(text.slice(1))
       } else {

@@ -134,7 +134,7 @@ struct Destination: View {
       },
     }) {
       Glyph(icon: item.icon)
-      NavLabel(text: item.title, className: c.label)
+      NavLabel(text: item.title, className: c.label, longClassName: c.labelLong)
       if item.indicated {
         Element("span", { className: c.badge, "aria-hidden": "true" }) {
           if item.count { Text(item.count) }

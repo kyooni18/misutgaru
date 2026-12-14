@@ -225,6 +225,9 @@
 		overflow-wrap: break-word;
 		line-height: 1.15;
 	}
+	// A single word too long for two lines at 11px (German
+	// "Benachrichtigungen"): a smaller size keeps it whole instead of clamping.
+	.labelLong { font-size: 9.5px; }
 	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
 	.compose { width: 48px; height: 48px; margin-inline: auto; }
 }
