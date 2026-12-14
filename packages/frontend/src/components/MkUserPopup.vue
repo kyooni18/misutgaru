@@ -5,13 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <Transition
-	:enterActiveClass="prefer.s.animation ? $style.transition_popup_enterActive : ''"
-	:leaveActiveClass="prefer.s.animation ? $style.transition_popup_leaveActive : ''"
-	:enterFromClass="prefer.s.animation ? $style.transition_popup_enterFrom : ''"
-	:leaveToClass="prefer.s.animation ? $style.transition_popup_leaveTo : ''"
+	:css="false"
 	appear @beforeEnter="onBeforeEnter" @enter="onEnter" @leave="onLeave" @afterLeave="emit('closed')"
 >
-	<div v-show="showing" ref="rootEl" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px', transformOrigin: above ? 'center bottom' : 'center top' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
+	<div v-show="showing" ref="rootEl" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
 		<MunIsland v-if="showing || blurIslandReady" :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @ready="blurIslandReady = true" @error="reportBlurError"/>
 		<div class="pbe-content mkup-shell">
 			<MunIsland v-if="!cardFailed && (showing || cardReady)" class="mkup-native" :load="loadCard" :inputs="cardInputs" @ready="cardReady = true" @error="onCardError" @event="onCardEvent"/>
@@ -74,7 +71,7 @@ import { prefer } from '@/preferences.js';
 import { $i } from '@/i.js';
 import { isFollowingVisibleForMe, isFollowersVisibleForMe } from '@/utility/isFfVisibleForMe.js';
 import { getStaticImageUrl } from '@/utility/media-proxy.js';
-import { popFromOrigin } from '@/utility/sheet-origin.js';
+import { springPop } from '@/utility/sheet-origin.js';
 
 const props = defineProps<{
 	showing: boolean;
@@ -135,14 +132,26 @@ function onBeforeEnter() {
 	blurReady.value = false;
 }
 
-// The card pops out of the avatar it was hovered from, as slide-overs do from their buttons.
-function pop(element: Element, opening: boolean): Animation | null {
-	if (!prefer.s.animation || !(element instanceof HTMLElement) || !props.source.isConnected) return null;
-	return popFromOrigin(element, { el: props.source, rect: props.source.getBoundingClientRect() }, opening, false);
+// The card pops out of the avatar it was hovered from and folds back into it,
+// on a Mün spring so quick hover-off/hover-on reverses smoothly.
+let popper: ReturnType<typeof springPop> | null = null;
+
+function pop(element: Element, opening: boolean): Promise<void> {
+	if (!(element instanceof HTMLElement)) return Promise.resolve();
+	popper ??= springPop(
+		element,
+		() => props.source.isConnected ? { el: props.source, rect: props.source.getBoundingClientRect() } : null,
+		() => element.querySelector<HTMLElement>('.pbe-content'),
+	);
+	if (!prefer.s.animation) {
+		popper.reset();
+		return Promise.resolve();
+	}
+	return opening ? popper.open() : popper.close();
 }
 
 function onEnter(element: Element) {
-	pop(element, true);
+	void pop(element, true);
 	// Reopening after display:none needs a painted zero-blur state as well.
 	blurFrame = requestAnimationFrame(() => {
 		blurFrame = requestAnimationFrame(() => { blurReady.value = true; });
@@ -154,9 +163,8 @@ async function onLeave(element: Element, done: () => void) {
 	// v-show lets the card receive showing=false before Vue hides it. Wait for
 	// the real CSS transitions (including the longer blur spring) to finish.
 	await nextTick();
-	pop(element, false);
-	const targets = [element, ...element.querySelectorAll('[data-pb-amount], .pbe-content')];
-	await Promise.allSettled(targets.flatMap(target => target.getAnimations().map(animation => animation.finished)));
+	const blurs = [...element.querySelectorAll('[data-pb-amount]')];
+	await Promise.allSettled([pop(element, false), ...blurs.flatMap(target => target.getAnimations().map(animation => animation.finished))]);
 	done();
 }
 
@@ -232,33 +240,6 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss" module>
-.transition_popup_enterActive {
-
-	:global(.pbe-content) {
-		transition: opacity var(--MI-durFast) var(--MI-easeOut);
-	}
-}
-.transition_popup_leaveActive {
-
-	:global(.pbe-content) {
-		transition: opacity var(--MI-durFast) var(--MI-easeOut);
-	}
-}
-.transition_popup_enterFrom {
-
-	:global(.pbe-content) {
-		opacity: 0;
-	}
-}
-.transition_popup_leaveTo {
-
-	// Opacity on the ancestor creates a backdrop root: the blur can no longer
-	// sample the page. Fade only the content, which is a sibling of the bands.
-	:global(.pbe-content) {
-		opacity: 0;
-	}
-}
-
 .blur {
 	position: absolute;
 	inset: -28px;
@@ -323,15 +304,6 @@ onUnmounted(() => {
 	background: rgba(0, 0, 0, 0.7);
 	font-size: 0.7em;
 	border-radius: 6px;
-}
-
-.mkup-avatarBack {
-	width: 100px;
-	position: absolute;
-	top: 28px;
-	left: 0;
-	right: 0;
-	margin: 0 auto;
 }
 
 .mkup-avatarLink {

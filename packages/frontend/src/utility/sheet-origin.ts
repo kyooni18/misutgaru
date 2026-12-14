@@ -3,6 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { animate, motionValue, spring } from '@mun-ui/animation';
+import type { AnimationControls } from '@mun-ui/animation';
+
 /**
  * Where a slide-over came from. The sheet grows out of the button that was
  * pressed and shrinks back into it when dismissed. Callers do not pass the
@@ -88,4 +91,78 @@ export function popFromOrigin(el: HTMLElement, origin: SheetOrigin, opening: boo
 	return opening
 		? el.animate([folded, open], { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' })
 		: el.animate([open, folded], { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' });
+}
+
+/**
+ * The same pop driven by a Mün spring instead of fixed keyframes, for hover
+ * surfaces that open and close quickly: a reversal picks up from wherever the
+ * surface is, so hovering off and back on mid-way never jumps or leaves the
+ * surface folded. `content` fades with the second half of the unfold.
+ */
+export function springPop(el: HTMLElement, origin: () => SheetOrigin | null, content?: () => HTMLElement | null) {
+	const p = motionValue(0);
+	let motion: AnimationControls | null = null;
+	let geometry: { tip: { x: number; y: number }; dx: number; dy: number; from: number; far: number } | null = null;
+
+	const measure = () => {
+		const o = origin();
+		if (o == null) return null;
+		const previous = el.style.transform;
+		el.style.transform = 'none';
+		const box = el.getBoundingClientRect();
+		el.style.transform = previous;
+		const r = liveOriginRect(o);
+		const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
+		const edge = Math.min(28, box.width / 2, box.height / 2);
+		const tip = {
+			x: clamp(r.left + r.width / 2 - box.left, edge, box.width - edge),
+			y: clamp(r.top + r.height / 2 - box.top, edge, box.height - edge),
+		};
+		return {
+			tip,
+			dx: r.left + r.width / 2 - (box.left + tip.x),
+			dy: r.top + r.height / 2 - (box.top + tip.y),
+			from: Math.min(r.width, r.height) / 2,
+			far: Math.hypot(Math.max(tip.x, box.width - tip.x), Math.max(tip.y, box.height - tip.y)) + 40,
+		};
+	};
+
+	const paint = () => {
+		if (geometry == null) return;
+		const v = p.get();
+		const { tip, dx, dy, from, far } = geometry;
+		// Small surfaces start at the origin's size; the scale only shrinks to 0.3
+		// so the blur behind never collapses to a smear.
+		const scale = 0.3 + 0.7 * v;
+		el.style.transformOrigin = `${tip.x}px ${tip.y}px`;
+		el.style.transform = `translate(${dx * (1 - v)}px, ${dy * (1 - v)}px) scale(${scale})`;
+		const radius = Math.max(0, from / scale + (far - from / scale) * Math.min(1, Math.max(0, v)));
+		el.style.clipPath = v >= 0.999 ? '' : `circle(${radius}px at ${tip.x}px ${tip.y}px)`;
+		const c = content?.();
+		if (c) c.style.opacity = String(Math.min(1, Math.max(0, (v - 0.35) / 0.5)));
+	};
+	p.subscribeValue(paint, { emitCurrent: false });
+
+	const run = (to: number, spec: { response: number; dampingRatio: number }) => {
+		motion?.cancel();
+		geometry = measure() ?? geometry;
+		if (geometry == null) {
+			p.set(to);
+			return Promise.resolve();
+		}
+		motion = animate(p, to, spring(spec));
+		return motion.finished.then(() => undefined, () => undefined);
+	};
+
+	return {
+		open: () => run(1, { response: 0.36, dampingRatio: 0.74 }),
+		close: () => run(0, { response: 0.22, dampingRatio: 1 }),
+		/** Jump to rest, e.g. when animations are off. */
+		reset() {
+			motion?.cancel();
+			p.set(1);
+			el.style.transform = '';
+			el.style.clipPath = '';
+		},
+	};
 }
