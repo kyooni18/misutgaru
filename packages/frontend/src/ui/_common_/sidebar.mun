@@ -53,7 +53,7 @@ struct Sidebar: View {
           Destinations(items: input.primary, input: input, services: services)
           Destination(item: { key: "widgets", title: t.widgets, icon: "ti ti-apps" }, input: input, services: services)
           Element("div", {
-            className: c.group, role: "group", "aria-label": t.pinned,
+            className: c.favorites, role: "group", "aria-label": t.pinned,
             onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },
           }) {
             Element("div", { className: c.groupTitle }) {
