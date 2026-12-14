@@ -10,7 +10,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 	and services.
 -->
 <template>
-<!-- renders nothing -->
+<!-- renders nothing: an always-false branch leaves the same comment anchor -->
+<template v-if="false"></template>
 </template>
 
 <script lang="ts" setup>

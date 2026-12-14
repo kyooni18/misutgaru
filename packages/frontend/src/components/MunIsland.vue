@@ -36,8 +36,7 @@ function stop() {
 	abort = undefined;
 	const cleanup = dispose;
 	dispose = undefined;
-	try { cleanup?.(); } catch (error) { emit('error', error); }
-	finally { controller?.abort(); }
+	try { cleanup?.(); } catch (error) { emit('error', error); } finally { controller?.abort(); }
 }
 
 async function start() {

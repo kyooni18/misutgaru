@@ -141,7 +141,7 @@ export class SnowfallEffect {
 		this.update = this.update.bind(this);
 
 		window.addEventListener('resize', this.onResize, { passive: true });
-		document.addEventListener('visibilitychange', this.onVisibilityChange);
+		window.document.addEventListener('visibilitychange', this.onVisibilityChange);
 	}
 
 	private readonly onResize = (): void => {
@@ -153,7 +153,7 @@ export class SnowfallEffect {
 	};
 
 	private readonly onVisibilityChange = (): void => {
-		if (document.hidden) {
+		if (window.document.hidden) {
 			if (this.raf !== 0) window.cancelAnimationFrame(this.raf);
 			this.raf = 0;
 			return;
@@ -412,7 +412,7 @@ export class SnowfallEffect {
 		};
 
 		if (this.raf) window.cancelAnimationFrame(this.raf);
-		this.raf = document.hidden ? 0 : window.requestAnimationFrame(this.update);
+		this.raf = window.document.hidden ? 0 : window.requestAnimationFrame(this.update);
 
 		return this;
 	}
@@ -463,6 +463,6 @@ export class SnowfallEffect {
 
 		this.time.previous = timestamp;
 
-		this.raf = document.hidden ? 0 : window.requestAnimationFrame(this.update);
+		this.raf = window.document.hidden ? 0 : window.requestAnimationFrame(this.update);
 	}
 }

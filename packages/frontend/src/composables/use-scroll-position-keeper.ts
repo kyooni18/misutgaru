@@ -49,7 +49,7 @@ export function useScrollPositionKeeper(scrollContainerRef: Ref<HTMLElement | nu
 				Math.max(window.innerHeight - 1, 0),
 			);
 
-			const hitElements = document.elementsFromPoint(viewX, viewY);
+			const hitElements = window.document.elementsFromPoint(viewX, viewY);
 			for (const hit of hitElements) {
 				const anchorEl = hit.closest<HTMLElement>('[data-scroll-anchor]');
 				if (!anchorEl || !el.contains(anchorEl)) continue;

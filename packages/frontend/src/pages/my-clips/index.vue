@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader role="form" v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true">
+<PageWithHeader v-model:tab="tab" role="form" :actions="headerActions" :tabs="headerTabs" :swipable="true">
 	<div class="_spacer _gaps">
 		<MkTip k="clips">
 			{{ i18n.ts._clip.tip }}

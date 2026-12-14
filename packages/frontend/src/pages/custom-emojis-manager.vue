@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader role="workspace" v-model:tab="tab" :actions="headerActions" :tabs="headerTabs">
+<PageWithHeader v-model:tab="tab" role="workspace" :actions="headerActions" :tabs="headerTabs">
 	<div class="_spacer">
 		<div class="ogwlenmc">
 			<div v-if="tab === 'local'" class="local">
