@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div ref="rootEl" class="_panel" :class="[$style.root, { [$style.naked]: naked, [$style.thin]: thin, [$style.scrollable]: scrollable }]">
+<div ref="rootEl" class="_panel" :class="[$style.root, { [$style.naked]: naked, [$style.thin]: thin, [$style.scrollable]: scrollable, [$style.flatHeader]: !stickyHeader }]">
 	<header v-if="showHeader" ref="headerEl" :class="$style.header">
 		<div :class="$style.title">
 			<span :class="$style.titleIcon"><slot name="icon"></slot></span>
@@ -51,7 +51,9 @@ const props = withDefaults(defineProps<{
 	scrollable?: boolean;
 	expanded?: boolean;
 	maxHeight?: number | null;
+	stickyHeader?: boolean;
 }>(), {
+	stickyHeader: true,
 	expanded: true,
 	showHeader: true,
 	maxHeight: null,
@@ -190,6 +192,10 @@ onUnmounted(() => {
 	.header {
 		box-shadow: 0 0.5px 0 0 light-dark(#0002, #fff2);
 	}
+}
+
+.flatHeader > .header {
+	position: relative;
 }
 
 .title {

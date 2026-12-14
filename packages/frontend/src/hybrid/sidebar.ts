@@ -19,12 +19,14 @@ export interface SidebarInputs extends Record<string, unknown> {
 	readonly slots: readonly SidebarItem[];
 	readonly secondary: readonly SidebarItem[];
 	readonly rail: boolean;
+	/** The full/compact toggle is offered (desktop sidebar tier). */
+	readonly collapsible: boolean;
 	readonly drawer: boolean;
 	readonly widgetsVisible?: boolean;
 	readonly blur: boolean;
 	readonly homeActive: boolean;
 	readonly widgetsActive: boolean;
-	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread', string>>;
+	readonly text: Readonly<Record<'account' | 'home' | 'note' | 'navbar' | 'edit' | 'pinned' | 'widgets' | 'close' | 'unread' | 'expand' | 'collapse', string>>;
 }
 export interface SidebarServices {
 	open(key: string, anchor: HTMLElement): void;
@@ -34,6 +36,7 @@ export interface SidebarServices {
 	home(): void;
 	widgets(): void;
 	close(): void;
+	toggleRail(): void;
 }
 export interface SidebarBlurInputs extends Record<string, unknown> {
 	readonly kind: 'top' | 'bottom' | 'backdrop' | 'sheet';

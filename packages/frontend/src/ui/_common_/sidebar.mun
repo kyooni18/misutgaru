@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { controlMotion, pressEvents } from "../../components/MkControlMotion.mun"
+import { controlMotion, motionEnabled, pressEvents } from "../../components/MkControlMotion.mun"
 import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
 import c from "./sidebar.module.scss"
 import { NavLabel } from "./nav-label.mun"
@@ -82,6 +82,15 @@ struct Sidebar: View {
             sidebarBlurView({ kind: "bottom" })
           }
         }
+        if input.collapsible {
+          Element("button", {
+            type: "button", className: "_button " + c.collapse,
+            title: input.rail ? t.expand : t.collapse, "aria-label": input.rail ? t.expand : t.collapse,
+            "aria-expanded": String(!input.rail), onClick: services.toggleRail,
+          }) {
+            Glyph(icon: input.rail ? "ti ti-layout-sidebar-left-expand" : "ti ti-layout-sidebar-left-collapse")
+          }
+        }
         Element("button", {
           ...pressEvents(value => { composing = value }),
           type: "button", className: "_button " + c.compose,
@@ -94,6 +103,8 @@ struct Sidebar: View {
           .animation(controlMotion(composing), value: composing)
       }
     }
+      .frame(width: input.drawer ? undefined : (input.rail ? 86 : 248))
+      .animation(motionEnabled() ? Animation.spring(response: 0.34, dampingFraction: 0.9) : null, value: input.rail)
   }
 }
 

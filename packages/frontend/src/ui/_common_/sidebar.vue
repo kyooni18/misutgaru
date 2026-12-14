@@ -15,6 +15,7 @@ import * as os from '@/os.js';
 import { sidebarSheetKeys } from '@/navbar.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
+import { store } from '@/store.js';
 import { shellTier } from '@/utility/shell-tier.js';
 import { useRouter } from '@/router.js';
 import { accountSnapshot, destinationGrouper, editSlots, goHome, openAccountMenu, openDestination, slotKeys, timelineSection } from './shell-navigation.js';
@@ -33,6 +34,7 @@ const services = Object.freeze<SidebarServices>({
 	compose() { void os.post(); emit('navigate'); },
 	home() { goHome(); emit('navigate'); },
 	editSlots,
+	toggleRail() { store.set('menuDisplay', store.s.menuDisplay === 'sideIcon' ? 'sideFull' : 'sideIcon'); },
 });
 
 const inputs = computed<SidebarInputs>(() => {
@@ -43,7 +45,8 @@ const inputs = computed<SidebarInputs>(() => {
 	const primary = group(['search', 'notifications']);
 	return Object.freeze({
 		account: accountSnapshot(),
-		rail: !props.asDrawer && shellTier.value === 'rail',
+		rail: !props.asDrawer && (shellTier.value === 'rail' || (shellTier.value === 'sidebar' && store.r.menuDisplay.value === 'sideIcon')),
+		collapsible: !props.asDrawer && shellTier.value === 'sidebar',
 		drawer: !!props.asDrawer,
 		blur: !props.asDrawer && prefer.s.useBlurEffect,
 		widgetsVisible: props.widgetsVisible,
@@ -54,6 +57,7 @@ const inputs = computed<SidebarInputs>(() => {
 			account: i18n.ts.accounts, home: i18n.ts.home, note: i18n.ts.note,
 			navbar: i18n.ts.navbar, edit: i18n.ts.editNavbar, pinned: i18n.ts.favorites,
 			widgets: i18n.ts.widgets, close: i18n.ts.close, unread: i18n.ts.unread,
+			expand: i18n.ts.expandNavbar, collapse: i18n.ts.collapseNavbar,
 		}),
 	});
 });
@@ -62,11 +66,11 @@ const inputs = computed<SidebarInputs>(() => {
 <style module lang="scss">
 .host {
 	box-sizing: border-box;
-	width: calc(248px + env(safe-area-inset-left, 0px));
+	// The Mün view animates its own width between rail (86px) and full (248px).
+	width: auto;
 	padding-inline-start: env(safe-area-inset-left, 0px);
 	flex: none;
 	height: 100%;
-	@media (max-width: 1279px) { width: calc(86px + env(safe-area-inset-left, 0px)); }
 }
 .drawer {
 	width: min(90vw, 336px);
