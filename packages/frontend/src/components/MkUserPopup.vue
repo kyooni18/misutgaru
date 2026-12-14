@@ -54,8 +54,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import MunIsland from '@/components/MunIsland.vue';
 import * as Misskey from 'misskey-js';
+import { userPage } from '@@/js/user.js';
+import MunIsland from '@/components/MunIsland.vue';
 import MkFollowButton from '@/components/MkFollowButton.vue';
 import MkError from '@/components/global/MkError.vue';
 import MkLoading from '@/components/global/MkLoading.vue';
@@ -64,7 +65,6 @@ import MkAvatar from '@/components/global/MkAvatar.vue';
 import MkUserName from '@/components/global/MkUserName.vue';
 import MkAcct from '@/components/global/MkAcct.vue';
 import Mfm from '@/components/global/MkMfm.js';
-import { userPage } from '@@/js/user.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { getUserMenu } from '@/utility/get-user-menu.js';
@@ -116,16 +116,18 @@ const cardInputs = computed(() => Object.freeze({
 	noDescriptionText: i18n.ts.noAccountDescription,
 	menuText: i18n.ts.more,
 }));
+
 function onCardError(cause: unknown) {
 	console.error('Popup card island failed', cause);
 	cardReady.value = false;
 	cardFailed.value = true;
 }
+
 function retryCard() { cardFailed.value = false; }
+
 function onCardEvent(name: string, payload: unknown) {
 	if (name === 'menu') showMenu(payload as PointerEvent);
 }
-
 
 function onBeforeEnter() {
 	cancelAnimationFrame(blurFrame);
@@ -160,6 +162,7 @@ function showMenu(ev: PointerEvent) {
 }
 
 let fetchGeneration = 0;
+
 async function fetchUser() {
 	const generation = ++fetchGeneration;
 	if (typeof props.q === 'object') {
