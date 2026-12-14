@@ -2126,6 +2126,7 @@ defineExpose({
 	min-height: 75px;
 	max-height: 150px;
 	overflow: auto;
+	overscroll-behavior: contain;
 	background-size: auto auto;
 }
 
@@ -2139,6 +2140,9 @@ html[data-color-scheme=light] .preview {
 
 .targetNote {
 	padding: 0 20px 16px 20px;
+	max-height: 150px;
+	overflow: auto;
+	overscroll-behavior: contain;
 }
 
 .withQuote {
@@ -2236,7 +2240,7 @@ html[data-color-scheme=light] .preview {
 	min-width: 100%;
 	width: 100%;
 	min-height: 90px;
-	max-height: 500px;
+	max-height: min(500px, 45dvh);
 	line-height: 1.65;
 	field-sizing: content;
 }

@@ -89,5 +89,10 @@ function onModalClosed() {
 
 .form {
 	width: 100%;
+	// _popup paints with contain: content, so anything taller than the
+	// dialog was cut off; scroll inside the form instead.
+	max-height: calc(100dvh - 64px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 </style>
