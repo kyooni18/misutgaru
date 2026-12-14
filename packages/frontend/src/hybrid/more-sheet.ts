@@ -135,8 +135,13 @@ export class MoreSheet implements MoreSheetHandle {
 		if (all.length === 0) return;
 		const first = all[0], last = all[all.length - 1];
 		const current = window.document.activeElement;
-		if (event.shiftKey && (current === first || current === this.panel)) { event.preventDefault(); last.focus(); }
-		else if (!event.shiftKey && current === last) { event.preventDefault(); first.focus(); }
+		if (event.shiftKey && (current === first || current === this.panel)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && current === last) {
+			event.preventDefault();
+			first.focus();
+		}
 	}
 	// The sheet is modal: focus that escapes (e.g. via a screen reader) comes back.
 	private focusin = (event: FocusEvent) => {
