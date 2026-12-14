@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-// Shared destination model for the universal shell's sidebar, compact toolbar
-// and More sheet. Vue-side only: islands receive frozen snapshots of these.
+// Shared destination model for the universal shell's sidebar (also the phone
+// drawer) and compact toolbar. Vue-side only: islands receive frozen snapshots of these.
 import { ref, unref } from 'vue';
 import type { SidebarItem } from '@/hybrid/sidebar.js';
 import * as os from '@/os.js';
@@ -160,6 +160,3 @@ export function destinationGrouper(path = mainRouter.currentRoute.value.path, us
 		return Object.freeze(items);
 	};
 }
-
-/** Every navbar destination plus the shell-only ones, for the More sheet's full list. */
-export const allDestinationKeys = () => [...Object.keys(navbarItemDef), 'settings', 'controlPanel'];

@@ -20,7 +20,6 @@ declare module '*.mun' {
  export function reloadSuggestionView(inputs: import('../hybrid/reload-suggestion.js').ReloadSuggestionInputs, services: import('../hybrid/reload-suggestion.js').ReloadSuggestionServices): import('@mun-ui/core').ViewGraphValue;
  export function titlebarView(inputs: import('../hybrid/titlebar.js').TitlebarInputs, services: import('../hybrid/titlebar.js').TitlebarServices): import('@mun-ui/core').ViewGraphValue;
  export function bottomNavView(inputs: import('../hybrid/bottom-nav.js').BottomNavInputs, services: import('../hybrid/bottom-nav.js').BottomNavServices): import('@mun-ui/core').ViewGraphValue;
- export function moreSheetView(sheet: import('../hybrid/more-sheet.js').MoreSheet): import('@mun-ui/core').ViewGraphValue;
  export function mobilePostButtonView(inputs: import('../hybrid/mobile-post-button.js').MobilePostButtonInputs, services: import('../hybrid/mobile-post-button.js').MobilePostButtonServices): import('@mun-ui/core').ViewGraphValue;
  export function preferenceRestoreView(inputs: import('../hybrid/preference-restore.js').PreferenceRestoreInputs, services: import('../hybrid/preference-restore.js').PreferenceRestoreServices): import('@mun-ui/core').ViewGraphValue;
  export function themePreviewingView(inputs: import('../hybrid/theme-previewing.js').ThemePreviewingInputs, services: import('../hybrid/theme-previewing.js').ThemePreviewingServices): import('@mun-ui/core').ViewGraphValue;
