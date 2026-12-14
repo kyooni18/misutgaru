@@ -214,10 +214,16 @@
 		i { font-size: 17px; }
 	}
 	.label {
+		// Long names ("Notifications", German "Benachrichtigungen") hyphenate onto
+		// a second line rather than losing their ending to an ellipsis.
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
 		max-width: 100%;
-		text-overflow: ellipsis;
 		overflow: hidden;
-		white-space: nowrap;
+		hyphens: auto;
+		overflow-wrap: break-word;
+		line-height: 1.15;
 	}
 	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
 	.compose { width: 48px; height: 48px; margin-inline: auto; }
