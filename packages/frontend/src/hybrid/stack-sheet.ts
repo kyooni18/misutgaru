@@ -12,9 +12,8 @@
  * spring engine; nothing uses CSS transitions.
  *
  * When the sheet was opened by a button it pops out of that button instead of
- * sliding: the panel morphs from the button's rect to its own (a container
- * transform) while its content fades in late, and on close it shrinks back
- * into the button, wherever the button is by then.
+ * sliding, with the original window unfold (a circle reveal scaled from the
+ * button), and on close shrinks back into the button wherever it is by then.
  */
 
 import { animate, motionValue, spring, VelocityTracker } from '@mun-ui/animation';
@@ -26,10 +25,6 @@ export type SheetAxis = 'x' | 'y';
 
 const ENTER = { response: 0.38, dampingRatio: 0.88 };
 const EXIT = { response: 0.26, dampingRatio: 1 };
-// The morph reads as a pop: a little bounce out, a firm fold back in.
-const POP_IN = { response: 0.42, dampingRatio: 0.78 };
-const POP_OUT = { response: 0.3, dampingRatio: 0.95 };
-const RADIUS = 20;
 const DEPTH = { response: 0.34, dampingRatio: 0.92 };
 // How far a drag must go (fraction of the sheet) or how fast, to dismiss.
 const DISMISS_FRACTION = 0.33;
@@ -74,8 +69,13 @@ export class StackSheet {
 		for (const other of stack.splice(0)) other.onDismiss();
 		stack.push(this);
 		restack();
-		this.measure();
-		this.run(0, this.presence, 1, this.origin ? POP_IN : ENTER);
+		if (this.origin && this.animated) {
+			// The pop is the original window unfold, keyframe for keyframe.
+			this.presence.set(1);
+			this.unfold(true);
+			return;
+		}
+		this.run(0, this.presence, 1, ENTER);
 	}
 
 	/** Slides the sheet out; resolves when it has left the screen. */
@@ -87,8 +87,11 @@ export class StackSheet {
 		restack();
 		this.el.style.pointerEvents = 'none';
 		return new Promise(resolve => {
-			if (this.origin) { this.measure(); this.from = liveOriginRect(this.origin); }
-			const controls = this.run(0, this.presence, 0, this.origin ? POP_OUT : EXIT);
+			if (this.origin && this.animated) {
+				void this.unfold(false).finished.then(() => resolve(), () => resolve());
+				return;
+			}
+			const controls = this.run(0, this.presence, 0, EXIT);
 			if (controls == null) resolve();
 			else void controls.finished.then(() => resolve(), () => resolve());
 		});
@@ -108,8 +111,6 @@ export class StackSheet {
 		let moved = false;
 		// A pulled sheet slides away instead of folding into its button.
 		this.origin = null;
-		this.el.style.transformOrigin = '';
-		this.el.style.removeProperty('--sheet-radius');
 		this.motions[0]?.cancel();
 		const move = (e: PointerEvent) => {
 			const delta = (this.axis === 'x' ? e.clientX : e.clientY) - start;
@@ -162,25 +163,59 @@ export class StackSheet {
 		return controls;
 	}
 
-	/** The sheet's own resting rect and where it pops from. */
-	private rest: { x: number; y: number; w: number; h: number } | null = null;
-	private from: DOMRect | null = null;
+	/** Where the reveal circle is centred: the sheet's point nearest the button. */
+	private tip(): { x: number; y: number } {
+		const box = this.el.getBoundingClientRect();
+		const o = liveOriginRect(this.origin!);
+		const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
+		return {
+			x: clamp(o.left + o.width / 2 - box.left, 28, box.width - 28),
+			y: clamp(o.top + o.height / 2 - box.top, 28, box.height - 28),
+		};
+	}
 
-	private measure() {
-		const transform = this.el.style.transform;
-		this.el.style.transform = 'none';
-		const r = this.el.getBoundingClientRect();
-		this.el.style.transform = transform;
-		this.rest = { x: r.left, y: r.top, w: r.width, h: r.height };
-		if (this.origin && this.from == null) this.from = this.origin.rect;
+	/**
+	 * Circle reveal centred on the tip, scaled down onto the button's centre,
+	 * and back; the button presses in as the sheet leaves it and pops when the
+	 * sheet lands in it.
+	 */
+	private unfold(opening: boolean): Animation {
+		const tip = this.tip();
+		const box = this.el.getBoundingClientRect();
+		const o = liveOriginRect(this.origin!);
+		const scale = 0.2;
+		const folded = {
+			clipPath: `circle(${Math.min(o.width, o.height) / 2 / scale}px at ${tip.x}px ${tip.y}px)`,
+			transform: `translate(${o.left + o.width / 2 - (box.left + tip.x)}px, ${o.top + o.height / 2 - (box.top + tip.y)}px) scale(${scale})`,
+			transformOrigin: `${tip.x}px ${tip.y}px`,
+			opacity: 0.2,
+		};
+		const far = Math.hypot(Math.max(tip.x, box.width - tip.x), Math.max(tip.y, box.height - tip.y)) + 80;
+		const open = {
+			clipPath: `circle(${far}px at ${tip.x}px ${tip.y}px)`,
+			transform: 'translate(0px, 0px) scale(1)',
+			transformOrigin: `${tip.x}px ${tip.y}px`,
+			opacity: 1,
+		};
+		this.pulseOrigin(opening
+			? [{ transform: 'scale(1)' }, { transform: 'scale(0.86)', offset: 0.3 }, { transform: 'scale(1)' }]
+			: [{ transform: 'scale(1)' }, { transform: 'scale(1.18)', offset: 0.35 }, { transform: 'scale(1)' }], opening ? 380 : 360, opening ? 0 : 200);
+		return opening
+			? this.el.animate([folded, open], { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' })
+			: this.el.animate([open, folded], { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' });
+	}
+
+	private pulseOrigin(frames: Keyframe[], duration: number, delay: number) {
+		if (this.origin == null || !this.origin.el.isConnected) return;
+		try {
+			this.origin.el.animate(frames, { duration, delay, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.4)' });
+		} catch {
+			// Not animatable: the sheet's own motion is enough.
+		}
 	}
 
 	private paint() {
 		const p = this.presence.get();
-		if (this.origin && this.rest && this.from) {
-			this.paintMorph(p, this.rest, this.from);
-			return;
-		}
 		const d = Math.min(this.depth.get(), 3);
 		const size = this.axis === 'x' ? this.el.offsetWidth : this.el.offsetHeight;
 		const along = (1 - p) * (size + 24) + this.drag - d * (this.axis === 'x' ? 28 : 14);
@@ -190,21 +225,5 @@ export class StackSheet {
 			: `translate3d(0, ${along}px, 0) scale(${scale})`;
 		this.el.style.setProperty('--sheet-dim', String(Math.min(d, 1) * 0.35));
 		this.el.style.setProperty('--sheet-presence', String(Math.max(0, Math.min(1, p))));
-	}
-
-	private paintMorph(p: number, rest: { x: number; y: number; w: number; h: number }, from: DOMRect) {
-		const lerp = (a: number, b: number) => a + (b - a) * p;
-		const sx = Math.max(0.01, lerp(from.width / rest.w, 1));
-		const sy = Math.max(0.01, lerp(from.height / rest.h, 1));
-		const tx = lerp(from.left - rest.x, 0);
-		const ty = lerp(from.top - rest.y, 0);
-		// Start as the button's own pill and keep corners round while scaled.
-		const radius = lerp(Math.min(from.height / 2, RADIUS * 1.5), RADIUS);
-		this.el.style.transformOrigin = '0 0';
-		this.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${sx}, ${sy})`;
-		this.el.style.setProperty('--sheet-radius', `${radius / sx}px / ${radius / sy}px`);
-		this.el.style.setProperty('--sheet-dim', '0');
-		// Content waits until the panel is mostly open, and leaves first on close.
-		this.el.style.setProperty('--sheet-presence', String(Math.max(0, Math.min(1, (p - 0.45) / 0.4))));
 	}
 }

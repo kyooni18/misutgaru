@@ -200,7 +200,7 @@ defineExpose({
 	contain: content;
 	width: 100%;
 	height: 100%;
-	border-radius: var(--sheet-radius, 20px);
+	border-radius: 20px;
 	background: var(--MI_THEME-panel);
 	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), -8px 0 40px rgba(0, 0, 0, 0.22);
 
