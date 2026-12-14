@@ -303,11 +303,9 @@ if ($i) {
 	z-index: 1001;
 	height: 100dvh;
 	box-sizing: border-box;
-	// The drawer is acrylic: the sidebar inside it is transparent.
-	background: var(--MI-material-acrylic-bg);
-	-webkit-backdrop-filter: var(--MI-material-acrylic-filter);
-	backdrop-filter: var(--MI-material-acrylic-filter);
-	box-shadow: var(--MI-material-shadow);
+	// Opaque, like the docked sidebar: no glass, and only a hairline edge instead of a shadow.
+	background: var(--MI_THEME-navBg);
+	border-inline-end: solid 0.5px var(--MI_THEME-divider);
 }
 
 .widgetsDrawerBg {
