@@ -6,7 +6,6 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template>
 <MkWindow
 	ref="windowEl"
-	:canResize="true"
 	:closeButton="true"
 	:buttonsLeft="buttonsLeft"
 	:buttonsRight="buttonsRight"
@@ -37,7 +36,7 @@ import { popout as _popout } from '@/utility/popout.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { i18n } from '@/i18n.js';
 import { provideMetadataReceiver, provideReactiveMetadata } from '@/page.js';
-import { openingWindowsCount } from '@/os.js';
+import { openingWindowsCount, pageSheet } from '@/os.js';
 import { claimAchievement } from '@/utility/achievements.js';
 import { createRouter, mainRouter } from '@/router.js';
 import { analytics } from '@/analytics.js';
@@ -66,19 +65,8 @@ const buttonsLeft = computed(() => {
 		onClick: back,
 	}] : [];
 });
-const buttonsRight = computed(() => {
-	const buttons = [{
-		icon: 'ti ti-reload',
-		title: i18n.ts.reload,
-		onClick: reload,
-	}, {
-		icon: 'ti ti-player-eject',
-		title: i18n.ts.showInPage,
-		onClick: expand,
-	}];
-
-	return buttons;
-});
+// Only the way back and close: a slide-over has no window controls.
+const buttonsRight = computed(() => []);
 const reloadCount = ref(0);
 
 function getSearchMarker(path: string) {
@@ -183,6 +171,9 @@ function popout() {
 	windowEl.value?.close();
 }
 
+const navigateHere = (path: string) => windowRouter.pushByPath(path);
+pageSheet.navigate = navigateHere;
+
 onMounted(() => {
 	analytics.page({
 		path: props.initialPath,
@@ -196,6 +187,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+	if (pageSheet.navigate === navigateHere) pageSheet.navigate = null;
 	openingWindowsCount.value--;
 });
 

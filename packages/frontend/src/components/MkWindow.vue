@@ -4,16 +4,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <!--
-A stack sheet, which replaced floating windows. It slides in from the trailing
-edge (rises from the bottom on the compact tier) and stacks: opening another
-sheet pushes this one back a step. Pull it by its header towards the edge to
+A slide-over sheet, which replaced floating windows. It slides in from the
+trailing edge (rises from the bottom on the compact tier); only one is on screen
+at a time, so opening another replaces it. There are no window controls. Pull it by its header towards the edge to
 dismiss it. Motion comes from the Mün spring engine in hybrid/stack-sheet.ts.
 -->
 
 <template>
 <div
 	ref="rootEl"
-	:class="[$style.root, axis === 'y' ? $style.bottom : $style.side, { [$style.wide]: wide }]"
+	:class="[$style.root, axis === 'y' ? $style.bottom : $style.side]"
 	:style="sizeStyle"
 	role="dialog"
 	:aria-labelledby="titleId"
@@ -23,15 +23,9 @@ dismiss it. Motion comes from the Mün spring engine in hybrid/stack-sheet.ts.
 	<div :class="$style.body">
 		<div :class="[$style.header, { [$style.mini]: mini }]" @contextmenu.prevent.stop="onContextmenu" @pointerdown="onHeaderPointerdown">
 			<span v-if="axis === 'y'" :class="$style.grip" aria-hidden="true"></span>
-			<span :class="$style.headerSide">
-				<button v-for="button in buttonsLeft" v-tooltip="button.title" class="_button" :aria-label="button.title" :class="[$style.headerButton, { [$style.highlighted]: button.highlighted }]" @click="button.onClick"><i :class="button.icon"></i></button>
-			</span>
+			<MunIsland :class="$style.headerSide" :load="loadControls" :inputs="leftInputs" :services="leftServices"/>
 			<span :id="titleId" :class="$style.headerTitle"><slot name="header"></slot></span>
-			<span :class="$style.headerSide">
-				<button v-for="button in buttonsRight" v-tooltip="button.title" class="_button" :aria-label="button.title" :class="[$style.headerButton, { [$style.highlighted]: button.highlighted }]" @click="button.onClick"><i :class="button.icon"></i></button>
-				<button v-if="canResize && axis === 'x'" v-tooltip="wide ? i18n.ts.windowRestore : i18n.ts.windowMaximize" class="_button" :aria-label="wide ? i18n.ts.windowRestore : i18n.ts.windowMaximize" :class="$style.headerButton" @click="wide = !wide"><i :class="wide ? 'ti ti-arrows-diagonal-minimize-2' : 'ti ti-arrows-diagonal'"></i></button>
-				<button v-if="closeButton" v-tooltip="i18n.ts.close" class="_button" :aria-label="i18n.ts.close" :class="$style.headerButton" @click="close()"><i class="ti ti-x"></i></button>
-			</span>
+			<MunIsland :class="$style.headerSide" :load="loadControls" :inputs="rightInputs" :services="rightServices"/>
 		</div>
 		<div :class="$style.content">
 			<slot></slot>
@@ -41,9 +35,11 @@ dismiss it. Motion comes from the Mün spring engine in hybrid/stack-sheet.ts.
 </template>
 
 <script lang="ts" setup>
-import { computed, onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, useId, useTemplateRef } from 'vue';
 import type { MenuItem } from '@/types/menu.js';
 import type { StackSheet } from '@/hybrid/stack-sheet.js';
+import type { SheetControl, SheetControlsInputs, SheetControlsServices } from '@/hybrid/sheet-controls.js';
+import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
@@ -87,7 +83,6 @@ provide('inWindow', true);
 const axis = shellTier.value === 'compact' ? 'y' : 'x';
 const rootEl = useTemplateRef('rootEl');
 const titleId = useId();
-const wide = ref(false);
 let sheet: StackSheet | null = null;
 let closing = false;
 
@@ -95,6 +90,24 @@ const sizeStyle = computed(() => {
 	if (axis === 'y') return {};
 	const width = props.initialWidth ?? 520;
 	return { '--sheet-width': `${Math.max(360, width)}px` };
+});
+
+const loadControls = () => import('@/hybrid/sheet-controls.js').then(m => m.sheetControls);
+
+function controlsOf(buttons: WindowButton[], prefix: string): SheetControl[] {
+	return buttons.map((b, i) => Object.freeze({ key: `${prefix}${i}`, icon: b.icon, title: b.title, highlighted: b.highlighted }));
+}
+
+const leftInputs = computed<SheetControlsInputs>(() => Object.freeze({ buttons: Object.freeze(controlsOf(props.buttonsLeft, 'l')) }));
+const rightInputs = computed<SheetControlsInputs>(() => Object.freeze({
+	buttons: Object.freeze([
+		...controlsOf(props.buttonsRight, 'r'),
+		...(props.closeButton ? [Object.freeze({ key: 'close', icon: 'ti ti-x', title: i18n.ts.close })] : []),
+	]),
+}));
+const leftServices = Object.freeze<SheetControlsServices>({ press: key => props.buttonsLeft[Number(key.slice(1))]?.onClick() });
+const rightServices = Object.freeze<SheetControlsServices>({
+	press: key => { if (key === 'close') void close(); else props.buttonsRight[Number(key.slice(1))]?.onClick(); },
 });
 
 function top() {
@@ -165,7 +178,6 @@ defineExpose({
 	width: min(var(--sheet-width, 520px), calc(100vw - 20px));
 	transform-origin: 100% 50%;
 
-	&.wide { width: min(960px, calc(100vw - 120px)); }
 }
 
 .bottom {
@@ -243,6 +255,7 @@ defineExpose({
 .headerSide {
 	display: flex;
 	min-width: 8px;
+	height: 100%;
 }
 
 .headerTitle {
@@ -252,26 +265,6 @@ defineExpose({
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-
-.headerButton {
-	width: calc(var(--height) - 12px);
-	height: calc(var(--height) - 12px);
-	border-radius: 50%;
-	opacity: 0.6;
-	cursor: pointer;
-
-	&:hover {
-		opacity: 1;
-		background: color(from var(--MI_THEME-fg) srgb r g b / 0.08);
-	}
-
-	&:focus-visible { opacity: 1; outline: 2px solid var(--MI_THEME-accent); outline-offset: -2px; }
-
-	&.highlighted {
-		opacity: 1;
-		color: var(--MI_THEME-accent);
-	}
 }
 
 .content {

@@ -42,6 +42,15 @@ struct Sidebar: View {
             }
           }
         }
+        if input.collapsible {
+          Element("button", {
+            type: "button", className: "_button " + c.collapse,
+            title: input.rail ? t.expand : t.collapse, "aria-label": input.rail ? t.expand : t.collapse,
+            "aria-expanded": String(!input.rail), onClick: services.toggleRail,
+          }) {
+            Glyph(icon: input.rail ? "ti ti-layout-sidebar-left-expand" : "ti ti-layout-sidebar-left-collapse")
+          }
+        }
         if input.drawer {
           Element("button", { type: "button", className: "_button " + c.edit, "aria-label": t.close, onClick: services.close }) {
             Glyph(icon: "ti ti-x")
@@ -82,15 +91,6 @@ struct Sidebar: View {
             sidebarBlurView({ kind: "bottom" })
           }
         }
-        if input.collapsible {
-          Element("button", {
-            type: "button", className: "_button " + c.collapse,
-            title: input.rail ? t.expand : t.collapse, "aria-label": input.rail ? t.expand : t.collapse,
-            "aria-expanded": String(!input.rail), onClick: services.toggleRail,
-          }) {
-            Glyph(icon: input.rail ? "ti ti-layout-sidebar-left-expand" : "ti ti-layout-sidebar-left-collapse")
-          }
-        }
         Element("button", {
           ...pressEvents(value => { composing = value }),
           type: "button", className: "_button " + c.compose,
@@ -103,7 +103,7 @@ struct Sidebar: View {
           .animation(controlMotion(composing), value: composing)
       }
     }
-      .frame(width: input.drawer ? undefined : (input.rail ? 86 : 248))
+      .frame({ width: input.drawer ? undefined : (input.rail ? 86 : 248), height: "100%" })
       .animation(motionEnabled() ? Animation.spring(response: 0.34, dampingFraction: 0.9) : null, value: input.rail)
   }
 }

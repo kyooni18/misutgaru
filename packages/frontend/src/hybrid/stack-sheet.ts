@@ -7,9 +7,9 @@
  * Motion for stack sheets, the panels that replaced floating windows.
  *
  * A sheet slides in from the trailing edge (the bottom edge on the compact
- * tier). Opening another sheet pushes the ones below it back a step: they
- * shift towards the page, shrink slightly and dim, like cards in a stack.
- * Every value is driven by the Mün spring engine; nothing uses CSS transitions.
+ * tier). Only one sheet is ever on screen: opening another dismisses the
+ * current one, so sheets never overlap. Every value is driven by the Mün
+ * spring engine; nothing uses CSS transitions.
  */
 
 import { animate, motionValue, spring, VelocityTracker } from '@mun-ui/animation';
@@ -58,6 +58,8 @@ export class StackSheet {
 	}
 
 	open() {
+		// One slide-over at a time: the previous sheet leaves as this one arrives.
+		for (const other of stack.splice(0)) other.onDismiss();
 		stack.push(this);
 		restack();
 		this.run(0, this.presence, 1, ENTER);

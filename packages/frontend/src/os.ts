@@ -248,7 +248,14 @@ export async function popupAsyncWithDialog<T extends Component>(
 	return popup(component, props, events);
 }
 
+/** The open page slide-over navigates in place instead of a second sheet opening. */
+export const pageSheet: { navigate: ((path: string) => void) | null } = { navigate: null };
+
 export function pageWindow(path: string) {
+	if (pageSheet.navigate) {
+		pageSheet.navigate(path);
+		return;
+	}
 	const { dispose } = popup(MkPageWindow, {
 		initialPath: path,
 	}, {

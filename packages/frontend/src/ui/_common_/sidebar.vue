@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { SidebarInputs, SidebarServices } from '@/hybrid/sidebar.js';
 import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
@@ -23,6 +23,7 @@ import { accountSnapshot, destinationGrouper, editSlots, goHome, openAccountMenu
 const props = withDefaults(defineProps<{ asDrawer?: boolean; widgetsVisible?: boolean }>(), { widgetsVisible: undefined });
 const emit = defineEmits<{ navigate: []; widgets: [] }>();
 const router = useRouter();
+const railExpanded = ref(false);
 const report = (error: unknown) => console.error('Sidebar failed', error);
 const load = () => import('@/hybrid/sidebar.js').then(m => m.sidebar);
 
@@ -34,7 +35,11 @@ const services = Object.freeze<SidebarServices>({
 	compose() { void os.post(); emit('navigate'); },
 	home() { goHome(); emit('navigate'); },
 	editSlots,
-	toggleRail() { store.set('menuDisplay', store.s.menuDisplay === 'sideIcon' ? 'sideFull' : 'sideIcon'); },
+	toggleRail() {
+		// Mid-width windows default to the rail; expanding there lasts for the session.
+		if (shellTier.value === 'rail') railExpanded.value = !railExpanded.value;
+		else store.set('menuDisplay', store.s.menuDisplay === 'sideIcon' ? 'sideFull' : 'sideIcon');
+	},
 });
 
 const inputs = computed<SidebarInputs>(() => {
@@ -45,8 +50,8 @@ const inputs = computed<SidebarInputs>(() => {
 	const primary = group(['search', 'notifications']);
 	return Object.freeze({
 		account: accountSnapshot(),
-		rail: !props.asDrawer && (shellTier.value === 'rail' || (shellTier.value === 'sidebar' && store.r.menuDisplay.value === 'sideIcon')),
-		collapsible: !props.asDrawer && shellTier.value === 'sidebar',
+		rail: !props.asDrawer && (shellTier.value === 'rail' ? !railExpanded.value : store.r.menuDisplay.value === 'sideIcon'),
+		collapsible: !props.asDrawer && shellTier.value !== 'compact',
 		drawer: !!props.asDrawer,
 		blur: !props.asDrawer && prefer.s.useBlurEffect,
 		widgetsVisible: props.widgetsVisible,

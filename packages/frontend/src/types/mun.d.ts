@@ -28,6 +28,7 @@ declare module '*.mun' {
  export function googleView(inputs: import('../hybrid/google.js').GoogleInputs, services: import('../hybrid/google.js').GoogleServices): import('@mun-ui/core').ViewGraphValue;
  export function codeInlineView(inputs: import('../hybrid/code-inline.js').CodeInlineInputs): import('@mun-ui/core').ViewGraphValue;
  export function dividerView(inputs: import('../hybrid/divider.js').DividerInputs): import('@mun-ui/core').ViewGraphValue;
+ export function sheetControlsView(inputs: import('../hybrid/sheet-controls.js').SheetControlsInputs, services: import('../hybrid/sheet-controls.js').SheetControlsServices): import('@mun-ui/core').ViewGraphValue;
  export function polkadotsView(inputs: import('../hybrid/polkadots.js').PolkadotsInputs): import('@mun-ui/core').ViewGraphValue;
  export function featuredPhotosView(inputs: import('../hybrid/featured-photos.js').FeaturedPhotosInputs): import('@mun-ui/core').ViewGraphValue;
  export function positionSelectorView(inputs: import('../hybrid/position-selector.js').PositionSelectorInputs, services: import('../hybrid/position-selector.js').PositionSelectorServices): import('@mun-ui/core').ViewGraphValue;

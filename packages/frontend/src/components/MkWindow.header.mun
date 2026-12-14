@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+import { pressButton } from "./MkControlMotion.mun"
+import c from "./MkWindow.header.module.scss"
+
+// Leading and trailing controls of a slide-over sheet. The title stays in the
+// Vue host because callers fill it through a slot.
+export function sheetControlsView(input, services) {
+  return SheetControls(input: input, services: services)
+}
+
+struct SheetControls: View {
+  let input
+  let services
+  var body: some View {
+    Element("span", { className: c.controls }) {
+      ForEach(input.buttons, { id: item => item.key }) { item in
+        pressButton({
+          type: "button", className: "_button " + c.button + (item.highlighted ? " " + c.highlighted : ""),
+          title: item.title, "aria-label": item.title,
+          onClick: () => services.press(item.key),
+        }, Element("i", { className: item.icon, "aria-hidden": "true" }))
+      }
+    }
+  }
+}
