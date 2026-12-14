@@ -41,7 +41,7 @@ const inputs = computed(() => {
 		text: Object.freeze({
 			title: i18n.ts.other,
 			account: i18n.ts.account,
-			pinned: i18n.ts.pinned,
+			pinned: i18n.ts.favorites,
 			edit: i18n.ts.edit,
 			widgets: i18n.ts.widgets,
 			all: i18n.ts.menu,

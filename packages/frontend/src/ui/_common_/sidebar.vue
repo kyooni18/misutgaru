@@ -50,7 +50,7 @@ const inputs = computed<SidebarInputs>(() => {
 		primary, slots, secondary: group(sidebarSheetKeys),
 		text: Object.freeze({
 			account: i18n.ts.accounts, home: i18n.ts.home, note: i18n.ts.note,
-			navbar: i18n.ts.navbar, edit: i18n.ts.editNavbar, pinned: i18n.ts.pinned,
+			navbar: i18n.ts.navbar, edit: i18n.ts.editNavbar, pinned: i18n.ts.favorites,
 			widgets: i18n.ts.widgets, close: i18n.ts.close, unread: i18n.ts.unread,
 		}),
 	});
