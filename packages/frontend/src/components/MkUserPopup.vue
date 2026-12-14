@@ -11,7 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:leaveToClass="prefer.s.animation ? $style.transition_popup_leaveTo : ''"
 	appear @beforeEnter="onBeforeEnter" @enter="onEnter" @leave="onLeave" @afterLeave="emit('closed')"
 >
-	<div v-show="showing" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
+	<div v-show="showing" ref="rootEl" :class="$style.root" :style="{ zIndex, top: top + 'px', left: left + 'px', transformOrigin: above ? 'center bottom' : 'center top' }" @mouseover="() => { emit('mouseover'); }" @mouseleave="() => { emit('mouseleave'); }">
 		<MunIsland v-if="showing || blurIslandReady" :class="$style.blur" :load="loadBlur" :inputs="blurInputs" @ready="blurIslandReady = true" @error="reportBlurError"/>
 		<div class="pbe-content mkup-shell _popup _shadow">
 			<MunIsland v-if="!cardFailed && (showing || cardReady)" class="mkup-native" :load="loadCard" :inputs="cardInputs" @ready="cardReady = true" @error="onCardError" @event="onCardEvent"/>
@@ -91,6 +91,9 @@ const zIndex = os.claimZIndex('middle');
 const user = ref<Misskey.entities.UserDetailed | null>(null);
 const top = ref(0);
 const left = ref(0);
+const above = ref(false);
+const rootEl = ref<HTMLElement | null>(null);
+let sizeObserver: ResizeObserver | null = null;
 const error = ref(false);
 // The card mounts already showing; keep the blur at 0 for the first paint so it ramps in.
 const blurReady = ref(false);
@@ -190,14 +193,27 @@ onMounted(() => {
 	fetchUser();
 
 	const rect = props.source.getBoundingClientRect();
-	const x = ((rect.left + (props.source.offsetWidth / 2)) - (300 / 2)) + window.scrollX;
-	const y = rect.top + props.source.offsetHeight + window.scrollY;
+	const margin = 8;
+	const centred = rect.left + (props.source.offsetWidth / 2) - (300 / 2);
+	left.value = Math.max(margin, Math.min(centred, window.innerWidth - 300 - margin)) + window.scrollX;
 
-	top.value = y;
-	left.value = x;
+	// Open below the source, but flip above it when the card (whose height is
+	// only known once the user has loaded) would run past the viewport bottom.
+	const place = () => {
+		const height = rootEl.value?.offsetHeight ?? 0;
+		const spaceBelow = window.innerHeight - rect.bottom - margin;
+		above.value = height > spaceBelow && rect.top - margin > spaceBelow;
+		top.value = (above.value ? rect.top - height : rect.bottom) + window.scrollY;
+	};
+	place();
+	if (rootEl.value != null) {
+		sizeObserver = new ResizeObserver(place);
+		sizeObserver.observe(rootEl.value);
+	}
 });
 
 onUnmounted(() => {
+	sizeObserver?.disconnect();
 	fetchGeneration++;
 	cancelAnimationFrame(blurFrame);
 });
@@ -246,7 +262,6 @@ onUnmounted(() => {
 	isolation: isolate;
 	position: absolute;
 	width: 300px;
-	transform-origin: center top;
 }
 
 </style>
