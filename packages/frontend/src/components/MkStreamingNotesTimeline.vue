@@ -7,6 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <component :is="prefer.s.enablePullToRefresh ? MkPullToRefresh : 'div'" :refresher="() => reloadTimeline()">
 	<MkLoading v-if="paginator.fetching.value"/>
 
+	<MkError v-else-if="renderFailed" @retry="renderFailed = false"/>
+
 	<MkError v-else-if="paginator.error.value" @retry="paginator.init()"/>
 
 	<div v-else-if="paginator.items.value.length === 0" key="_empty_">
@@ -22,9 +24,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
+import { computed, ref, watch, onUnmounted, provide, useTemplateRef, onMounted, shallowReactive, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
-import { animate, cubicBezier, motionValue, timing } from '@mun-ui/animation';
 import { motionPolicy } from '@/motion/core/policy.js';
 import { useInterval } from '@@/js/use-interval.js';
 import { useDocumentVisibility } from '@@/js/use-document-visibility.js';
@@ -439,77 +440,50 @@ const rows = computed<readonly TimelineRow[]>(() => {
 	return Object.freeze(result);
 });
 
-// TransitionGroup's move class: rows that shift when notes enter or leave
-// glide to their new place. Positions are read before the island updates and
-// compared once its DOM has changed.
-const rowTops = new Map<string, number>();
-const rowOffsets = new WeakMap<HTMLElement, number>();
-let stopRowMotion: (() => void) | undefined;
-const rowTiming = timing({ duration: 0.7, curve: cubicBezier(0.23, 1, 0.32, 1) });
-watch(rows, () => {
-	rowTops.clear();
-	const host = rootEl.value;
-	if (host == null || !prefer.s.animation || motionPolicy.snapshot().reducedMotion) return;
-	for (const el of host.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
-		rowTops.set(el.dataset.scrollAnchor!, el.getBoundingClientRect().top);
-	}
-}, { flush: 'sync' });
-const moveObserver = new MutationObserver(() => {
-	if (rowTops.size === 0 || rootEl.value == null) return;
-	// Measure the current visual positions before clearing an interrupted move.
-	const moves = new Map<HTMLElement, number>();
-	for (const el of rootEl.value.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
-		const before = rowTops.get(el.dataset.scrollAnchor!);
-		if (before == null) {
-			// Skip Note Rendering: keep an entering note painted while it slides in.
-			const note = el.querySelector<HTMLElement>('[data-timeline-note]');
-			if (note && prefer.s.skipNoteRender) {
-				const previous = note.style.contentVisibility;
-				note.style.contentVisibility = 'visible';
-				window.setTimeout(() => { note.style.contentVisibility = previous; }, 700);
-			}
-			continue;
-		}
-		const offset = rowOffsets.get(el) ?? 0;
-		const delta = before - el.getBoundingClientRect().top + offset;
-		if (Math.abs(delta) >= 0.5) moves.set(el, delta);
-	}
-	rowTops.clear();
-	stopRowMotion?.();
-	if (moves.size === 0) return;
+// Only live prepends move existing notes. Initial loads and older pages paint
+// immediately, without an opacity transition or a measurement per registration.
+const moves = new Map<HTMLElement, Animation>();
 
-	// One Mün clock for the entire batch, independent of each row's enter transition.
-	const progress = motionValue(0);
-	const unsubscribe = progress.subscribeValue(value => {
-		for (const [el, delta] of moves) {
-			const offset = delta * (1 - value);
-			rowOffsets.set(el, offset);
-			el.style.translate = `0px ${offset}px`;
+function stopMoves() {
+	for (const move of moves.values()) move.cancel();
+	moves.clear();
+}
+
+watch(() => paginator.items.value[0]?.id, (first, previous, cleanup) => {
+	const host = rootEl.value;
+	if (!host || !first || !previous || paginator.items.value[1]?.id !== previous ||
+		!prefer.s.animation || motionPolicy.snapshot().reducedMotion) {
+		stopMoves();
+		return;
+	}
+
+	const visible = new Map<HTMLElement, number>();
+	for (const row of host.querySelectorAll<HTMLElement>('[data-scroll-anchor]')) {
+		const rect = row.getBoundingClientRect();
+		if (rect.top >= window.innerHeight) break;
+		if (rect.bottom > 0) visible.set(row, rect.top);
+	}
+	stopMoves();
+	if (!visible.size) return;
+	const frame = window.requestAnimationFrame(() => {
+		const offsets = new Map<HTMLElement, number>();
+		for (const [row, top] of visible) {
+			if (!row.isConnected) continue;
+			const delta = top - row.getBoundingClientRect().top;
+			if (Math.abs(delta) >= 0.5) offsets.set(row, delta);
 		}
-	}, { emitCurrent: true });
-	const controls = animate(progress, 1, rowTiming);
-	const clear = () => {
-		if (stopRowMotion !== clear) return;
-		stopRowMotion = undefined;
-		unsubscribe();
-		controls.cancel();
-		for (const el of moves.keys()) {
-			rowOffsets.delete(el);
-			el.style.removeProperty('translate');
+		for (const [row, delta] of offsets) {
+			const move = row.animate([
+				{ transform: `translateY(${delta}px)` },
+				{ transform: 'none' },
+			], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+			moves.set(row, move);
+			move.onfinish = () => { if (moves.get(row) === move) moves.delete(row); };
 		}
-	};
-	stopRowMotion = clear;
-	void controls.finished.then(clear);
-});
-watch(rootEl, el => {
-	stopRowMotion?.();
-	moveObserver.disconnect();
-	if (el) moveObserver.observe(el, { childList: true, subtree: true });
-}, { immediate: true });
-onUnmounted(() => {
-	stopRowMotion?.();
-	moveObserver.disconnect();
-});
+	});
+	cleanup(() => window.cancelAnimationFrame(frame));
+}, { flush: 'pre' });
+onUnmounted(stopMoves);
 
 const inputs = computed<TimelineInputs>(() => Object.freeze({
 	rows: rows.value,
@@ -517,7 +491,6 @@ const inputs = computed<TimelineInputs>(() => Object.freeze({
 	canFetchOlder: paginator.canFetchOlder.value,
 	fetchingOlder: paginator.fetchingOlder.value,
 	olderError: paginator.olderError.value,
-	animation: prefer.s.animation,
 }));
 
 const router = useRouter();
@@ -561,7 +534,10 @@ onUnmounted(() => loadMoreObserver?.disconnect());
 
 const loadTimeline = () => import('@/hybrid/timeline.js').then(module => module.timeline);
 
+const renderFailed = ref(false);
+
 function onIslandError(error: unknown) {
+	renderFailed.value = true;
 	console.error('Native timeline failed', error);
 }
 

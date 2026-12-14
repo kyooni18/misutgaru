@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<!-- Drawers own an edge ProgressiveBlur; their click-away backdrops must not blur the whole page again. -->
+<!-- Fade a single scrim behind the opaque navigation drawer. -->
 <Transition
 	:enterActiveClass="prefer.s.animation ? $style.transition_menuDrawerBg_enterActive : ''"
 	:leaveActiveClass="prefer.s.animation ? $style.transition_menuDrawerBg_leaveActive : ''"
@@ -13,13 +13,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 >
 	<div
 		v-if="drawerMenuShowing"
-		:class="[$style.menuDrawerBg, { [$style.blurFloor]: prefer.s.useProgressiveBlurForModal }]"
+		:class="$style.menuDrawerBg"
 		class="_modalBg"
 		@click="drawerMenuShowing = false"
 		@touchstart.passive="drawerMenuShowing = false"
-	>
-		<MunIsland v-if="prefer.s.useBlurEffect" :class="$style.drawerBlur" :load="loadSidebarBlur" :inputs="drawerBlurInputs" aria-hidden="true"/>
-	</div>
+	></div>
 </Transition>
 
 <Transition
@@ -127,10 +125,6 @@ import { prefer } from '@/preferences.js';
 import { globalEvents } from '@/events.js';
 import { store } from '@/store.js';
 import XSidebar from '@/ui/_common_/sidebar.vue';
-import MunIsland from '@/components/MunIsland.vue';
-// The outside of the sidebar drawer is blurred by the sidebar's own Mün blur.
-const loadSidebarBlur = () => import('@/hybrid/sidebar.js').then(m => m.sidebarBlur);
-const drawerBlurInputs = Object.freeze({ kind: 'backdrop' as const });
 import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
 
 const XStreamIndicator = defineAsyncComponent(() => import('./stream-indicator.vue'));
@@ -217,17 +211,19 @@ if ($i) {
 </script>
 
 <style lang="scss" module>
-.transition_menuDrawerBg_enterActive,
+.transition_menuDrawerBg_enterActive { transition: opacity 180ms ease-out; }
+.transition_menuDrawerBg_leaveActive { transition: opacity 140ms ease-in; }
+.transition_menuDrawerBg_enterFrom,
+.transition_menuDrawerBg_leaveTo { opacity: 0; }
+
 .transition_widgetsDrawerBg_enterActive {
 	transition: opacity 260ms ease-out, --MI-fade 260ms ease-out;
 }
-.transition_menuDrawerBg_leaveActive,
+
 .transition_widgetsDrawerBg_leaveActive {
 	transition: opacity 180ms ease-in, --MI-fade 180ms ease-in;
 }
 // A blurred floor fades by blur strength: opacity would cut the blur off from the page.
-.transition_menuDrawerBg_enterFrom,
-.transition_menuDrawerBg_leaveTo,
 .transition_widgetsDrawerBg_enterFrom,
 .transition_widgetsDrawerBg_leaveTo {
 	--MI-fade: 0;
@@ -243,11 +239,13 @@ if ($i) {
 
 .transition_menuDrawer_enterActive,
 .transition_widgetsDrawer_enterActive {
-	transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+	will-change: transform;
+	transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .transition_menuDrawer_leaveActive,
 .transition_widgetsDrawer_leaveActive {
-	transition: transform 180ms cubic-bezier(0.4, 0, 1, 1);
+	will-change: transform;
+	transition: transform 160ms cubic-bezier(0.4, 0, 1, 1);
 	pointer-events: none;
 }
 .transition_menuDrawer_enterFrom,
@@ -283,13 +281,6 @@ if ($i) {
 .transition_notification_leaveTo {
 	opacity: 0;
 	transform: translateX(calc(-1 * var(--notificationSlideOffset, 250px)));
-}
-
-.drawerBlur {
-	position: absolute;
-	inset: 0;
-	display: block;
-	pointer-events: none;
 }
 
 .menuDrawerBg {

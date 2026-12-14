@@ -44,7 +44,6 @@ export interface TimelineInputs extends Record<string, unknown> {
 	readonly canFetchOlder: boolean;
 	readonly fetchingOlder: boolean;
 	readonly olderError: boolean;
-	readonly animation: boolean;
 }
 
 export interface TimelineServices {

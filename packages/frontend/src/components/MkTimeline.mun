@@ -17,15 +17,6 @@ export function timelineView(input, services) {
   return Timeline(input: input, services: services)
 }
 
-// The former TransitionGroup classes: notes enter from above over 0.7s and
-// leave by collapsing their height over 0.2s.
-const rowTransition = Transition.asymmetric(
-  Transition.modifier({ opacity: 0, transform: "translateY(max(-64px, -100%))" }, { opacity: 1, transform: "none" })
-    .animation(Animation.timingCurve(0.23, 1, 0.32, 1, 0.7)),
-  Transition.modifier({ opacity: 0, height: "0px", interpolateSize: "allow-keywords" }, { opacity: 1, height: "auto", interpolateSize: "allow-keywords" })
-    .animation(Animation.timingCurve(0, 0.5, 0.5, 1, 0.2)),
-)
-
 struct Timeline: View {
   let input
   let services
@@ -38,7 +29,6 @@ struct Timeline: View {
       Element("div", {}) {
         ForEach(input.rows, { id: row => row.id }) { row in
           Row(row: row, services: services)
-            .transition(input.animation ? rowTransition : Transition.identity)
         }
       }
         .background(theme.panel)

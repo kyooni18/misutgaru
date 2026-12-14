@@ -45,7 +45,7 @@ const inputs = computed<SidebarInputs>(() => {
 		account: accountSnapshot(),
 		rail: !props.asDrawer && shellTier.value === 'rail',
 		drawer: !!props.asDrawer,
-		blur: prefer.s.useBlurEffect,
+		blur: !props.asDrawer && prefer.s.useBlurEffect,
 		widgetsVisible: props.widgetsVisible,
 		homeActive: section === 'timeline',
 		widgetsActive: section === 'widgets',

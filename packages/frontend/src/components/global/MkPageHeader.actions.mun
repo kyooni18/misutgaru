@@ -40,7 +40,7 @@ struct FloatingBar: View {
   let edge
   var body: some View {
     ProgressiveBlur(edge === "top" ? headerBlur : footerBlur, {
-      radius: 24, fadeMs: 0,
+      radius: edge === "top" ? 10 : 24, fadeMs: 0,
     })
   }
 }

@@ -155,7 +155,7 @@ struct Edge: View {
   var body: some View {
     let from = kind === "top" ? "bottom" : kind === "bottom" ? "top" : "leading"
     let to = kind === "backdrop" ? "trailing" : kind
-    ProgressiveBlur(BlurProfile.linear({ from: from, to: to }).easing("smooth"), { radius: 20, fadeMs: 0 })
+    ProgressiveBlur(BlurProfile.linear({ from: from, to: to }).easing("smooth"), { radius: 8, fadeMs: 0 })
   }
 }
 
