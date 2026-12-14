@@ -22,7 +22,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<StackingRouterView v-if="prefer.s['experimental.stackingRouterView']" :class="$style.contentInner"/>
 				<RouterView v-else :class="$style.contentInner"/>
 			</div>
-			<XMobilePostButton v-if="isMobile"/>
+			<XBottomNav v-if="isMobile" ref="bottomNav"/>
 		</div>
 
 	</div>
@@ -32,12 +32,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, provide, onMounted, computed, ref } from 'vue';
+import { defineAsyncComponent, provide, computed, ref, useTemplateRef } from 'vue';
 import { instanceName } from '@@/js/config.js';
 import { isLink } from '@@/js/is-link.js';
 import XCommon from './_common_/common.vue';
 import type { PageMetadata } from '@/page.js';
-import XMobilePostButton from '@/ui/_common_/mobile-post-button.vue';
+import XBottomNav from '@/ui/_common_/bottom-nav.vue';
 import XPreferenceRestore from '@/ui/_common_/PreferenceRestore.vue';
 import XReloadSuggestion from '@/ui/_common_/ReloadSuggestion.vue';
 import XThemePreviewing from '@/ui/_common_/ThemePreviewing.vue';
@@ -83,8 +83,13 @@ provideMetadataReceiver((metadataGetter) => {
 provideReactiveMetadata(pageMetadata);
 
 const drawerMenuShowing = ref(false);
+const bottomNav = useTemplateRef<{ openMore(): void }>('bottomNav');
 provide(DI.mobileShell, {
-	openDrawer: () => { drawerMenuShowing.value = true; },
+	// On phones every secondary destination lives in the toolbar's More sheet.
+	openDrawer: () => {
+		if (isMobile.value && bottomNav.value) bottomNav.value.openMore();
+		else drawerMenuShowing.value = true;
+	},
 	openWidgets: () => { widgetsShowing.value = true; },
 	isMobile,
 });

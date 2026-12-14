@@ -40,6 +40,9 @@
 	// Keep the theme's hue relationship, with a restrained rather than full-strength shift.
 	--MI-actionGradient: linear-gradient(135deg, var(--MI_THEME-buttonGradateA), color-mix(in srgb, var(--MI_THEME-buttonGradateA) 75%, var(--MI_THEME-buttonGradateB)));
 
+	// Compact-tier toolbar row, excluding the bottom safe area.
+	--MI-bottomNavHeight: 58px;
+
 	// switch dynamically
 	--MI-minBottomSpacingMobile: calc(72px + max(12px, env(safe-area-inset-bottom, 0px)));
 	--MI-minBottomSpacing: var(--MI-minBottomSpacingMobile);

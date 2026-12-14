@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Compact-tier global toolbar: five equal destinations on an edge-to-edge
+// surface. The Vue host owns routing, unread state and the More sheet.
+
+import { controlMotion, motionEnabled, pressEvents } from '../../components/MkControlMotion.mun'
+import c from './bottom-nav.module.scss'
+
+export function bottomNavView(input, services) {
+  return BottomNav(input: input, services: services)
+}
+
+// Selection marks move together but stay interruptible: each mark springs on
+// its own, so a quick second tap retargets instead of queueing.
+function selectionMotion() {
+  return motionEnabled() ? Animation.spring(response: 0.2, dampingFraction: 1) : null
+}
+
+struct BottomNav: View {
+  let input
+  let services
+  var body: some View {
+    Element("nav", { className: c.root, "aria-label": input.label }) {
+      ForEach(input.items, { id: item => item.key }) { item in
+        Tab(item: item, input: input, services: services)
+      }
+    }
+  }
+}
+
+struct Tab: View {
+  @State var pressed = false
+  let item
+  let input
+  let services
+  var body: some View {
+    let compose = item.key === "compose"
+    let label = item.indicated ? item.title + ", " + input.unread + (item.count ? " " + item.count : "") : item.title
+    Element("button", {
+      ...pressEvents(value => { pressed = value }),
+      type: "button", className: "_button " + c.tab + (compose ? " " + c.compose : ""),
+      "aria-label": label, title: item.title,
+      "aria-current": item.active && item.key !== "more" ? "page" : undefined,
+      "aria-expanded": item.key === "more" ? String(!!item.active) : undefined,
+      "aria-haspopup": item.key === "more" ? "dialog" : undefined,
+      "data-testid": compose ? "open-post-form" : "bottom-nav-" + item.key,
+      onClick: event => services.select(item.key, event.currentTarget),
+    }) {
+      Element("span", { className: c.mark, "aria-hidden": "true" })
+        .opacity(item.active && !compose ? 1 : 0)
+        .scaleEffect(item.active ? 1 : 0.4)
+        .animation(selectionMotion(), value: item.active)
+      Element("span", { className: c.icon }) {
+        Element("i", { className: item.icon + " ti-fw", "aria-hidden": "true" })
+        if item.indicated {
+          Element("span", { className: c.badge, "aria-hidden": "true" }) {
+            if item.count { Text(item.count) }
+          }
+        }
+      }
+        .scaleEffect(pressed ? 0.92 : 1)
+        .animation(controlMotion(pressed), value: pressed)
+      if !compose {
+        Element("span", { className: c.label }) { Text(item.title) }
+      }
+    }
+  }
+}
