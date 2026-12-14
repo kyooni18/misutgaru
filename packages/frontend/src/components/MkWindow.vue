@@ -280,6 +280,12 @@ defineExpose({
 }
 
 .content {
+	// The page inside floats on the sheet's blur too: its own page and panel
+	// fills would otherwise paint an opaque card inside the float.
+	--MI_THEME-bg: transparent;
+	--MI_THEME-panel: transparent;
+	--MI_THEME-acrylicBg: transparent;
+	--MI_THEME-acrylicPanel: transparent;
 	opacity: var(--sheet-presence, 1);
 	flex: 1;
 	overflow: auto;
