@@ -1,0 +1,10 @@
+# Used by `./serve.sh --local`: Misskey runs on the host, and the Compose
+# Postgres and Redis (same ./db and ./redis data) are published on loopback.
+# Ports differ from 5432/6379 so a Homebrew Postgres/Redis can keep running.
+services:
+  db:
+    ports:
+      - "127.0.0.1:15432:5432"
+  redis:
+    ports:
+      - "127.0.0.1:16379:6379"

@@ -9,7 +9,11 @@ if [[ ${1:-} == --apple-container ]]; then
 	if (($#)); then echo 'Usage: ./serve.sh [--apple-container]' >&2; exit 2; fi
 	exec bash docker/serve-apple-container.sh
 fi
-if (($#)); then echo 'Usage: ./serve.sh [--apple-container]' >&2; exit 2; fi
+if [[ ${1:-} == --local ]]; then
+	shift
+	exec bash docker/serve-local.sh "$@"
+fi
+if (($#)); then echo 'Usage: ./serve.sh [--apple-container | --local [--no-build|--frontend]]' >&2; exit 2; fi
 
 # Snapshot the local Mün checkout (../Mun, or MUN_DIR) into packages/modules/Mun
 # so the Compose build context carries the latest Mün sources.
