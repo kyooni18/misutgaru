@@ -102,6 +102,8 @@ export const hash = (str: string, seed = 0): number => {
 	return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 };
 
+const scopedClassOwners = new Map<string, string>();
+
 export const BASE62_DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 export function toBase62(n: number): string {
@@ -186,7 +188,15 @@ export function getConfig(): UserConfig {
 				generateScopedName(name, filename, _css): string {
 					const id = (path.relative(import.meta.dirname, filename.split('?')[0]) + '-' + name).replace(/[\\\/\.\?&=]/g, '-').replace(/(src-|vue-)/g, '');
 					if (process.env.NODE_ENV === 'production') {
-						return 'x' + toBase62(hash(id)).substring(0, 4);
+						const scoped = 'x' + toBase62(hash(id)).substring(0, 4);
+						// Four base62 characters can collide; a collision silently merges two
+						// classes' styles, so fail the build and name both instead.
+						const owner = scopedClassOwners.get(scoped);
+						if (owner != null && owner !== id) {
+							throw new Error(`CSS module class ${id} hashes to ${scoped}, already used by ${owner}. Rename one of the classes.`);
+						}
+						scopedClassOwners.set(scoped, id);
+						return scoped;
 					} else {
 						return id;
 					}
