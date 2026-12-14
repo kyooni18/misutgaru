@@ -8,7 +8,7 @@
 .bar {
 	--bar-gap: 8px;
 	--bar-inset: clamp(8px, 2%, 16px);
-	--bar-radius: 25px;
+	--bar-radius: var(--MI-surfaceRadius);
 	--bar-fill: var(--MI_THEME-pageHeaderBg);
 	position: relative;
 	z-index: 0;
@@ -26,8 +26,7 @@
 		z-index: -1;
 		border-radius: var(--bar-radius);
 		background: var(--bar-fill);
-		box-shadow: inset 0 1px 0 var(--MI-highlight), 0 0 0 1px var(--MI-hairline),
-			0 3px 8px -4px var(--MI_THEME-shadow), 0 12px 32px -12px var(--MI_THEME-shadow);
+		box-shadow: var(--MI-elev2);
 		pointer-events: none;
 	}
 
@@ -56,7 +55,7 @@
 
 .bottom {
 	--height: 50px;
-	--bar-radius: 28px;
+	--bar-radius: var(--MI-surfaceRadius);
 	inline-size: fit-content;
 	min-inline-size: min(100%, 16rem);
 	max-inline-size: min(100%, var(--MI-pageFrameOuter, 100%));

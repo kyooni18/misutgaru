@@ -7,7 +7,9 @@
  */
 
 :root {
-	--MI-radius: 12px;
+	--MI-radius: 14px;
+	--MI-surfaceRadius: 22px;
+	--MI-selectionBg: color-mix(in srgb, var(--MI_THEME-navActive) 14%, var(--MI_THEME-panel));
 	--MI-fontDisplay: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif KR', 'Noto Serif CJK KR', 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
 	--MI-marginFull: 16px;
 	--MI-marginHalf: 10px;
@@ -19,7 +21,7 @@
 	--MI-hairlineStrong: color-mix(in srgb, var(--MI_THEME-fg) 16%, transparent);
 	--MI-highlight: color-mix(in srgb, #fff 7%, transparent);
 	--MI-elev1: 0 0 0 1px var(--MI-hairline);
-	--MI-elev2: 0 0 0 1px var(--MI-hairline), 0 10px 28px -10px var(--MI_THEME-shadow);
+	--MI-elev2: 0 0 0 1px var(--MI-hairline), 0 6px 20px -10px var(--MI_THEME-shadow);
 	// Acrylic material: one translucent, blurred surface with a floating shadow,
 	// shared by menus, popups and the mobile sidebar drawer. When the blur
 	// preference is off, boot/common.ts swaps in an opaque surface.

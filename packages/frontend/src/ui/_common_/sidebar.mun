@@ -21,10 +21,10 @@ struct Sidebar: View {
     }) {
       Element("div", { className: c.identity }) {
         if !input.rail {
-          Element("div", { className: c.brand, "aria-hidden": "true" }) {
-            Text("misutgaru")
-            Element("span", { className: c.fields })
-          }
+          Element("img", {
+            className: c.brand, src: "/client-assets/misutgaru.png", alt: "misutgaru",
+            width: 856, height: 313, decoding: "async",
+          })
         }
         if user {
           Element("button", {

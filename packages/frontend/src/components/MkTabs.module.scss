@@ -31,7 +31,7 @@
 	min-block-size: max(36px, calc(var(--height, 48px) - 8px));
 	padding-inline: 12px;
 	white-space: nowrap;
-	border-radius: 999px;
+	border-radius: var(--MI-radius);
 	font-weight: 600;
 	transition: background-color var(--MI-dur) var(--MI-easeOut),
 		color var(--MI-dur) var(--MI-easeOut),
@@ -62,7 +62,7 @@
 
 	&[aria-pressed="true"] {
 		color: var(--MI_THEME-navActive);
-		background: color-mix(in srgb, var(--MI_THEME-accent) 14%, var(--MI_THEME-panel));
+		background: var(--MI-selectionBg);
 		&::after { scale: 1; }
 	}
 }

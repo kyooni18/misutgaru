@@ -12,8 +12,8 @@
 	height: 100%;
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
 	background: var(--MI_THEME-panel);
-	border-radius: 28px;
-	box-shadow: 0 0 0 1px var(--MI-hairline), 0 6px 24px -12px var(--MI_THEME-shadow);
+	border-radius: var(--MI-surfaceRadius);
+	box-shadow: var(--MI-elev2);
 	overflow: hidden;
 }
 .drawer {
@@ -22,29 +22,21 @@
 	box-shadow: none;
 }
 .brand {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	flex: 0 0 100%;
-	padding: 0 9px 8px;
-	box-sizing: border-box;
-	font: bold 25px/1.2 Georgia, serif;
-	letter-spacing: -.055em;
+	grid-column: 1 / -1;
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-block-end: 8px;
+	border-radius: var(--MI-radius);
 }
-.fields {
-	flex: 1;
-	height: 32px;
-	border-radius: 0 0 50% 50%;
-	background:
-		radial-gradient(ellipse 80% 50% at 22% 102%, var(--MI_THEME-renote) 97%, transparent 100%),
-		radial-gradient(ellipse 76% 62% at 90% 105%, var(--MI_THEME-link) 97%, transparent 100%),
-		radial-gradient(circle at 65% 47%, var(--MI_THEME-indicator) 9px, transparent 10px);
+@media (max-height: 520px) {
+	.brand { width: min(100%, 36vh); margin-inline: auto; }
 }
 .identity {
-	flex-wrap: wrap;
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
-	padding: 12px var(--gutter) 0;
+	padding: var(--gutter) var(--gutter) 0;
 }
 .identity .account, .links .destination, .dock .compose {
 	display: flex;
@@ -54,12 +46,13 @@
 	width: 100%;
 	box-sizing: border-box;
 	min-height: 46px;
-	border-radius: 16px;
+	border-radius: var(--MI-radius);
 	padding: 8px 14px;
 	text-align: start;
 	font-weight: 520;
 }
-.identity .account { flex: 1; padding: 8px; gap: 9px; }
+.identity .account { padding: 8px; gap: 9px; }
+.identity .edit { grid-column: 2; }
 .avatar {
 	width: 38px;
 	height: 38px;
@@ -91,8 +84,8 @@
 
 	&[aria-pressed=true] { background: var(--MI-hairline); }
 	&[aria-current] {
-		background: color-mix(in srgb, var(--MI_THEME-accent) 17%, var(--MI_THEME-panel));
-		font-weight: 700;
+		background: var(--MI-selectionBg);
+		font-weight: 650;
 		color: var(--MI_THEME-navActive);
 	}
 }
@@ -152,7 +145,7 @@
 	background: var(--MI_THEME-accent);
 	color: var(--MI_THEME-fgOnAccent);
 	font-weight: 650;
-	box-shadow: 0 5px 14px var(--MI_THEME-shadow);
+	box-shadow: var(--MI-elev1);
 }
 .root button, .preview {
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
@@ -165,7 +158,7 @@
 .preview { width: 100%; height: 100%; border-radius: 20px; }
 @media (hover: hover) {
 	.root button:hover:not(.compose, [aria-current]), .preview:hover { background: var(--MI-hairlineStrong); }
-	.compose:hover { filter: brightness(1.15); }
+	.compose:hover { filter: brightness(1.06); }
 }
 .rail {
 	--gutter: 5px;
