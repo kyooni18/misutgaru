@@ -124,6 +124,7 @@ const inputs = computed<PageHeaderInputs>(() => {
 		blur: prefer.s.useBlurEffect,
 		hideTitle: (compact && hasTabs.value) || !!hideTitle.value || !meta,
 		thin: thin_,
+		timeline: !!props.displayMyAvatar && !thin_,
 		mobile: mobileNav.value,
 		compact,
 		section: compact ? mobileSection.value : 'timeline',
@@ -133,7 +134,7 @@ const inputs = computed<PageHeaderInputs>(() => {
 		}),
 		tabs: tabOptions({
 			tabs: props.tabs, tab: props.tab, compact, centered: !compact && !props.displayMyAvatar,
-			upper: false, segmented: false, label: compact ? i18n.ts.timeline : undefined,
+			upper: false, segmented: false, label: props.displayMyAvatar ? i18n.ts.timeline : undefined,
 		}),
 		actions: Object.freeze((props.actions ?? []).map((action, key) => Object.freeze({
 			key, text: action.text ?? i18n.ts.options, icon: action.icon, highlighted: action.highlighted,

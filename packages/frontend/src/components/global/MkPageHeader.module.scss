@@ -4,11 +4,6 @@
  */
 .header {
 	container-type: inline-size;
-
-	// Compact phones: a single 50px row plus hairline gutters, so the feed starts sooner.
-	&:has(> .compact) {
-		--bar-gap: 1px;
-	}
 }
 
 .row {
@@ -24,9 +19,25 @@
 }
 
 .compact {
-	--height: 50px;
 	gap: 0;
-	padding-inline-start: 4px;
+}
+
+.header.timeline {
+	--bar-gap: 0px;
+	padding-inline: clamp(8px, 2%, 12px);
+
+	.row { --height: 56px; }
+	.compact { --height: 52px; }
+	.control { font-size: 1.25em; }
+	.tabs { --tab-font-size: 1em; }
+}
+
+@container (min-width: 32rem) {
+	.timeline .row:not(.compact) .picker { display: none; }
+}
+
+@container (width < 32rem) {
+	.timeline .tabs { display: none; }
 }
 
 .picker {
@@ -43,16 +54,16 @@
 	gap: 6px;
 	min-width: 0;
 	min-height: 44px;
-	padding-inline: 12px 10px;
+	padding-inline: 8px;
 	border-radius: var(--MI-radius);
-	font-family: var(--MI-fontDisplay);
-	font-size: 1.08em;
+	font-size: 1.22em;
+	letter-spacing: -.015em;
 	font-weight: 650;
 
 	i {
 		flex: none;
 		font-size: .8em;
-		opacity: .6;
+		opacity: .75;
 	}
 }
 

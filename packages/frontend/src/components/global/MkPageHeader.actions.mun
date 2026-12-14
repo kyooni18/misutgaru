@@ -31,13 +31,15 @@ export function floatingBarView(edge) {
   return FloatingBar(edge: edge)
 }
 
+const headerBlur = BlurProfile.linear({ from: "bottom", to: { x: 0.5, y: 0.3 } }).easing("smooth")
+const footerBlur = BlurProfile.linear({ from: "top", to: "bottom" }).easing("easeOut")
+
 // Paint behind the whole row. The outer edge stays diffuse while the
 // reading edge returns to zero, even when a second row changes the height.
 struct FloatingBar: View {
   let edge
   var body: some View {
-    let start = edge === "top" ? "bottom" : "top"
-    ProgressiveBlur(BlurProfile.linear({ from: start, to: edge }).easing("easeOut"), {
+    ProgressiveBlur(edge === "top" ? headerBlur : footerBlur, {
       radius: 24, fadeMs: 0,
     })
   }

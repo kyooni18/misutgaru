@@ -26,6 +26,7 @@ export interface PageHeaderInputs extends Record<string, unknown> {
 	readonly blur: boolean;
 	readonly hideTitle: boolean;
 	readonly thin: boolean;
+	readonly timeline: boolean;
 	readonly mobile: boolean;
 	readonly compact: boolean;
 	readonly section: MobileSection;

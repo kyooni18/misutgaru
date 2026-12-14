@@ -21,7 +21,7 @@ struct PageHeader: View {
     let text = input.text
     let reading = input.section === "timeline"
     let titled = !input.hideTitle && reading
-    Element("header", { className: bar.bar + " " + c.header }) {
+    Element("header", { className: bar.bar + " " + c.header + (input.timeline ? " " + c.timeline : "") }) {
       if input.blur {
         Element("div", { className: bar.blur, "aria-hidden": "true" }) {
           floatingBarView("top")
@@ -45,6 +45,9 @@ struct PageHeader: View {
         } else if input.compact && input.tabs.items.length > 0 {
           TimelinePicker(input: input, services: services)
         } else if input.tabs.items.length > 0 {
+          if input.timeline {
+            TimelinePicker(input: input, services: services)
+          }
           Element("div", { className: c.tabs }) {
             tabsView(input.tabs, services)
           }
@@ -59,7 +62,7 @@ struct PageHeader: View {
   }
 }
 
-// Phones: one native picker for the current timeline instead of a strip of icons.
+// Phones and narrow columns use a picker to keep every feed reachable.
 // The <select> covers the visible label, so the platform's own chooser opens.
 struct TimelinePicker: View {
   let input
