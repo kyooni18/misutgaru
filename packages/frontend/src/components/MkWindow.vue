@@ -44,6 +44,7 @@ import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { shellTier } from '@/utility/shell-tier.js';
+import { takeSheetOrigin } from '@/utility/sheet-origin.js';
 
 type WindowButton = {
 	title: string;
@@ -81,6 +82,9 @@ const emit = defineEmits<{
 provide('inWindow', true);
 
 const axis = shellTier.value === 'compact' ? 'y' : 'x';
+// The button that opened this sheet; it pops out of it (wide layouts only).
+const taken = takeSheetOrigin();
+const origin = axis === 'x' ? taken : null;
 const rootEl = useTemplateRef('rootEl');
 const titleId = useId();
 let sheet: StackSheet | null = null;
@@ -142,7 +146,7 @@ onMounted(async () => {
 	top();
 	const { StackSheet } = await import('@/hybrid/stack-sheet.js');
 	if (rootEl.value == null || closing) return;
-	sheet = new StackSheet(rootEl.value, axis, prefer.s.animation, () => void close());
+	sheet = new StackSheet(rootEl.value, axis, prefer.s.animation, () => void close(), origin);
 	sheet.open();
 });
 
@@ -196,7 +200,7 @@ defineExpose({
 	contain: content;
 	width: 100%;
 	height: 100%;
-	border-radius: 20px;
+	border-radius: var(--sheet-radius, 20px);
 	background: var(--MI_THEME-panel);
 	box-shadow: 0 0 0 0.5px var(--MI_THEME-divider), -8px 0 40px rgba(0, 0, 0, 0.22);
 
@@ -220,6 +224,7 @@ defineExpose({
 }
 
 .header {
+	opacity: var(--sheet-presence, 1);
 	--height: 48px;
 
 	position: relative;
@@ -268,6 +273,7 @@ defineExpose({
 }
 
 .content {
+	opacity: var(--sheet-presence, 1);
 	flex: 1;
 	overflow: auto;
 	background: var(--MI_THEME-panel);
