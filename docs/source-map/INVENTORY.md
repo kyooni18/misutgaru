@@ -2960,7 +2960,7 @@ Source files indexed: 3362.
 | `packages/frontend/test/hybrid/App.vue` | frontend | current | Vue component for App. |
 | `packages/frontend/test/hybrid/counter.mjs` | frontend | current | Source for counter; exports `counter`. |
 | `packages/frontend/test/hybrid/Counter.mun` | frontend | current | Source for Counter. |
-| `packages/frontend/test/hybrid/integration.mjs` | frontend | current | Source for integration. |
+| `packages/frontend/test/hybrid/integration.mjs` | frontend | current | Source for integration; exports `mainRouter`, `isTimelinePath`, `describeDestination`, `destinationGrouper`. |
 | `packages/frontend/test/hybrid/popup-fixture.mjs` | frontend | current | Source for popup fixture; exports `popupEntry`, `popupMocks`. |
 | `packages/frontend/test/setup.unit.ts` | frontend | current | Source for setup unit; exports `preferState`, `preferReactive`. |
 | `packages/frontend/test/tsconfig.json` | frontend | current | Package or tool configuration for tsconfig. |
