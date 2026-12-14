@@ -15,7 +15,7 @@ import { host } from '@@/js/config.js';
 import { $i } from '@/i.js';
 import { getAccountMenu } from '@/accounts.js';
 import { identityServices } from '@/utility/identity-services.js';
-import { mobileSection } from '@/utility/mobile-section.js';
+import { markMobileSection, mobileSection, showMobileSection } from '@/utility/mobile-section.js';
 import { mainRouter } from '@/router.js';
 
 // Everything except the timeline opens as a window (a bottom sheet on phones),
@@ -58,17 +58,28 @@ export function openDestination(key: string, anchor: HTMLElement): boolean {
 	return false;
 }
 
-/** Home replaces the main view; on the timeline it scrolls back to the top instead. */
+/**
+ * Home returns to the timeline. From another phone section it restores the timeline where it was
+ * left; on the timeline itself it scrolls back to the top.
+ */
 export function goHome() {
-	mobileSection.value = 'timeline';
+	if (isTimelinePath(mainRouter.currentRoute.value.path) && mobileSection.value !== 'timeline') {
+		showMobileSection('timeline');
+		return;
+	}
 	// NIRAX emits 'same' for the current path, which PageWithHeader turns into scroll-to-top.
 	mainRouter.push('/');
+	if (mobileSection.value !== 'timeline') markMobileSection('timeline');
 }
 
 /** Shows a phone section of the timeline page, from any route. */
 export function showSection(section: 'notifications' | 'widgets') {
-	mobileSection.value = section;
-	if (!isTimelinePath(mainRouter.currentRoute.value.path)) mainRouter.push('/');
+	if (isTimelinePath(mainRouter.currentRoute.value.path)) {
+		showMobileSection(section);
+		return;
+	}
+	mainRouter.push('/');
+	markMobileSection(section);
 }
 
 export function accountSnapshot() {

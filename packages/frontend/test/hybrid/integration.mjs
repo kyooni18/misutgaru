@@ -747,8 +747,8 @@ test('phone timeline header hands navigation to the toolbar and keeps its picker
       import Header from '/src/components/global/MkPageHeader.vue';
       import Tabs from '/src/components/MkTabs.vue';
       import {prefer} from '@/preferences.js';
-      import {mobileSection} from '@/utility/mobile-section.js';
-      window.section = value => { mobileSection.value = value; };
+      import {showMobileSection} from '@/utility/mobile-section.js';
+      window.section = showMobileSection;
       const bottom = ref(false), mobile = ref(true), tab = ref('home');
       const tabs = ['home', 'planet', 'users', 'world'].map(key => ({ title: key, iconOnly: true, icon: 'ti ti-' + key, key }));
       window.mode = (below, phone, blur) => { bottom.value = below; mobile.value = phone; prefer.s.useBlurEffect = blur; };
@@ -803,12 +803,20 @@ test('phone timeline header hands navigation to the toolbar and keeps its picker
     await picker.selectOption('planet');
     await page.waitForFunction(() => window.tab() === 'planet');
     assert.match(await header.innerText(), /planet/);
-    // A section opened from the toolbar shows its title and a way back.
+    // A section opened from the toolbar shows its title and a way back; the browser's Back and the
+    // header's back arrow both return to the timeline without leaving the page or stacking entries.
+    const entries = await page.evaluate(() => history.length);
     await page.evaluate(() => window.section('notifications'));
     await page.getByRole('heading', { name: 'Notifications' }).waitFor();
     assert.equal(await picker.count(), 0);
+    await page.goBack();
+    await picker.waitFor();
+    assert.match(page.url(), /\/number$/);
+    await page.evaluate(() => window.section('notifications'));
     await button('Timeline').click();
     await picker.waitFor();
+    await page.waitForFunction(() => history.state == null || !('misutgaruSection' in history.state));
+    assert.equal(await page.evaluate(() => history.length), entries + 1);
     await page.evaluate(() => window.mode(true, true, true));
     await page.locator('[data-pb-amount]').nth(1).waitFor();
     await page.getByRole('button', { name: 'planet', pressed: true }).waitFor();

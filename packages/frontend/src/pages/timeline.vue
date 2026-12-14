@@ -11,7 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<div v-else-if="mobileView === 'widgets'" class="_spacer">
 		<XWidgets/>
 	</div>
-	<div v-show="mobileView === 'timeline'" class="_spacer">
+	<div v-show="mobileView === 'timeline'" ref="timelineEl" class="_spacer">
 		<MkTip v-if="isBasicTimeline(src)" :k="`tl.${src}`" style="margin-bottom: var(--MI-margin);">
 			{{ i18n.ts._timelineDescription[src] }}
 		</MkTip>
@@ -33,7 +33,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, inject, useTemplateRef, ref, onMounted, onActivated, defineAsyncComponent } from 'vue';
+import { computed, watch, inject, useTemplateRef, ref, onMounted, onActivated, defineAsyncComponent, nextTick } from 'vue';
+import { getScrollContainer } from '@@/js/scroll.js';
 import type { Tab } from '@/components/global/MkPageHeader.tabs.vue';
 import type { MenuItem } from '@/types/menu.js';
 import type { BasicTimelineType } from '@/timelines.js';
@@ -64,6 +65,17 @@ const XWidgets = defineAsyncComponent(() => import('@/ui/_common_/widgets.vue'))
 const shell = inject(DI.mobileShell, null);
 // On phones, notifications and widgets are views of this page rather than drawers.
 const mobileView = computed(() => shell?.isMobile.value ? mobileSection.value : 'timeline');
+
+// The sections share the page's scroller: other sections start at the top, and the timeline
+// comes back where it was left.
+const timelineEl = useTemplateRef('timelineEl');
+let timelineScrollTop = 0;
+watch(mobileView, (view, before) => {
+	const scroller = getScrollContainer(timelineEl.value);
+	if (scroller == null) return;
+	if (before === 'timeline') timelineScrollTop = scroller.scrollTop;
+	void nextTick(() => { scroller.scrollTop = view === 'timeline' ? timelineScrollTop : 0; });
+}, { flush: 'pre' });
 
 const src = computed<TimelinePageSrc>({
 	get: () => ($i ? store.r.tl.value.src : srcWhenNotSignin.value),

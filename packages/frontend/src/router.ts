@@ -19,8 +19,11 @@ export function createRouter(fullPath: string): Router {
 
 export const mainRouter = createRouter(window.location.pathname + window.location.search + window.location.hash);
 
-window.addEventListener('popstate', (event) => {
-	mainRouter.replaceByPath(window.location.pathname + window.location.search + window.location.hash);
+window.addEventListener('popstate', () => {
+	const fullPath = window.location.pathname + window.location.search + window.location.hash;
+	// Entries that differ only in state (a phone section, an open lightbox) keep the current page.
+	if (fullPath === mainRouter.getCurrentFullPath()) return;
+	mainRouter.replaceByPath(fullPath);
 });
 
 mainRouter.addListener('push', ctx => {

@@ -31,7 +31,7 @@ import { activateTab, tabOptions, tabTooltip } from '@/hybrid/tab-options.js';
 import { identityServices, noteSettings } from '@/utility/identity-services.js';
 import type { PageHeaderInputs, PageHeaderServices, HeaderUser } from '@/hybrid/page-header.js';
 import type { entities } from 'misskey-js';
-import { mobileSection } from '@/utility/mobile-section.js';
+import { mobileSection, showMobileSection } from '@/utility/mobile-section.js';
 import { prefer } from '@/preferences.js';
 import { i18n } from '@/i18n.js';
 import { scrollToTop } from '@@/js/scroll.js';
@@ -93,7 +93,7 @@ const services = Object.freeze<PageHeaderServices>({
 		os.popupMenu(items, anchor);
 	},
 	section(section) {
-		mobileSection.value = section;
+		showMobileSection(section);
 	},
 	tooltip: tabTooltip,
 	select(index, event) {
