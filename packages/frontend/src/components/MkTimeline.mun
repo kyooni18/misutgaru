@@ -127,8 +127,7 @@ struct NoteRow: View {
 
 struct Hairline: View {
   var body: some View {
-    // The former `.note` bottom border: 0.5px rounds like a border, not a box.
-    Element("div", {}).style({ borderBottom: `solid 0.5px ${theme.divider}` })
+    Element("div", {}).style({ marginInline: "var(--MI-margin)", borderBottom: "solid 1px var(--MI-hairline)" })
   }
 }
 
@@ -143,6 +142,8 @@ struct DateSeparator: View {
     }
       .fontSize("85%")
       .padding(8)
+      .foregroundStyle(theme.renote)
+      .background("var(--MI-selectionBg)")
       .style({ justifyContent: "center", margin: "0 auto", borderBottom: `solid 0.5px ${theme.divider}` })
   }
 }
@@ -271,7 +272,7 @@ struct AdButton: View {
     }) {
       Element("div", { "data-ripples": "" })
         .allowsHitTesting(false)
-        .style({ position: "absolute", zIndex: 0, top: 0, left: 0, width: "100%", height: "100%", borderRadius: "6px", overflow: "clip" })
+        .style({ position: "absolute", zIndex: 0, top: 0, left: 0, width: "100%", height: "100%", borderRadius: "inherit", overflow: "clip" })
       Element("div", {}, label)
         .allowsHitTesting(false)
         .style({ position: "relative", zIndex: 1 })
@@ -279,14 +280,14 @@ struct AdButton: View {
       .fontSize("95%")
       .padding({ top: 7, bottom: 7, leading: 14, trailing: 14 })
       .background(hovering || pressed ? theme.buttonHoverBg : theme.buttonBg)
-      .cornerRadius(5)
+      .cornerRadius(theme.radius)
       .onHover { h in hovering = h }
       .zIndex(1)
       .style({
         position: "relative", display: "block", minWidth: "100px", width: "max-content", margin: "8px auto", textAlign: "center", fontWeight: "normal",
         overflow: "clip", boxSizing: "border-box", boxShadow: `0 0 0 1px ${theme.hairline}`,
         transform: pressed ? "translateY(0.5px)" : undefined,
-        transition: "background 0.15s var(--MI-easeOut), box-shadow 0.15s var(--MI-easeOut), transform 0.1s var(--MI-easeOut)",
+        transition: "background-color var(--MI-dur) var(--MI-easeOut), transform var(--MI-durFast) var(--MI-easeOut)",
       })
   }
 }

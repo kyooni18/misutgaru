@@ -40,7 +40,7 @@
 	&::after {
 		content: "";
 		position: absolute;
-		inset-inline: calc(50% - 7px);
+		inset-inline: 18%;
 		inset-block-end: 3px;
 		height: 2px;
 		border-radius: 3px;
@@ -62,7 +62,7 @@
 
 	&[aria-pressed="true"] {
 		color: var(--MI_THEME-navActive);
-		background: var(--MI-selectionBg);
+		background: transparent;
 		&::after { scale: 1; }
 	}
 }

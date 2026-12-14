@@ -20,11 +20,8 @@ struct Sidebar: View {
       "aria-label": t.navbar,
     }) {
       Element("div", { className: c.identity }) {
-        if !input.rail {
-          Element("img", {
-            className: c.brand, src: "/client-assets/misutgaru.png", alt: "misutgaru",
-            width: 856, height: 313, decoding: "async",
-          })
+        Element("div", { className: c.brand, "aria-hidden": "true" }) {
+          if !input.rail { Text("misutgaru") }
         }
         if user {
           Element("button", {

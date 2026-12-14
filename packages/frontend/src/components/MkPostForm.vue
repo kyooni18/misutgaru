@@ -2054,17 +2054,8 @@ defineExpose({
 		cursor: wait;
 	}
 
-	&:not(:disabled):hover {
-		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
-		}
-	}
-
-	&:not(:disabled):active {
-		> .submitInner {
-			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
-		}
-	}
+	&:enabled:hover > .submitInner { filter: brightness(1.06); }
+	&:enabled:active > .submitInner { scale: .96; }
 }
 
 .colorBar {
@@ -2081,17 +2072,19 @@ defineExpose({
 	padding: 0 12px;
 	line-height: 34px;
 	font-weight: bold;
-	border-radius: 6px;
+	border-radius: 999px;
+	transition: filter var(--MI-durFast) var(--MI-easeOut), scale var(--MI-durFast) var(--MI-easeOut);
 	min-width: 90px;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
-	background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
+	background: var(--MI-actionGradient);
 }
 
 .headerRightItem {
 	margin: 0;
 	padding: 8px;
-	border-radius: 6px;
+	border-radius: var(--MI-radius);
+	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&:hover {
 		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
@@ -2274,15 +2267,26 @@ html[data-color-scheme=light] .preview {
 	font-size: 1em;
 	width: auto;
 	height: 100%;
-	border-radius: 6px;
+	border-radius: var(--MI-radius);
+	transition: background-color var(--MI-durFast) var(--MI-easeOut);
 
 	&:hover {
 		background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
 	}
 
 	&.footerButtonActive {
-		background: var(--MI_THEME-accentedBg);
-		box-shadow: inset 0 -3px currentColor;
+		position: relative;
+		background: var(--MI-selectionBg);
+		color: var(--MI_THEME-navActive);
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: auto 30% 4px;
+			height: 2px;
+			border-radius: 2px;
+			background: currentColor;
+		}
 	}
 }
 

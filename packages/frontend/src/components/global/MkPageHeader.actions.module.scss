@@ -8,7 +8,7 @@
 .bar {
 	--bar-gap: 8px;
 	--bar-inset: clamp(8px, 2%, 16px);
-	--bar-radius: var(--MI-surfaceRadius);
+	--bar-radius: 0;
 	--bar-fill: var(--MI_THEME-pageHeaderBg);
 	position: relative;
 	z-index: 0;
@@ -22,11 +22,12 @@
 	&::before {
 		content: "";
 		position: absolute;
-		inset: var(--bar-gap) var(--bar-inset);
+		inset: 0;
 		z-index: -1;
 		border-radius: var(--bar-radius);
 		background: var(--bar-fill);
-		box-shadow: var(--MI-elev2);
+		background-image: linear-gradient(155deg, color-mix(in srgb, var(--MI-sky) 55%, transparent), transparent 75%);
+		box-shadow: inset 0 -1px var(--MI-hairline);
 		pointer-events: none;
 	}
 
@@ -62,6 +63,8 @@
 	padding-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
 
 	&::before {
-		inset-block-end: calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+		inset: var(--bar-gap) var(--bar-inset) calc(var(--bar-gap) + env(safe-area-inset-bottom, 0px));
+		background-image: none;
+		box-shadow: var(--MI-elev2);
 	}
 }

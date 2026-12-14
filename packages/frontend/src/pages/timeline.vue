@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<PageWithHeader role="reading" v-model:tab="src" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
+<PageWithHeader v-model:tab="src" role="reading" :actions="headerActions" :tabs="$i ? headerTabs : headerTabsWhenNotLogin" :swipable="true" :displayMyAvatar="true" :canOmitTitle="true">
 	<div v-if="mobileView === 'notifications'" class="_spacer">
 		<MkMobileNotifications/>
 	</div>
@@ -373,14 +373,15 @@ definePage(() => ({
 }
 
 .postForm {
-	border-radius: var(--MI-radius);
+	border-radius: 0;
+	box-shadow: none;
 }
 
 .tl {
 	background: var(--MI_THEME-bg);
 	// flat feed, not a card: separated from the page by hairlines only
 	border-radius: 0;
-	box-shadow: 0 -1px 0 var(--MI-hairline), 0 1px 0 var(--MI-hairline);
+	box-shadow: none;
 	overflow: clip;
 
 	@media (max-width: 520px) {

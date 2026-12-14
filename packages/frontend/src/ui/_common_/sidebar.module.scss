@@ -17,18 +17,51 @@
 }
 .drawer { --sidebar-base: transparent; }
 .root:not(.rail) {
-	background:
-		radial-gradient(ellipse 110% 165px at 76% 50px, color-mix(in srgb, var(--MI_THEME-renote) 25%, transparent), transparent),
-		var(--sidebar-base);
+	background: radial-gradient(ellipse 85% 110px at 72% 88px, color-mix(in srgb, var(--MI_THEME-renote) 12%, transparent), transparent), var(--sidebar-base);
 }
 .brand {
+	--scene-width: 100%;
 	grid-column: 1 / -1;
-	display: block;
-	width: calc(100% + 2 * var(--gutter));
-	height: auto;
+	position: relative;
+	isolation: isolate;
+	aspect-ratio: 240 / 94;
 	margin: 0 calc(-1 * var(--gutter)) 8px;
-	// Keep the sky and lettering opaque, then follow the slope of the fields.
-	mask-image: radial-gradient(ellipse 110% 98% at 68% 0%, black 59%, rgba(0, 0, 0, .85) 72%, transparent 100%);
+	padding: 8% 7% 0;
+	box-sizing: border-box;
+	font: bold 28px/1 Georgia, serif;
+	letter-spacing: -.055em;
+	color: light-dark(#343c39, #ded5cc);
+	background: linear-gradient(var(--MI-sky), var(--MI-horizon) 68%, transparent);
+
+	// Anchor the sky to the 240 × 94 landscape, including the cropped rail.
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: -2;
+		right: calc(var(--scene-width) * 32 / 240);
+		bottom: calc(100% * 29 / 94);
+		width: calc(var(--scene-width) * 46 / 240);
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: #eda54e;
+	}
+
+	:global(html[data-color-scheme="dark"]) &::before {
+		right: calc(var(--scene-width) * 46 / 240);
+		bottom: calc(100% * 52 / 94);
+		width: calc(var(--scene-width) * 32 / 240);
+		background: #fff1cd;
+		mask-image: radial-gradient(circle at 72% 31%, transparent 44%, black 46%);
+	}
+
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: url('./barley.svg') right bottom / var(--scene-width) auto no-repeat;
+		mask-image: linear-gradient(black 72%, transparent);
+	}
 }
 .identity {
 	display: grid;
@@ -168,7 +201,11 @@
 }
 .rail {
 	--gutter: 8px;
-	.identity { padding-top: 10px; }
+	.brand {
+		aspect-ratio: auto;
+		height: 64px;
+		--scene-width: 164px;
+	}
 	.links { scrollbar-width: none; }
 	.account, .groupTitle { justify-content: center; padding-inline: 0; }
 	.destination {

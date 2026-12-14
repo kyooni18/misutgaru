@@ -162,7 +162,7 @@
 		width: calc(100% - 16px);
 		height: 100%;
 		border-radius: 6px;
-		transition: background-color 0.12s var(--MI-easeOut);
+		transition: background-color var(--MI-durFast) var(--MI-easeOut);
 	}
 
 	&:focus-visible {
@@ -189,10 +189,10 @@
 
 		&:not(:focus-visible):active,
 		&:not(:focus-visible).active {
-			color: var(--menuActiveFg, var(--MI_THEME-fgOnAccent));
+			color: var(--menuActiveFg, var(--MI_THEME-navActive));
 
 			&::before {
-				background-color: var(--menuActiveBg, var(--MI_THEME-accent));
+				background-color: var(--menuActiveBg, var(--MI-selectionBg));
 			}
 		}
 	}
