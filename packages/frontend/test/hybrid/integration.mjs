@@ -54,7 +54,7 @@ window.editor={events,elements,set:patch=>inputs.publish(Object.freeze({...input
 postFormEditor.mount(document.querySelector('#app'),{inputs,signal:new AbortController().signal,emit:(name,payload)=>{events.push([name,typeof payload==='string'?payload:payload?.type]); if(name==='text') window.editor.set({text:payload})},services:{slot:key=>el=>{elements[key]=el}}});`;
 function config() {
   return {
-    root, configFile: false,
+    root, configFile: false, cacheDir: 'node_modules/.vite-hybrid',
     define: { _DEV_: 'true', _LANGS_: '[]', _VERSION_: JSON.stringify('hybrid-test') },
     plugins: [
       { name: 'hybrid-fixture', resolveId(id) { if (id === '/fixture.js' || id === '/native.js' || id === '/number.js' || id === '/editor.js') return '\0' + id; }, load(id) { if (id === '\0/fixture.js') return entry; if (id === '\0/native.js') return native; if (id === '\0/number.js') return numberEntry; if (id === '\0/editor.js') return editorEntry; },
