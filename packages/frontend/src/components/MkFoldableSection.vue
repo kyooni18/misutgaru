@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div ref="rootEl" :class="$style.root">
-	<header :class="$style.header" class="_button" @click="showBody = !showBody">
+	<header :class="[$style.header, { [$style.floating]: floating }]" class="_button" @click="showBody = !showBody">
 		<div :class="$style.title"><div><slot name="header"></slot></div></div>
 		<div :class="$style.divider"></div>
 		<button class="_button" :class="$style.button">
@@ -31,7 +31,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { inject, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { DI } from '@/di.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { prefer } from '@/preferences.js';
 import { themeManager } from '@/theme.js';
@@ -49,6 +50,8 @@ const props = withDefaults(defineProps<{
 
 const rootEl = useTemplateRef('rootEl');
 const parentBg = ref<string | null>(null);
+// In the floating sheet the page has no fill to copy, so the header has none either.
+const floating = inject(DI.floatingSheet, false);
 // eslint-disable-next-line vue/no-setup-props-reactivity-loss
 const showBody = ref((props.persistKey && miLocalStorage.getItem(`${miLocalStoragePrefix}${props.persistKey}`)) ? (miLocalStorage.getItem(`${miLocalStoragePrefix}${props.persistKey}`) === 't') : props.expanded);
 
@@ -123,6 +126,12 @@ onBeforeUnmount(() => {
 	-webkit-backdrop-filter: var(--MI-blur, blur(8px));
 	backdrop-filter: var(--MI-blur, blur(20px));
 	background-color: color(from v-bind("parentBg ?? 'var(--bg)'") srgb r g b / 0.85);
+
+	&.floating {
+		background-color: transparent;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 
 .title {

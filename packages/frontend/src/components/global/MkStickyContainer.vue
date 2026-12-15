@@ -23,7 +23,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onMounted, onUnmounted, provide, inject, ref, watch, useTemplateRef } from 'vue';
+import { computed, onMounted, onUnmounted, provide, inject, ref, watch, useTemplateRef } from 'vue';
+import { getScrollContainer } from '@@/js/scroll.js';
 import { DI } from '@/di.js';
 import MunIsland from '@/components/MunIsland.vue';
 
@@ -40,7 +41,12 @@ provide(DI.currentStickyTop, childStickyTop);
 // under it gets frosted instead of showing through.
 const headerBlur = inject(DI.floatingSheet, false) && parentStickyTop.value === 0;
 const loadHeaderBlur = () => import('@/hybrid/popup-blur.js').then(m => m.headerBlur);
-const headerBlurInputs = Object.freeze({ amount: 1 });
+// Only while something is scrolled under the header: at rest the feather
+// below it would blur the top of the page.
+const scrolled = ref(false);
+const headerBlurInputs = computed(() => Object.freeze({ amount: scrolled.value ? 1 : 0 }));
+let scroller: HTMLElement | null = null;
+const onScroll = () => { scrolled.value = (scroller?.scrollTop ?? 0) > 0; };
 
 const footerHeight = ref<string | undefined>();
 const childStickyBottom = ref(0);
@@ -70,6 +76,12 @@ const observer = new ResizeObserver(() => {
 onMounted(() => {
 	calc();
 
+	if (headerBlur) {
+		scroller = getScrollContainer(rootEl.value);
+		scroller?.addEventListener('scroll', onScroll, { passive: true });
+		onScroll();
+	}
+
 	watch([parentStickyTop, parentStickyBottom], calc);
 
 	if (headerEl.value != null) {
@@ -83,6 +95,7 @@ onMounted(() => {
 
 onUnmounted(() => {
 	observer.disconnect();
+	scroller?.removeEventListener('scroll', onScroll);
 });
 
 defineExpose({
