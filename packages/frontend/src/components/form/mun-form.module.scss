@@ -1,0 +1,123 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Settings-form styles for native Mün pages, mirrored from the Vue
+// FormSection, MkInfo, MkDisableSection, MkInput and MkSwitch modules.
+
+.section { border-top: solid 0.5px var(--MI_THEME-divider); }
+.sectionFirst { border-top: none; }
+
+.sectionLabel {
+	font-weight: bold;
+	padding: 1.5em 0 0 0;
+	margin: 0 0 8px 0;
+}
+
+.sectionLabelFirst { padding-top: 0; }
+
+.info {
+	display: flex;
+	align-items: center;
+	padding: 12px 14px;
+	font-size: 90%;
+	background: var(--MI_THEME-infoBg);
+	color: var(--MI_THEME-infoFg);
+	border-radius: var(--MI-radius);
+}
+
+.infoIcon { margin-right: 4px; }
+
+.disableRoot { position: relative; }
+
+.disabled {
+	opacity: 0.3;
+	filter: saturate(0.5);
+}
+
+.cover {
+	position: absolute;
+	inset: 0;
+	cursor: not-allowed;
+	--color: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+	background-image: repeating-linear-gradient(135deg, transparent, transparent 10px, var(--color) 4px, var(--color) 14px);
+}
+
+.input { position: relative; }
+
+.inputCore {
+	appearance: none;
+	display: block;
+	height: 38px;
+	width: 100%;
+	margin: 0;
+	padding: 0 12px 0 38px;
+	font: inherit;
+	color: var(--MI_THEME-fg);
+	background: var(--MI_THEME-panel);
+	border: solid 1px var(--MI_THEME-panel);
+	border-radius: 6px;
+	outline: none;
+	box-sizing: border-box;
+	transition: border-color 0.1s ease-out;
+
+	&:hover { border-color: var(--MI_THEME-inputBorderHover); }
+	&:focus { border-color: var(--MI_THEME-accent); }
+	&[aria-invalid="true"] { border-color: var(--MI_THEME-error); }
+}
+
+.prefix {
+	display: flex;
+	align-items: center;
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	left: 0;
+	height: 38px;
+	padding: 0 6px 0 12px;
+	pointer-events: none;
+}
+
+.caption {
+	font-size: 0.85em;
+	padding: 8px 0 0 0;
+	color: color(from var(--MI_THEME-fg) srgb r g b / 0.75);
+}
+
+.success { color: var(--MI_THEME-success); }
+
+.save {
+	margin: 8px 0 0 0;
+	padding: 7px 14px;
+	border-radius: 999px;
+}
+
+.switchRoot {
+	position: relative;
+	display: flex;
+	user-select: none;
+}
+
+.switchToggle {
+	flex: none;
+	width: 44px;
+	min-height: 32px;
+}
+
+.switchBody {
+	margin-inline-start: 8px;
+	padding-block-start: 5px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	color: var(--MI_THEME-fg);
+
+	@media (any-pointer: coarse) { padding-block-start: 11px; }
+}
+
+.switchLabel {
+	display: block;
+	line-height: 1.45;
+
+	label { cursor: pointer; }
+}

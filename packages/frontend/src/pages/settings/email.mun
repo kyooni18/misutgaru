@@ -1,0 +1,151 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+// Settings → Email as one native Mün view: first full settings page ported
+// from Vue. The Vue host passes a frozen snapshot of the signed-in account and
+// the localized text; `services` performs the API calls and dialogs.
+
+import { Element } from '@mun-ui/core'
+import { Form, Field } from '@mun-ui/core/form'
+import { switchView } from '../../components/MkSwitch.mun'
+import c from '../../components/form/mun-form.module.scss'
+
+const notificationTypes = ['mention', 'reply', 'quote', 'follow', 'receiveFollowRequest']
+const icon = className => Element('i', { className, 'aria-hidden': 'true' })
+
+export function emailSettingsView(inputs, services) {
+  return EmailSettings(input: inputs, services: services)
+}
+
+struct EmailSettings: View {
+  let input
+  let services
+  // @State cannot be seeded from a prop, so each value is an override on top
+  // of the input snapshot: null means "not edited here yet".
+  @State var savedEdit = null
+  @State var draftEdit = null
+  @State var announcementEdit = null
+  @State var typesEdit = null
+
+  var savedEmail: String { savedEdit ?? input.email }
+  var draft: String { draftEdit ?? input.email }
+  var types: [String] { typesEdit ?? input.types }
+
+  func saveEmail() async {
+    let address = draft
+    if (await services.saveEmail(address)) { savedEdit = address }
+  }
+
+  func setType(type, on) {
+    let next = on ? [...types, type] : types.filter(t => t !== type)
+    typesEdit = next
+    services.setTypes(notificationTypes.filter(t => next.includes(t)))
+  }
+
+  var body: some View {
+    Element('div', { className: '_gaps_m' }) {
+      if (!input.enabled) {
+        Element('div', { className: c.info + ' _selectable' }) {
+          icon('ti ti-info-circle ' + c.infoIcon)
+          Element('div') { Text(input.text.emailNotSupported) }
+        }
+      }
+      Element('div', { className: c.disableRoot }) {
+        Element('div', { className: '_gaps_m ' + (input.enabled ? '' : c.disabled), inert: !input.enabled }) {
+          Element('section', { className: c.sectionFirst }) {
+            Element('div', { className: c.sectionLabel + ' ' + c.sectionLabelFirst }) { Text(input.text.emailAddress) }
+            Form(saveEmail) {
+              Field('email', () => draft === '' || /^[^@\s]+@[^@\s]+$/.test(draft) ? null : input.text.invalidEmail) {
+                Element('div', { className: c.input }) {
+                  Element('div', { className: c.prefix }) { icon('ti ti-mail') }
+                  TextField(input.text.emailAddress, text: Binding(() => draft, value => { draftEdit = value })).className(c.inputCore)
+                }
+              }
+              EmailCaption(input: input, savedEmail: savedEmail, draft: draft)
+              if (draft !== savedEmail) {
+                Element('button', { type: 'submit', className: '_buttonPrimary ' + c.save }) {
+                  icon('ti ti-check')
+                  Text(' ' + input.text.save)
+                }
+              }
+            }
+          }
+          Element('section', { className: c.section }) {
+            SwitchRow(id: 'email-announcement', label: input.text.receiveAnnouncement, text: input.text,
+              isOn: Binding(() => announcementEdit ?? input.receiveAnnouncement, value => { announcementEdit = value; services.setAnnouncement(value) }))
+          }
+          Element('section', { className: c.section }) {
+            Element('div', { className: c.sectionLabel }) { Text(input.text.emailNotification) }
+            Element('div', { className: '_gaps_s' }) {
+              ForEach(notificationTypes, id: \.self) { type in
+                TypeSwitch(type: type, label: input.text.types[type], text: input.text, types: types, set: setType)
+              }
+            }
+          }
+        }
+        if (!input.enabled) { Element('div', { className: c.cover }) }
+      }
+    }
+  }
+}
+
+struct EmailCaption: View {
+  let input
+  let savedEmail
+  let draft
+  var body: some View {
+    if (input.verificationSent && savedEmail === input.email) {
+      Element('div', { className: c.caption }) { Text(input.text.verificationEmailSent) }
+    } else if (input.emailVerified && draft === input.email) {
+      Element('div', { className: c.caption }) {
+        icon('ti ti-check ' + c.success)
+        Text(' ' + input.text.emailVerified)
+      }
+    }
+  }
+}
+
+// A switch whose on-state is derived from the shared type list.
+struct TypeSwitch: View {
+  let type
+  let label
+  let text
+  let types
+  let set
+  var body: some View {
+    SwitchRowView(id: 'email-type-' + type, label: label, text: text, on: types.includes(type), toggle: () => set(type, !types.includes(type)))
+  }
+}
+
+struct SwitchRow: View {
+  let id
+  let label
+  let text
+  @Binding var isOn: Bool
+  var body: some View {
+    SwitchRowView(id: id, label: label, text: text, on: isOn, toggle: () => { isOn = !isOn })
+  }
+}
+
+// Mirrors MkSwitch.vue's layout around the native Mün switch control.
+struct SwitchRowView: View {
+  let id
+  let label
+  let text
+  let on
+  let toggle
+  var body: some View {
+    Element('div', { className: c.switchRoot }) {
+      Element('span', { className: c.switchToggle }) {
+        switchView({ id: id, checked: on, disabled: false, state: on ? text.itsOn : text.itsOff }, toggle)
+      }
+      Element('span', { className: c.switchBody }) {
+        Element('span', { className: c.switchLabel }) {
+          Element('label', { htmlFor: id }) { Text(label) }
+        }
+      }
+    }
+  }
+}

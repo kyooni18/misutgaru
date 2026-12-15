@@ -33,6 +33,7 @@ declare module '*.mun' {
  export function featuredPhotosView(inputs: import('../hybrid/featured-photos.js').FeaturedPhotosInputs): import('@mun-ui/core').ViewGraphValue;
  export function positionSelectorView(inputs: import('../hybrid/position-selector.js').PositionSelectorInputs, services: import('../hybrid/position-selector.js').PositionSelectorServices): import('@mun-ui/core').ViewGraphValue;
  export function floatingBarView(edge: 'top' | 'bottom'): import('@mun-ui/core').ViewGraphValue;
+ export function emailSettingsView(inputs: import('../hybrid/email-settings.js').EmailSettingsInputs, services: import('../hybrid/email-settings.js').EmailSettingsServices): import('@mun-ui/core').ViewGraphValue;
  export function headerActionsView(inputs: import('../hybrid/header-actions.js').HeaderActionInputs, services: import('../hybrid/header-actions.js').HeaderActionServices): import('@mun-ui/core').ViewGraphValue;
 	import type { ViewGraphValue } from '@mun-ui/core';
 	const view: ViewGraphValue;
