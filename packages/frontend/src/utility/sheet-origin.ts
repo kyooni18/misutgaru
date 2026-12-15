@@ -54,8 +54,13 @@ export function liveOriginRect(origin: SheetOrigin): DOMRect {
  * surface leaves it and pops when the surface lands in it. `fade` dims the
  * whole surface; leave it off for surfaces with a backdrop blur, which opacity
  * on the element would break.
+ *
+ * A clip-path on `el` would also break such a blur: it makes `el` a backdrop
+ * root, so the blur inside sees nothing behind the surface until the clip is
+ * dropped. Pass `clipTargets` to clip those elements (each blur layer and the
+ * content) one by one instead, leaving `el` itself unclipped.
  */
-export function popFromOrigin(el: HTMLElement, origin: SheetOrigin, opening: boolean, fade = true): Animation {
+export function popFromOrigin(el: HTMLElement, origin: SheetOrigin, opening: boolean, fade = true, clipTargets?: HTMLElement[]): Animation {
 	const box = el.getBoundingClientRect();
 	const o = liveOriginRect(origin);
 	const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), Math.max(lo, hi));
@@ -78,6 +83,22 @@ export function popFromOrigin(el: HTMLElement, origin: SheetOrigin, opening: boo
 		transformOrigin: `${tip.x}px ${tip.y}px`,
 		...(fade ? { opacity: 1 } : {}),
 	};
+	if (clipTargets) {
+		delete folded.clipPath;
+		delete open.clipPath;
+		const timing: KeyframeAnimationOptions = opening
+			? { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' }
+			: { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' };
+		for (const target of clipTargets) {
+			// Same circle, moved into the target's own box.
+			const r = target.getBoundingClientRect();
+			const x = tip.x - (r.left - box.left);
+			const y = tip.y - (r.top - box.top);
+			const from = { clipPath: `circle(${Math.min(o.width, o.height) / 2 / scale}px at ${x}px ${y}px)` };
+			const to = { clipPath: `circle(${far}px at ${x}px ${y}px)` };
+			target.animate(opening ? [from, to] : [to, from], timing);
+		}
+	}
 	if (origin.el.isConnected) {
 		try {
 			origin.el.animate(opening

@@ -72,10 +72,17 @@ export class StackSheet {
 		if (this.origin && this.animated) {
 			// The pop is the original window unfold, keyframe for keyframe.
 			this.presence.set(1);
-			popFromOrigin(this.el, this.origin, true, false);
+			popFromOrigin(this.el, this.origin, true, false, this.clipTargets());
 			return;
 		}
 		this.run(0, this.presence, 1, ENTER);
+	}
+
+	/** The blur layers and the content, clipped one by one so the blur keeps seeing the page. */
+	private clipTargets(): HTMLElement[] {
+		const layers = Array.from(this.el.querySelectorAll<HTMLElement>('[data-pb-amount] > *'));
+		const rest = Array.from(this.el.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c.querySelector('[data-pb-amount]') == null);
+		return [...layers, ...rest];
 	}
 
 	/** Slides the sheet out; resolves when it has left the screen. */
@@ -88,7 +95,7 @@ export class StackSheet {
 		this.el.style.pointerEvents = 'none';
 		return new Promise(resolve => {
 			if (this.origin && this.animated) {
-				void popFromOrigin(this.el, this.origin, false, false).finished.then(() => resolve(), () => resolve());
+				void popFromOrigin(this.el, this.origin, false, false, this.clipTargets()).finished.then(() => resolve(), () => resolve());
 				return;
 			}
 			const controls = this.run(0, this.presence, 0, EXIT);
