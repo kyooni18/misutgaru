@@ -18,22 +18,45 @@ import { animate, motionValue, spring } from '@mun-ui/animation';
 const WIDTH_SPRING = { response: 0.34, dampingRatio: 0.9 };
 const SELECTOR = 'button, a, i, img, svg, span, h1, h2, [class]';
 
+/**
+ * Layout box relative to `root`, ignoring transforms. Mün FLIPs the frame's
+ * width with `translate`/`scale`, so client rects read mid-flight would show
+ * the children still where they were, and nothing would move.
+ */
+function layoutBox(el: Element, root: HTMLElement): DOMRect | null {
+	if (!(el instanceof HTMLElement)) return null;
+	if (el.offsetWidth === 0 && el.offsetHeight === 0) return null;
+	let x = 0;
+	let y = 0;
+	let node: HTMLElement | null = el;
+	while (node != null && node !== root) {
+		x += node.offsetLeft;
+		y += node.offsetTop;
+		const parent = node.offsetParent as HTMLElement | null;
+		// offsetParent skipped past root: subtract root's own offset chain.
+		if (parent != null && !root.contains(parent) && parent !== root) {
+			let r: HTMLElement | null = root;
+			while (r != null && r !== parent) { x -= r.offsetLeft; y -= r.offsetTop; r = r.offsetParent as HTMLElement | null; }
+			break;
+		}
+		node = parent;
+	}
+	return new DOMRect(x, y, el.offsetWidth, el.offsetHeight);
+}
+
 export function flipLayout(root: HTMLElement): () => void {
 	const before = new Map<Element, DOMRect>();
-	const base = root.getBoundingClientRect();
 	for (const el of root.querySelectorAll(SELECTOR)) {
-		const r = el.getBoundingClientRect();
-		if (r.width === 0 && r.height === 0) continue;
-		before.set(el, new DOMRect(r.left - base.left, r.top - base.top, r.width, r.height));
+		const box = layoutBox(el, root);
+		if (box != null) before.set(el, box);
 	}
 	return () => {
 		if (!root.isConnected || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const now = root.getBoundingClientRect();
 		const moved = new Set<Element>();
 		const tracks: ((v: number) => void)[] = [];
 		for (const el of root.querySelectorAll<HTMLElement>(SELECTOR)) {
-			const r = el.getBoundingClientRect();
-			if (r.width === 0 && r.height === 0) continue;
+			const r = layoutBox(el, root);
+			if (r == null) continue;
 			// Animate only the outermost moving element; its children ride along.
 			if ([...moved].some(m => m.contains(el))) continue;
 			const old = before.get(el);
@@ -46,8 +69,8 @@ export function flipLayout(root: HTMLElement): () => void {
 				moved.add(el);
 				continue;
 			}
-			const dx = old.left - (r.left - now.left);
-			const dy = old.top - (r.top - now.top);
+			const dx = old.left - r.left;
+			const dy = old.top - r.top;
 			if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
 			// `translate` leaves Mün's own `transform` (press scale) alone.
 			tracks.push(v => { el.style.translate = `${dx * (1 - v)}px ${dy * (1 - v)}px`; });

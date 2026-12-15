@@ -287,7 +287,14 @@ export function openDestination(path: string) {
 	pageWindow(path);
 }
 
+/** The note sheet on screen, so opening the same note again closes it. */
+export const threadSheet: { noteId: string | null; close: (() => void) | null } = { noteId: null, close: null };
+
 export function threadWindow(note: Misskey.entities.Note) {
+	if (threadSheet.noteId === note.id) {
+		threadSheet.close?.();
+		return;
+	}
 	const { dispose } = popup(MkThreadWindow, {
 		note,
 	}, {
