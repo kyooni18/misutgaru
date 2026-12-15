@@ -8,6 +8,8 @@
 // the localized text; `services` performs the API calls and dialogs.
 
 import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { EmailSettingsInputs, EmailSettingsServices } from '../../hybrid/email-settings.js'
 import { Form, Field } from '@mun-ui/core/form'
 import { switchView } from '../../components/MkSwitch.mun'
 import c from '../../components/form/mun-form.module.scss'
@@ -15,7 +17,7 @@ import c from '../../components/form/mun-form.module.scss'
 const notificationTypes = ['mention', 'reply', 'quote', 'follow', 'receiveFollowRequest']
 const icon = className => Element('i', { className, 'aria-hidden': 'true' })
 
-export function emailSettingsView(inputs, services) {
+export function emailSettingsView(inputs: EmailSettingsInputs, services: EmailSettingsServices): ViewGraphValue {
   return EmailSettings(input: inputs, services: services)
 }
 

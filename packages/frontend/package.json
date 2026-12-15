@@ -17,7 +17,8 @@
 		"eslint": "eslint --quiet \"src/**/*.{ts,vue}\"",
 		"lint": "pnpm typecheck && pnpm eslint",
 		"test:e2e:performance": "playwright test --config playwright.config.ts performance.spec.ts",
-		"test:hybrid": "node --test test/hybrid/integration.mjs"
+		"test:hybrid": "node --test test/hybrid/integration.mjs",
+		"mun-types": "node ../modules/Mun/packages/compiler/dist/types-cli.js src/pages"
 	},
 	"dependencies": {
 		"@analytics/google-analytics": "1.1.0",
