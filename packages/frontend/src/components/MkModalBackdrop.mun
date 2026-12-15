@@ -1,0 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: Misutgaru contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+// The modal's viewport blur: light at the far corner, strongest at `origin`.
+// `amount` fades each layer's opacity, so no blur radius changes per frame.
+import { BlurProfile, ProgressiveBlur } from '@mun-ui/progressive-blur'
+
+export function modalBackdropView(inputs) {
+  const { origin, width, height, strength, amount, fadeMs } = inputs
+  const reach = Math.hypot(Math.max(origin.x, 1 - origin.x) * width, Math.max(origin.y, 1 - origin.y) * height)
+  // Ending past the far corner keeps some blur there, so the page is never sharp behind a modal.
+  return ProgressiveBlur(BlurProfile.radial({ around: origin, inner: reach * 0.1, outer: reach * 1.25 }), {
+    radius: 11 * strength,
+    amount,
+    fadeMs,
+  })
+}

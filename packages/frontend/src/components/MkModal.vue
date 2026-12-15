@@ -37,9 +37,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:duration="transitionDuration" appear @afterLeave="onClosed" @enter="emit('opening')" @afterEnter="onOpened"
 >
 	<div v-show="manualShowing != null ? manualShowing : showing" ref="modalRootEl" v-hotkey.global="keymap" :class="[$style.root, { [$style.drawer]: type === 'drawer', [$style.dialog]: type === 'dialog', [$style.popup]: type === 'popup', [$style.floating]: type === 'floating' }]" :style="{ zIndex, pointerEvents: (manualShowing != null ? manualShowing : showing) ? 'auto' : 'none', '--transformOrigin': transformOrigin }">
-		<MkProgressiveBlur v-if="useBackdropBlur" variant="viewport" :origin="backdropOrigin" :class="$style.backdropBlur" :style="{ zIndex }"/>
-		<MkProgressiveBlur v-if="type === 'floating' && prefer.s.useProgressiveBlurForModal && !nativeContentMotion" variant="viewport" :strength="0.35" :class="$style.backdropBlur" :style="{ zIndex }"/>
-		<div data-testid="bg" :data-test-is-transparent="isEnableBgTransparent" class="_modalBg" :class="[$style.bg, { [$style.bgTransparent]: isEnableBgTransparent, [$style.bgProgressive]: useBackdropBlur }]" :style="{ zIndex, '--backdropOrigin': backdropOrigin }" @click="onBgClick" @mousedown="onBgClick" @contextmenu.prevent.stop="() => {}"></div>
+		<MunIsland v-if="backdropStrength > 0" :class="$style.backdropBlur" :style="{ zIndex }" :load="loadBackdrop" :inputs="backdropInputs" @ready="revealBackdrop" @error="onBackdropError"/>
+		<div data-testid="bg" :data-test-is-transparent="isEnableBgTransparent" class="_modalBg" :class="[$style.bg, { [$style.bgTransparent]: isEnableBgTransparent, [$style.bgProgressive]: useBackdropBlur && !backdropFailed }]" :style="{ zIndex }" @click="onBgClick" @mousedown="onBgClick" @contextmenu.prevent.stop="() => {}"></div>
 		<div ref="content" :class="[$style.content, { [$style.fixed]: fixed }]" :style="{ zIndex }" @click.self="onBgClick">
 			<slot :max-height="maxHeight" :type="type"></slot>
 		</div>
@@ -56,7 +55,7 @@ import { deviceKind } from '@/utility/device-kind.js';
 import { focusTrap } from '@/utility/focus-trap.js';
 import { focusParent } from '@/utility/focus.js';
 import { prefer } from '@/preferences.js';
-import MkProgressiveBlur from '@/components/MkProgressiveBlur.vue';
+import MunIsland from '@/components/MunIsland.vue';
 import { DI } from '@/di.js';
 import { floatingBoundary, measureFloating, placeFloating } from '@/utility/floating-position.js';
 
@@ -80,7 +79,6 @@ const props = withDefaults(defineProps<{
 	zPriority?: 'low' | 'middle' | 'high';
 	noOverlap?: boolean;
 	transparentBg?: boolean;
-	backdropOrigin?: string;
 	/** Skip the backdrop ProgressiveBlur, e.g. when the content owns its own edge blur. */
 	noBgBlur?: boolean;
 	/** A native island animates its foreground and blur; do not animate an ancestor. */
@@ -95,7 +93,6 @@ const props = withDefaults(defineProps<{
 	zPriority: 'low',
 	noOverlap: true,
 	transparentBg: false,
-	backdropOrigin: undefined,
 	noBgBlur: false,
 	hasInteractionWithOtherFocusTrappedEls: false,
 	returnFocusTo: null,
@@ -141,7 +138,10 @@ const type = computed<ModalTypes>(() => {
 const isEnableBgTransparent = computed(() => props.transparentBg || type.value === 'floating');
 // Modal backdrops blur via ProgressiveBlur, matching menus and the navbar.
 const useBackdropBlur = computed(() => prefer.s.useProgressiveBlurForModal && !isEnableBgTransparent.value && !props.noBgBlur);
-const backdropOrigin = computed(() => props.backdropOrigin ?? (type.value === 'drawer' ? '50% 100%' : '50% 50%'));
+const backdropStrength = computed(() => {
+	if (useBackdropBlur.value) return 1;
+	return type.value === 'floating' && prefer.s.useProgressiveBlurForModal && !props.nativeContentMotion ? 0.35 : 0;
+});
 const transitionName = computed((() =>
 	prefer.s.animation && !props.nativeContentMotion
 		? useSendAnime.value
@@ -170,6 +170,41 @@ const transitionDuration = computed(() => {
 	if (transitionName.value === 'modal-floating') return { enter: 440, leave: 200 };
 	return { enter: 220, leave: 160 };
 });
+
+const loadBackdrop = () => import('@/hybrid/modal-backdrop.js').then(module => module.modalBackdrop);
+const viewport = ref({ width: window.innerWidth, height: window.innerHeight });
+const backdropRevealed = ref(false);
+const backdropFailed = ref(false);
+let backdropFrame = 0;
+const backdropInputs = computed(() => {
+	const visible = props.manualShowing ?? showing.value;
+	const duration = transitionDuration.value;
+	return Object.freeze({
+		origin: Object.freeze({ x: 0.5, y: type.value === 'drawer' ? 1 : 0.5 }),
+		...viewport.value,
+		strength: backdropStrength.value,
+		amount: visible && backdropRevealed.value ? 1 : 0,
+		// The floating entrance is a long spring; its backdrop settles sooner.
+		fadeMs: duration === 0 ? 0 : visible ? Math.min(duration.enter, 280) : duration.leave,
+	});
+});
+
+// The island mounts at 0 and needs that state painted once before it can fade in.
+function revealBackdrop() {
+	window.cancelAnimationFrame(backdropFrame);
+	backdropFrame = window.requestAnimationFrame(() => {
+		backdropFrame = window.requestAnimationFrame(() => { backdropRevealed.value = true; });
+	});
+}
+
+function onBackdropError(error: unknown) {
+	backdropFailed.value = true;
+	console.error('Modal backdrop island failed', error);
+}
+
+function syncViewport() {
+	viewport.value = { width: window.innerWidth, height: window.innerHeight };
+}
 
 let releaseFocusTrap: (() => void) | null = null;
 let contentClicking = false;
@@ -411,6 +446,7 @@ onMounted(() => {
 		if (type.value === 'floating' && props.anchorElement != null) alignObserver.observe(props.anchorElement);
 	});
 
+	window.addEventListener('resize', syncViewport, { passive: true });
 	window.addEventListener('resize', scheduleAlign, { passive: true });
 	window.addEventListener('scroll', scheduleAlign, { passive: true, capture: true });
 	window.visualViewport?.addEventListener('resize', scheduleAlign, { passive: true });
@@ -419,6 +455,8 @@ onMounted(() => {
 
 onUnmounted(() => {
 	alignObserver.disconnect();
+	window.cancelAnimationFrame(backdropFrame);
+	window.removeEventListener('resize', syncViewport);
 	window.removeEventListener('resize', scheduleAlign);
 	window.removeEventListener('scroll', scheduleAlign, true);
 	window.visualViewport?.removeEventListener('resize', scheduleAlign);
@@ -432,18 +470,14 @@ defineExpose({
 </script>
 
 <style lang="scss" module>
-// The backdrop and any panel that hosts its own MkProgressiveBlur fade through
-// --MI-fade, never opacity: an opacity < 1 ancestor would become the blur's
+// The backdrop island fades its own layers. A panel that hosts its own
+// MkProgressiveBlur fades through --MI-fade, never opacity: an opacity < 1 ancestor would become the blur's
 // backdrop root, so the blur would show only the panel until the fade ended.
 $blurHost: ':has(> * > [data-progressive-blur])';
 
 @mixin fading($fade, $content, $transform: null) {
 	> .bg {
 		transition: opacity $fade !important;
-	}
-
-	> .backdropBlur {
-		transition: --MI-fade $fade !important;
 	}
 
 	> .content {
@@ -467,10 +501,6 @@ $blurHost: ':has(> * > [data-progressive-blur])';
 @mixin faded($transform, $fadeContent: true) {
 	> .bg {
 		opacity: 0;
-	}
-
-	> .backdropBlur {
-		--MI-fade: 0;
 	}
 
 	> .content {
@@ -616,6 +646,16 @@ $blurHost: ':has(> * > [data-progressive-blur])';
 	}
 }
 
+.backdropBlur {
+	position: fixed;
+	inset: 0;
+	pointer-events: none;
+
+	@media (prefers-reduced-transparency: reduce) {
+		display: none;
+	}
+}
+
 .bg {
 	// The progressive blur is the whole backdrop: no dim floor over the page.
 	&.bgProgressive {
@@ -629,5 +669,10 @@ $blurHost: ':has(> * > [data-progressive-blur])';
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
 	}
+}
+
+// Mün drops the blur on devices that cannot keep up; the dim stands in for it.
+.backdropBlur:has([data-pb-quality='none']) + .bgProgressive {
+	background: var(--MI_THEME-modalBg);
 }
 </style>

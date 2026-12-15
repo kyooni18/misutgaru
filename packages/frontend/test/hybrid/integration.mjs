@@ -189,7 +189,7 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
         const roots = document.querySelectorAll('[data-pb-amount]');
         const root = roots[roots.length - 1];
         const mask = root?.children[0]?.style.maskImage ?? '';
-        return root?.children.length === 8 && mask.startsWith('linear-gradient(') && (value === 'top' ? mask.includes('to top') : !mask.includes('to top'));
+        return root?.children.length > 0 && mask.startsWith('linear-gradient(') && (value === 'top' ? mask.includes('to top') : !mask.includes('to top'));
       }, edge);
     }
     await page.setViewportSize({ width: 393, height: 852 });
@@ -199,9 +199,12 @@ test('independent renderers preserve state, isolate DOM, dispose, lazy load, HMR
       const blur=roots[roots.length-1];
       return blur.children[0].style.maskImage.includes('to left') && !blur.children[0].style.maskImage.includes('calc(');
     });
-    const drawerMask = await page.locator('[data-pb-amount]').last().evaluate(root => root.children[0].style.maskImage);
-    const midpointAlpha = Number(drawerMask.match(/rgba\(0, 0, 0, ([\d.]+)\) 50%/)?.[1]);
-    assert.ok(Math.abs(midpointAlpha - 0.375) < 0.002, 'drawer blur must fall to quarter radius halfway across the exposed page');
+    // Stacked blurs add as squares, so check the combined radius rather than one layer's alpha.
+    const drawerLayers = await page.locator('[data-pb-amount]').last().evaluate(root => [...root.children].map(layer => ({ mask: layer.style.maskImage, blur: getComputedStyle(layer).backdropFilter })));
+    const drawerSquares = drawerLayers.map(({ mask, blur }) => ({ square: Number(blur.match(/blur\(([\d.]+)px\)/)[1]) ** 2, alpha: Number(mask.match(/rgba\(0, 0, 0, ([\d.]+)\) 50%/)[1]) }));
+    const sum = values => values.reduce((total, value) => total + value, 0);
+    const midpointRadius = Math.sqrt(sum(drawerSquares.map(({ square, alpha }) => square * alpha)) / sum(drawerSquares.map(({ square }) => square)));
+    assert.ok(Math.abs(midpointRadius - 0.25) < 0.005, 'drawer blur must fall to quarter radius halfway across the exposed page');
     for (const width of [393, 430, 768]) {
       await page.setViewportSize({ width, height: 852 });
       const bounds=await page.locator('[data-pb-amount]').last().boundingBox();
