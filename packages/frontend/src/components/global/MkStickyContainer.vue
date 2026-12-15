@@ -107,7 +107,7 @@ defineExpose({
 .headerBlur {
 	position: absolute;
 	// Feathers past the header's bottom edge instead of ending in a line.
-	inset: 0 0 -24px 0;
+	inset: 0 0 -56px 0;
 	z-index: -1;
 	pointer-events: none;
 }

@@ -48,6 +48,16 @@ export function liveOriginRect(origin: SheetOrigin): DOMRect {
 	return rect.width === 0 || rect.height === 0 ? origin.rect : rect;
 }
 
+/** The origin's corner radius in px, capped at a full pill/circle. */
+function originRadius(origin: SheetOrigin, rect: DOMRect): number {
+	const cap = Math.min(rect.width, rect.height) / 2;
+	if (!origin.el.isConnected) return cap;
+	const raw = getComputedStyle(origin.el).borderTopLeftRadius.split(' ')[0];
+	const n = parseFloat(raw);
+	if (!Number.isFinite(n)) return cap;
+	return Math.min(cap, raw.endsWith('%') ? n / 100 * Math.min(rect.width, rect.height) : n);
+}
+
 /**
  * The pop: a circle reveal centred on the surface's point nearest the origin,
  * scaled down onto the origin's centre, and back. The origin presses in as the
@@ -89,13 +99,18 @@ export function popFromOrigin(el: HTMLElement, origin: SheetOrigin, opening: boo
 		const timing: KeyframeAnimationOptions = opening
 			? { duration: 420, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' }
 			: { duration: 300, easing: 'cubic-bezier(0.5, 0, 0.75, 0.2)', fill: 'forwards' };
+		// The clip starts as the origin itself (a pill or a circle), drawn in the
+		// sheet's unscaled space so the scale maps it exactly onto the button,
+		// and grows as a rounded rectangle into the whole surface.
+		const hw = o.width / 2 / scale;
+		const hh = o.height / 2 / scale;
+		const round = originRadius(origin, o) / scale;
 		for (const target of clipTargets) {
-			// Same circle, moved into the target's own box.
 			const r = target.getBoundingClientRect();
-			const x = tip.x - (r.left - box.left);
-			const y = tip.y - (r.top - box.top);
-			const from = { clipPath: `circle(${Math.min(o.width, o.height) / 2 / scale}px at ${x}px ${y}px)` };
-			const to = { clipPath: `circle(${far}px at ${x}px ${y}px)` };
+			const dx = r.left - box.left;
+			const dy = r.top - box.top;
+			const from = { clipPath: `inset(${tip.y - hh - dy}px ${r.width - (tip.x + hw - dx)}px ${r.height - (tip.y + hh - dy)}px ${tip.x - hw - dx}px round ${round}px)` };
+			const to = { clipPath: 'inset(0px 0px 0px 0px round 0px)' };
 			target.animate(opening ? [from, to] : [to, from], timing);
 		}
 	}

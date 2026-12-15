@@ -201,10 +201,10 @@ defineExpose({
 .blur {
 	position: absolute;
 	// Reaches past the sheet so the blur feathers out instead of ending in an edge.
-	inset: -10px -10px -10px -64px;
+	inset: -10px -10px -10px -140px;
 	pointer-events: none;
 
-	.bottom > & { inset: -56px 0 0 0; }
+	.bottom > & { inset: -96px 0 0 0; }
 }
 
 .body {
