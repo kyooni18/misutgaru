@@ -27,3 +27,12 @@ export function sheetBlurView(amount, vertical) {
     fadeMs: 240,
   })
 }
+
+// A sticky header inside the sheet: full under the header, fading out below it.
+export function headerBlurView(amount) {
+  return ProgressiveBlur(BlurProfile.linear({ from: { x: 0.5, y: 1 }, to: { x: 0.5, y: 0.6 } }).easing('easeOut'), {
+    radius: 16,
+    amount,
+    fadeMs: 200,
+  })
+}

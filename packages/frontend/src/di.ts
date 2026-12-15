@@ -22,6 +22,8 @@ export const DI = {
 	pageMetadata: Symbol() as InjectionKey<Ref<PageMetadata | null>>,
 	viewId: Symbol() as InjectionKey<string>,
 	currentStickyTop: Symbol() as InjectionKey<Ref<number>>,
+	/** Set by the slide-over sheet, whose page floats on a blur with no fills. */
+	floatingSheet: Symbol() as InjectionKey<boolean>,
 	pageSubTabs: Symbol() as InjectionKey<ShallowRef<PageSubTabs | null>>,
 	currentStickyBottom: Symbol() as InjectionKey<Ref<number>>,
 	mfmEmojiReactCallback: Symbol() as InjectionKey<(emoji: string) => void>,

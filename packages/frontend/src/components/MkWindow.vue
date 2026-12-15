@@ -42,6 +42,7 @@ import type { StackSheet } from '@/hybrid/stack-sheet.js';
 import type { SheetControl, SheetControlsInputs, SheetControlsServices } from '@/hybrid/sheet-controls.js';
 import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
+import { DI } from '@/di.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { shellTier } from '@/utility/shell-tier.js';
@@ -97,6 +98,7 @@ const sizeStyle = computed(() => {
 	return { '--sheet-width': `${Math.max(360, width)}px` };
 });
 
+provide(DI.floatingSheet, true);
 const loadBlur = () => import('@/hybrid/popup-blur.js').then(m => m.sheetBlur);
 const blurInputs = Object.freeze({ amount: 1, vertical: axis === 'y' });
 const loadControls = () => import('@/hybrid/sheet-controls.js').then(m => m.sheetControls);

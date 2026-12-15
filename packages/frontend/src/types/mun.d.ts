@@ -39,6 +39,7 @@ declare module '*.mun' {
 	export default view;
 	export function popupBlurView(amount: number): ViewGraphValue;
 	export function sheetBlurView(amount: number, vertical?: boolean): ViewGraphValue;
+	export function headerBlurView(amount: number): ViewGraphValue;
 	export function AnimatedNumber(props: import('@mun-ui/core').NamedArguments<{ value: number; format?: (value: number) => string }>): ViewGraphValue;
 	export function userPopupCard(inputs: import('../hybrid/user-popup-card.js').UserPopupCardInputs, emit: (name: string, payload?: unknown) => void): ViewGraphValue;
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
