@@ -1,0 +1,58 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { NotificationConfigInputs, NotificationConfigServices } from '../../hybrid/notification-config.js'
+import c from './notification-config.module.scss'
+
+export function notificationConfigView(inputs: NotificationConfigInputs, services: NotificationConfigServices): ViewGraphValue {
+  return NotificationConfig(input: inputs, services: services)
+}
+
+struct NotificationConfig: View {
+  let input
+  let services
+  @State var audience = input.initialType
+  @State var listId = input.initialList
+
+  func save() {
+    if (audience === 'list') {
+      if (input.lists.some(list => list.value === listId)) {
+        services.save({ type: 'list', userListId: listId })
+      }
+    } else {
+      services.save({ type: audience })
+    }
+  }
+
+  var body: some View {
+    Element('div', { className: '_gaps_m' }) {
+      Element('select', { value: audience, 'aria-label': input.audience, onChange: event => { audience = event.target.value } }) {
+        ForEach(input.types, { id: option => option.value }) { option in
+          Element('option', { value: option.value, selected: option.value === audience }) { option.label }
+        }
+      }.modifier(choiceField)
+      if (audience === 'list') {
+        Element('label') {
+          Text(input.userList)
+          Element('select', { value: listId, onChange: event => { listId = event.target.value } }) {
+            Element('option', { value: '', disabled: true, selected: !input.lists.some(list => list.value === listId) }) { input.userList }
+            ForEach(input.lists, { id: list => list.value }) { list in
+              Element('option', { value: list.value, selected: list.value === listId }) { list.label }
+            }
+          }.modifier(choiceField)
+        }
+      }
+      Element('button', { type: 'button', onClick: save }) {
+        Element('i', { className: 'ti ti-check', 'aria-hidden': 'true' })
+        Text(' ' + input.save)
+      }.modifier(saveAction(audience === 'list' && !input.lists.some(list => list.value === listId)))
+    }
+  }
+}
+
+const choiceField = content => content.className(c.choice)
+const saveAction = disabled => content => content.className('_buttonPrimary ' + c.save).disabled(disabled)

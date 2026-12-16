@@ -4,18 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div class="_gaps_m">
-	<MkSelect v-model="type" :items="typeDef">
-	</MkSelect>
-
-	<MkSelect v-if="type === 'list'" v-model="userListId" :items="userListIdDef">
-		<template #label>{{ i18n.ts.userList }}</template>
-	</MkSelect>
-
-	<div class="_buttons">
-		<MkButton inline primary :disabled="type === 'list' && userListId === null" @click="save"><i class="ti ti-check"></i> {{ i18n.ts.save }}</MkButton>
-	</div>
-</div>
+<MunIsland :load="load" :inputs="inputs" :services="services" @error="report"/>
 </template>
 
 <script lang="ts">
@@ -38,11 +27,10 @@ export type NotificationConfig = {
 </script>
 
 <script lang="ts" setup>
-import * as Misskey from 'misskey-js';
-import { ref, computed } from 'vue';
-import MkSelect from '@/components/MkSelect.vue';
-import MkButton from '@/components/MkButton.vue';
-import { useMkSelect } from '@/composables/use-mkselect.js';
+import { computed } from 'vue';
+import type * as Misskey from 'misskey-js';
+import type { NotificationConfigInputs, NotificationConfigServices } from '@/hybrid/notification-config.js';
+import MunIsland from '@/components/MunIsland.vue';
 import { i18n } from '@/i18n.js';
 
 const props = defineProps<{
@@ -65,28 +53,22 @@ const notificationConfigTypesI18nMap: Record<typeof notificationConfigTypes[numb
 	never: i18n.ts.none,
 };
 
-const {
-	model: type,
-	def: typeDef,
-} = useMkSelect({
-	items: computed(() => (props.configurableTypes ?? notificationConfigTypes).map((t: NotificationConfig['type']) => ({
-		label: notificationConfigTypesI18nMap[t],
-		value: t,
-	}))),
-	initialValue: props.value.type,
-});
-const {
-	model: userListId,
-	def: userListIdDef,
-} = useMkSelect({
-	items: computed(() => props.userLists.map(list => ({
-		label: list.name,
-		value: list.id,
-	}))),
-	initialValue: props.value.type === 'list' ? props.value.userListId : null,
-});
+const load = () => import('@/hybrid/notification-config.js').then(m => m.notificationConfig);
+const report = (error: unknown) => console.error('Notification config island failed', error);
 
-function save() {
-	emit('update', type.value === 'list' ? { type: type.value, userListId: userListId.value! } : { type: type.value });
-}
+const inputs = computed<NotificationConfigInputs>(() => Object.freeze({
+	initialType: props.value.type,
+	initialList: props.value.type === 'list' ? props.value.userListId : '',
+	types: Object.freeze((props.configurableTypes ?? notificationConfigTypes).map(value => Object.freeze({
+		value, label: notificationConfigTypesI18nMap[value],
+	}))),
+	lists: Object.freeze(props.userLists.map(list => Object.freeze({ value: list.id, label: list.name }))),
+	audience: i18n.ts.notificationRecieveConfig,
+	userList: i18n.ts.userList,
+	save: i18n.ts.save,
+}));
+
+const services: NotificationConfigServices = {
+	save: value => emit('update', value),
+};
 </script>

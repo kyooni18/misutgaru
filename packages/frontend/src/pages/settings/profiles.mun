@@ -1,0 +1,55 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { ProfilesInputs, ProfilesServices } from '../../hybrid/profiles.js'
+import c from './profiles.module.scss'
+
+export function profilesView(inputs: ProfilesInputs, services: ProfilesServices): ViewGraphValue {
+  return Profiles(input: inputs, services: services)
+}
+
+struct Profiles: View {
+  let input
+  let services
+  @State var names = input.names
+
+  var body: some View {
+    Element('div', { className: '_gaps' }) {
+      ForEach(names, { id: name => name }) { name in
+        ProfileRow(name: name, label: input.remove, remove: services.remove,
+          didRemove: () => { names = names.filter(item => item !== name) })
+      }
+    }
+  }
+}
+
+const profileFolder = content => content.className(c.folder)
+const deleteAction = pending => content => content.className('_button ' + c.remove).disabled(pending)
+
+struct ProfileRow: View {
+  let name
+  let label
+  let remove
+  let didRemove
+  @State var pending = false
+
+  func deleteProfile() async {
+    if (pending) { return }
+    pending = true
+    if (await remove(name)) { didRemove() }
+    else { pending = false }
+  }
+
+  var body: some View {
+    Element('details') {
+      Element('summary', { className: c.heading }) { Text(name) }
+      Element('button', { type: 'button', onClick: deleteProfile }) {
+        Text(label)
+      }.modifier(deleteAction(pending))
+    }.modifier(profileFolder)
+  }
+}
