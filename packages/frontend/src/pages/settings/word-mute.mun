@@ -1,0 +1,53 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { WordMuteInputs, WordMuteServices } from '../../hybrid/word-mute.js'
+import { MuteEditor } from './mute-editor.mun'
+
+function parseRules(text, invalidPattern) {
+  const rules = []
+  for (const line of text.split('\n').map(value => value.trim()).filter(Boolean)) {
+    const pattern = line.match(/^\/(.+)\/(.*)$/)
+    if (!pattern) {
+      rules.push(line.split(' '))
+      continue
+    }
+    try {
+      new RegExp(pattern[1], pattern[2])
+    } catch (error) {
+      invalidPattern(rules.length + 1, String(error))
+      return null
+    }
+    rules.push(line)
+  }
+  return rules
+}
+
+export function wordMuteView(inputs: WordMuteInputs, services: WordMuteServices): ViewGraphValue {
+  return WordMute(input: inputs, services: services)
+}
+
+struct WordMute: View {
+  let input
+  let services
+  @State var saved = input.initial
+  @State var draft = input.initial
+
+  func save() {
+    let rules = parseRules(draft, services.invalidPattern)
+    if (rules !== null) {
+      services.save(rules)
+      saved = draft
+    }
+  }
+
+  var body: some View {
+    Element('div', { className: '_gaps_m' }) {
+      MuteEditor(input: input, save: save, disabled: draft === saved, draft: $draft)
+    }
+  }
+}

@@ -1,0 +1,38 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element, Group, TextEditor } from '@mun-ui/core'
+import form from '../../components/form/mun-form.module.scss'
+import c from './mute-editor.module.scss'
+
+const ruleEditor = content => content.className(form.inputCore + ' ' + c.editor)
+const saveButton = disabled => content => content.className('_buttonPrimary ' + c.save).disabled(disabled)
+
+export struct MuteEditor: View {
+  let input
+  let save
+  let disabled
+  @Binding var draft: String
+
+  var body: some View {
+    Group {
+      Element('div', { className: '_selectable' }) {
+        Element('label') {
+          Text(input.heading)
+          TextEditor($draft).modifier(ruleEditor)
+        }
+        Element('div', { className: form.caption }) {
+          Text(input.description)
+          Element('br')
+          Text(input.description2)
+        }
+      }
+      Element('button', { type: 'button', onClick: save }) {
+        Element('i', { className: 'ti ti-device-floppy', 'aria-hidden': 'true' })
+        Text(' ' + input.save)
+      }.modifier(saveButton(disabled))
+    }
+  }
+}
