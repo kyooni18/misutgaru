@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { DatabaseStatsInputs } from '../../hybrid/database-stats.js'
+import c from './database.module.scss'
+
+export function databaseStatsView(inputs: DatabaseStatsInputs): ViewGraphValue {
+  return DatabaseStats(input: inputs)
+}
+
+struct DatabaseStats: View {
+  let input
+  var body: some View {
+    Element('dl', { className: '_spacer ' + c.root }) {
+      ForEach(input.rows, { id: row => row.name }) { row in
+        Element('div') {
+          Element('dt', { className: c.name }) { row.name }
+          Element('dd', { className: '_selectable ' + c.stats }) {
+            row.size + ' (' + row.count + ' recs)'
+          }
+        }.modifier(tableRow)
+      }
+    }
+  }
+}
+
+const tableRow = content => content.className(c.row)

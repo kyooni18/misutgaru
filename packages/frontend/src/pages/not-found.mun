@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { NotFoundInputs } from '../hybrid/not-found.js'
+import c from './not-found.module.scss'
+import { feedbackView } from '../components/global/MkFeedback.mun'
+
+export function notFoundView(inputs: NotFoundInputs): ViewGraphValue {
+  return NotFound(input: inputs)
+}
+
+struct NotFound: View {
+  let input
+  var body: some View {
+    Element('div') {
+      feedbackView(input, () => {})
+    }.modifier(centeredResult)
+  }
+}
+
+const centeredResult = content => content.className(c.root)

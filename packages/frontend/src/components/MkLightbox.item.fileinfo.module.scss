@@ -1,0 +1,20 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.root {
+	padding: 4px 14px;
+}
+
+.pre {
+	white-space: pre-wrap;
+}
+
+.root, .value { margin: 0; }
+
+.key {
+	font-size: 0.85em;
+	padding-bottom: 0.25em;
+	opacity: 0.75;
+}

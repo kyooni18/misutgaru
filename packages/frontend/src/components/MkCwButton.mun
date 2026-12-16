@@ -1,0 +1,28 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { CwButtonInputs } from '../hybrid/cw-button.js'
+import c from './MkCwButton.module.scss'
+
+export function cwButtonView(inputs: CwButtonInputs, toggle: () => void): ViewGraphValue {
+  return CwButton(input: inputs, toggle: toggle)
+}
+
+struct CwButton: View {
+  let input
+  let toggle
+  var body: some View {
+    Element('button', { type: 'button', 'aria-expanded': String(input.expanded), onClick: toggle }) {
+      Element('b') { Text(input.action) }
+      if (!input.expanded) {
+        Element('span', { className: c.label }) { Text(input.summary) }
+      }
+    }.modifier(disclosureButton)
+  }
+}
+
+const disclosureButton = content => content.className('_button ' + c.button)

@@ -1,0 +1,29 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.root {
+	--MI_SPACER-min: 16px;
+	--MI_SPACER-max: 32px;
+	margin: 0;
+}
+
+.row {
+	display: flex;
+	margin: 1em 0;
+}
+
+.name {
+	width: 30%;
+	padding-right: 8px;
+	overflow-wrap: anywhere;
+}
+
+.stats {
+	width: 70%;
+	margin: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

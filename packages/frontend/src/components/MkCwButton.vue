@@ -4,16 +4,17 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<MkButton rounded full small @click="toggle"><b>{{ modelValue ? i18n.ts._cw.hide : i18n.ts._cw.show }}</b><span v-if="!modelValue" :class="$style.label">{{ label }}</span></MkButton>
+<MunIsland :load="load" :inputs="inputs" @event="toggle" @error="report"/>
 </template>
 
 <script lang="ts" setup>
 import { computed } from 'vue';
-import * as Misskey from 'misskey-js';
+import type { CwButtonInputs } from '@/hybrid/cw-button.js';
+import MunIsland from '@/components/MunIsland.vue';
+import type * as Misskey from 'misskey-js';
 import type { PollEditorModelValue } from '@/components/MkPollEditor.types.js';
 import { concat } from '@/utility/array.js';
 import { i18n } from '@/i18n.js';
-import MkButton from '@/components/MkButton.vue';
 
 const props = defineProps<{
 	modelValue: boolean;
@@ -39,18 +40,12 @@ const label = computed(() => {
 function toggle() {
 	emit('update:modelValue', !props.modelValue);
 }
+
+const load = () => import('@/hybrid/cw-button.js').then(m => m.cwButton);
+const report = (error: unknown) => console.error('CwButton island failed', error);
+const inputs = computed<CwButtonInputs>(() => Object.freeze({
+	expanded: props.modelValue,
+	action: props.modelValue ? i18n.ts._cw.hide : i18n.ts._cw.show,
+	summary: label.value,
+}));
 </script>
-
-<style lang="scss" module>
-.label {
-	margin-left: 4px;
-
-	&::before {
-		content: '(';
-	}
-
-	&::after {
-		content: ')';
-	}
-}
-</style>

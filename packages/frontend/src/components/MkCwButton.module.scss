@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+.label {
+	margin-left: 4px;
+
+	&::before {
+		content: '(';
+	}
+
+	&::after {
+		content: ')';
+	}
+}
+
+.button {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 6px 12px;
+	font-size: 90%;
+	text-align: center;
+	background: var(--MI_THEME-buttonBg);
+	border-radius: 999px;
+	box-shadow: 0 0 0 1px var(--MI-hairline);
+	transition: background-color var(--MI-dur) var(--MI-easeOut);
+
+	&:hover, &:active { background: var(--MI_THEME-buttonHoverBg); }
+}

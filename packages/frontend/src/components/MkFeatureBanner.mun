@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and other misskey contributors
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { FeatureBannerInputs } from '../hybrid/feature-banner.js'
+import c from './MkFeatureBanner.module.scss'
+
+export function featureBannerView(inputs: FeatureBannerInputs): ViewGraphValue {
+  return FeatureBanner(input: inputs)
+}
+
+struct FeatureBanner: View {
+  let input
+  var body: some View {
+    Element('div') {
+      Element('img', { src: input.icon, alt: '', className: c.img })
+      Element('div', { className: c.text }) { Text(input.text) }
+    }.modifier(bannerTint(input.color))
+  }
+}
+
+const bannerTint = color => content => content.className(c.root).style({ '--banner-color': color })

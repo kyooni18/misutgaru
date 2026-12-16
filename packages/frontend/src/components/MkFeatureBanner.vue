@@ -4,40 +4,25 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div v-panel :class="$style.root">
-	<img :class="$style.img" :src="icon"/>
-	<div :class="$style.text">
-		<slot></slot>
-	</div>
-</div>
+<MunIsland v-panel style="border-radius: var(--MI-radius);" :load="load" :inputs="inputs" @error="report"/>
 </template>
 
-<script setup lang="ts">
-withDefaults(defineProps<{
+<script lang="ts" setup>
+import { computed } from 'vue';
+import type { FeatureBannerInputs } from '@/hybrid/feature-banner.js';
+import MunIsland from '@/components/MunIsland.vue';
+
+const props = defineProps<{
 	icon: string;
 	color: string;
-}>(), {
-});
+	text: string;
+}>();
+
+const load = () => import('@/hybrid/feature-banner.js').then(m => m.featureBanner);
+const report = (error: unknown) => console.error('FeatureBanner island failed', error);
+const inputs = computed<FeatureBannerInputs>(() => Object.freeze({
+	icon: props.icon,
+	color: props.color,
+	text: props.text,
+}));
 </script>
-
-<style module lang="scss">
-.root {
-	padding: 20px 24px;
-	text-align: center;
-	border-radius: var(--MI-radius);
-	background: linear-gradient(180deg, color(from v-bind(color) srgb r g b / 0.1), color(from v-bind(color) srgb r g b / 0));
-}
-
-.img {
-	display: block;
-	margin: 0 auto;
-	width: 40px;
-	aspect-ratio: 1;
-}
-
-.text {
-	margin-top: 12px;
-	font-size: 85%;
-	mix-blend-mode: luminosity;
-}
-</style>

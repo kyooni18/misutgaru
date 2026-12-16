@@ -1,0 +1,41 @@
+/*
+ * SPDX-FileCopyrightText: syuilo and misskey-project
+ * SPDX-License-Identifier: AGPL-3.0-only
+ */
+
+import { Element } from '@mun-ui/core'
+import type { ViewGraphValue } from '@mun-ui/core'
+import type { LightboxFileInfoInputs } from '../hybrid/lightbox-file-info.js'
+import c from './MkLightbox.item.fileinfo.module.scss'
+
+export function lightboxFileInfoView(inputs: LightboxFileInfoInputs): ViewGraphValue {
+  return LightboxFileInfo(input: inputs)
+}
+
+struct LightboxFileInfo: View {
+  let input
+  var body: some View {
+    Element('dl', { className: '_gaps_s ' + c.root }) {
+      if (input.filename != null) {
+        FileField(label: input.fileLabel, value: input.filename, multiline: false)
+      }
+      if (input.description != null) {
+        FileField(label: input.descriptionLabel, value: input.description, multiline: true)
+      }
+    }
+  }
+}
+
+const selectableValue = multiline => content => content.className('_selectable ' + c.value + (multiline ? ' ' + c.pre : ''))
+
+struct FileField: View {
+  let label
+  let value
+  let multiline
+  var body: some View {
+    Element('div') {
+      Element('dt', { className: c.key }) { Text(label) }
+      Element('dd') { Text(value) }.modifier(selectableValue(multiline))
+    }
+  }
+}
