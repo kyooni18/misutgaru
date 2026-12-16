@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Misutgaru contributors
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { controlMotion, motionEnabled, pressEvents } from "../../components/MkControlMotion.mun"
+import { controlMotion, pressEvents } from "../../components/MkControlMotion.mun"
 import { BlurProfile, ProgressiveBlur } from "@mun-ui/progressive-blur"
 import c from "./sidebar.module.scss"
 import { NavLabel } from "./nav-label.mun"
@@ -24,7 +24,7 @@ struct Sidebar: View {
     }) {
       Element("div", { className: c.identity }) {
         Element("div", { className: c.brand, "aria-hidden": "true" }) {
-          if !input.rail { Text("misutgaru") }
+          Element("span", { className: c.wordmark }) { Text("misutgaru") }
         }
         if user {
           Element("button", {
@@ -33,13 +33,11 @@ struct Sidebar: View {
             onClick: event => services.accountMenu(event.currentTarget),
           }) {
             Element("img", { className: c.avatar, src: user.avatarUrl, alt: "", decoding: "async" })
-            if !input.rail {
-              Element("span", { className: c.name }) {
-                Element("strong", {}) { Text(user.name) }
-                Element("span", {}) { Text("@" + user.username + "@" + user.host) }
-              }
-              Glyph(icon: "ti ti-chevron-down")
+            Element("span", { className: c.name }) {
+              Element("strong", {}) { Text(user.name) }
+              Element("span", {}) { Text("@" + user.username + "@" + user.host) }
             }
+            Glyph(icon: "ti ti-chevron-down")
           }
         }
         if input.collapsible {
@@ -70,7 +68,7 @@ struct Sidebar: View {
             onContextmenu: event => { event.preventDefault(); services.editSlots(event.currentTarget) },
           }) {
             Element("div", { className: c.groupTitle }) {
-              if !input.rail { Text(t.pinned) }
+              Element("span", { className: c.groupLabel }) { Text(t.pinned) }
               Element("button", {
                 type: "button", className: "_button " + c.edit, title: t.edit, "aria-label": t.edit,
                 onClick: event => services.editSlots(event.currentTarget),
@@ -100,14 +98,12 @@ struct Sidebar: View {
           title: t.note, "aria-label": t.note, "data-testid": "open-post-form", onClick: services.compose,
         }) {
           Glyph(icon: "ti ti-pencil")
-          if !input.rail { Text(t.note) }
+          Element("span", { className: c.composeLabel }) { Text(t.note) }
         }
           .scaleEffect(composing ? 0.97 : 1)
           .animation(controlMotion(composing), value: composing)
       }
     }
-      .frame({ width: input.drawer ? undefined : (input.rail ? 86 : 248), height: "100%" })
-      .animation(motionEnabled() ? Animation.spring(response: 0.34, dampingFraction: 0.9) : null, value: input.rail)
   }
 }
 
@@ -148,7 +144,10 @@ struct Destination: View {
       },
     }) {
       Glyph(icon: item.icon)
-      NavLabel(text: item.title, className: c.label, longClassName: c.labelLong)
+      NavLabel(text: item.title, className: c.label)
+      if !input.drawer {
+        NavLabel(text: item.title, className: c.railLabel, longClassName: c.labelLong)
+      }
       if item.indicated {
         Element("span", { className: c.badge, "aria-hidden": "true" }) {
           if item.count { Text(item.count) }

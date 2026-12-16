@@ -12,13 +12,11 @@
 	height: 100%;
 	color: var(--MI_THEME-navFg, var(--MI_THEME-fg));
 	--sidebar-base: var(--MI_THEME-navBg);
-	background: var(--sidebar-base);
+	background: radial-gradient(ellipse 85% 110px at 72% 88px, color-mix(in srgb, var(--MI_THEME-renote) 12%, transparent), transparent), var(--sidebar-base);
 	overflow: hidden;
 }
 .drawer { --sidebar-base: transparent; }
-.root:not(.rail) {
-	background: radial-gradient(ellipse 85% 110px at 72% 88px, color-mix(in srgb, var(--MI_THEME-renote) 12%, transparent), transparent), var(--sidebar-base);
-}
+
 .brand {
 	--scene-width: 100%;
 	grid-column: 1 / -1;
@@ -190,9 +188,8 @@
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 
 }
-// Full/compact toggle: beside the account in the full sidebar, under it in the rail.
+// Beside the account when expanded, below it in the rail.
 .collapse {
-	grid-column: 2;
 	display: grid;
 	place-items: center;
 	width: 34px;
@@ -201,59 +198,136 @@
 	color: var(--MI_THEME-fgTransparentWeak);
 	&:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 }
-.rail .identity { grid-template-columns: minmax(0, 1fr); }
-.rail .collapse { grid-column: 1; justify-self: center; margin-top: 4px; }
 .preview { width: 100%; height: 100%; border-radius: 20px; }
 @media (hover: hover) {
 	.root button:hover:not(.compose, [aria-current]), .preview:hover { background: var(--MI-hairlineStrong); }
 	.compose:hover { filter: brightness(1.06); }
 }
-.rail {
-	--gutter: 8px;
+
+// Keep a single, interruptible layout transition. The nav owns its actual
+// width, so its edge and the neighboring page move together without scaling.
+.root:not(.drawer) {
+	--slide: var(--MI-motion-duration-layout, 240ms) var(--MI-easeOut);
+	--fade: var(--MI-durFast) var(--MI-easeOut);
+	width: 248px;
+	overflow: clip;
+	transition: width var(--slide);
+
+	.identity {
+		position: relative;
+		grid-template-columns: minmax(0, 1fr);
+		height: 158px;
+		grid-template-rows: auto 54px;
+		align-content: start;
+	}
+
 	.brand {
+		--scene-width: 248px;
 		aspect-ratio: auto;
-		height: 64px;
-		--scene-width: 164px;
+		height: 96px;
+		padding: 20px 16px 0;
+		transition: height var(--slide);
 	}
-	.links { scrollbar-width: none; }
-	.account, .groupTitle { justify-content: center; padding-inline: 0; }
+
+	.account {
+		width: calc(100% - 38px);
+		overflow: hidden;
+		transition: width var(--slide), padding var(--slide);
+	}
+
+	.collapse {
+		position: absolute;
+		inset-inline-end: 10px;
+		bottom: 10px;
+		transition: inset-inline-end var(--slide), bottom var(--slide);
+	}
+
+	.wordmark, .name, .account > i, .groupLabel, .composeLabel, .label {
+		white-space: nowrap;
+		transition: opacity var(--fade);
+	}
+
+	.links { overflow-x: hidden; }
 	.destination {
-		flex-direction: column;
-		justify-content: center;
-		gap: 4px;
-		padding: 9px 2px;
-		font-size: 11px;
-		text-align: center;
-		i { font-size: 17px; }
+		min-height: 52px;
+		> i {
+			font-size: 17px;
+			flex: none;
+			transition: transform var(--slide);
+		}
 	}
-	.label {
-		// Long names ("Notifications", German "Benachrichtigungen") hyphenate onto
-		// a second line rather than losing their ending to an ellipsis.
+
+	.label, .groupLabel { overflow: hidden; text-overflow: ellipsis; }
+	.groupTitle { padding: 0; transition: padding var(--slide); }
+	.groupLabel { padding-inline-start: 14px; }
+
+	.railLabel {
+		position: absolute;
+		inset-inline: 0;
+		top: 26px;
+		max-width: 66px;
+		margin: auto;
+		text-align: center;
+		font-size: 11px;
+		line-height: 1.15;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
-		max-width: 100%;
 		overflow: hidden;
 		hyphens: auto;
-		overflow-wrap: break-word;
-		line-height: 1.15;
+		overflow-wrap: anywhere;
+		opacity: 0;
+		transition: opacity var(--fade);
 	}
-	// A single word too long for two lines at 11px (German
-	// "Benachrichtigungen"): a smaller size keeps it whole instead of clamping.
+
 	.labelLong { font-size: 9.5px; }
-	.badge { position: absolute; top: 2px; inset-inline-end: 4px; }
-	.compose { width: 48px; height: 48px; margin-inline: auto; }
+	.badge {
+		position: absolute;
+		inset-inline-end: 10px;
+		top: 50%;
+		translate: 0 -50%;
+		transition: inset-inline-end var(--slide), top var(--slide), translate var(--slide);
+	}
+	.destination:has(.badge) .label { padding-inline-end: 32px; }
+	.compose {
+		overflow: hidden;
+		margin-inline: auto;
+		transition: width var(--slide), gap var(--slide);
+	}
+	.composeLabel { max-width: 100%; transition: max-width var(--slide), opacity var(--fade); }
+
+	&.rail {
+		width: 86px;
+		.brand { height: 56px; }
+		.account { width: 100%; padding-inline-start: 14px; }
+		.collapse { inset-inline-end: 26px; bottom: 2px; }
+		.links { scrollbar-width: none; }
+		.wordmark, .name, .account > i, .groupLabel, .composeLabel, .label { opacity: 0; }
+		.destination > i { transform: translate(calc(19px - 50%), -11px); }
+		.railLabel { opacity: 1; transition-delay: var(--MI-durFast); }
+		.badge { top: 0; inset-inline-end: 0; translate: 0 0; }
+		.groupTitle { padding-inline-end: 11px; }
+		.compose { width: 48px; gap: 0; }
+		.composeLabel { max-width: 0; }
+	}
 }
 
-// Expand/collapse: the frame springs its width while the contents keep the
-// width of the layout they are switching to, pinned to the leading edge. So
-// nothing reflows mid-spring (labels breaking letter by letter, the brand
-// changing height, rail icons sliding); the frame just uncovers or covers it,
-// and sidebar-flip.ts glides each child from its old place to its new one.
-.root:not(.drawer) {
-	overflow: clip;
-	grid-template-columns: var(--layout-width);
-	--layout-width: 248px;
-	&.rail { --layout-width: 86px; }
+.drawer {
+	.brand { aspect-ratio: auto; height: clamp(80px, 26vw, 108px); padding-top: 18px; }
+	.destination { min-height: 50px; }
+	.destination > i { font-size: 19px; }
+	.destination[aria-current] {
+		background: color-mix(in srgb, currentColor 8%, transparent);
+	}
+	.identity .edit { background: var(--MI_THEME-buttonBg); }
 }
-.root:not(.drawer, .rail) .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-height: 480px) {
+	.drawer .brand { display: none; }
+	.drawer .identity { padding-top: 6px; }
+	.drawer .links { padding-top: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.root:not(.drawer), .root:not(.drawer) * { transition: none !important; }
+}

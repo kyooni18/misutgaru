@@ -4,12 +4,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<MunIsland ref="island" :class="[$style.host, { [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
+<MunIsland :class="[$style.host, { [$style.drawer]: asDrawer }]" :inputs="inputs" :services="services" :load="load" @error="report"/>
 </template>
 
 <script lang="ts" setup>
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { flipLayout } from './sidebar-flip.js';
+import { computed, ref } from 'vue';
 import type { SidebarInputs, SidebarServices } from '@/hybrid/sidebar.js';
 import MunIsland from '@/components/MunIsland.vue';
 import * as os from '@/os.js';
@@ -43,17 +42,7 @@ const services = Object.freeze<SidebarServices>({
 	},
 });
 
-const island = useTemplateRef<{ $el: Element } | null>('island');
 const rail = computed(() => !props.asDrawer && (shellTier.value === 'rail' ? !railExpanded.value : store.r.menuDisplay.value === 'sideIcon'));
-// Icons, labels and the brand glide from their rail places to their full ones
-// (and back) while the frame springs its width, instead of jumping.
-watch(rail, () => {
-	const root = (island.value?.$el as HTMLElement | undefined) ?? null;
-	if (root == null || !prefer.s.animation) return;
-	const play = flipLayout(root);
-	void nextTick(() => requestAnimationFrame(play));
-}, { flush: 'pre' });
-
 const inputs = computed<SidebarInputs>(() => {
 	const path = router.currentRoute.value.path;
 	const section = timelineSection(path);
@@ -83,14 +72,14 @@ const inputs = computed<SidebarInputs>(() => {
 <style module lang="scss">
 .host {
 	box-sizing: border-box;
-	// The Mün view animates its own width between rail (86px) and full (248px).
+	// Follow the actual nav width so the content edge stays attached.
 	width: auto;
 	padding-inline-start: env(safe-area-inset-left, 0px);
 	flex: none;
 	height: 100%;
 }
 .drawer {
-	width: min(90vw, 336px);
+	width: 100%;
 	padding: env(safe-area-inset-top) 0 0 env(safe-area-inset-left);
 }
 </style>

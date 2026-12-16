@@ -100,3 +100,9 @@
 	.compose .icon { border: 1px solid ButtonText; }
 	.mark { background: Highlight; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+	.tab { transition: color var(--MI-durFast) var(--MI-easeOut); }
+	.tab:not(.compose) .icon { transition: translate var(--MI-dur) var(--MI-easeOut); }
+	.tab:is([aria-current], [aria-expanded=true]) .icon { translate: 0 -1px; }
+}

@@ -62,6 +62,8 @@ const services: BottomNavServices = Object.freeze({
 const hostEl = useTemplateRef<{ $el?: Element }>('hostEl');
 let observer: ResizeObserver | null = null;
 onMounted(() => {
+	// Warm the drawer chunk on compact screens so the first slide has content.
+	void import('@/hybrid/sidebar.js').catch(report);
 	const el = hostEl.value?.$el;
 	const set = (height: number) => window.document.body.style.setProperty('--MI-minBottomSpacing', `${Math.ceil(height)}px`);
 	if (el instanceof HTMLElement) {

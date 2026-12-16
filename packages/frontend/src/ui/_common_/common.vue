@@ -25,9 +25,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 	:leaveActiveClass="prefer.s.animation ? $style.transition_menuDrawer_leaveActive : ''"
 	:enterFromClass="prefer.s.animation ? $style.transition_menuDrawer_enterFrom : ''"
 	:leaveToClass="prefer.s.animation ? $style.transition_menuDrawer_leaveTo : ''"
+	@afterLeave="drawerMounted = false"
 >
-	<div v-if="drawerMenuShowing" ref="drawer" :class="$style.menuDrawer" role="dialog" aria-modal="true" :aria-label="i18n.ts.navbar" tabindex="-1" @keydown.tab="cycleFocus" @keydown.esc.stop="drawerMenuShowing = false">
-		<XSidebar style="height: 100%;" :asDrawer="true" @navigate="drawerMenuShowing = false" @widgets="drawerMenuShowing = false; widgetsShowing = true"/>
+	<div v-show="drawerMenuShowing" ref="drawer" :inert="!drawerMenuShowing" :class="$style.menuDrawer" role="dialog" aria-modal="true" :aria-label="i18n.ts.navbar" tabindex="-1" @keydown.tab="cycleFocus" @keydown.esc.stop="drawerMenuShowing = false">
+		<XSidebar v-if="drawerMounted" :asDrawer="true" @navigate="drawerMenuShowing = false" @widgets="drawerMenuShowing = false; widgetsShowing = true"/>
 	</div>
 </Transition>
 
@@ -108,11 +109,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { defineAsyncComponent, ref, TransitionGroup, useTemplateRef, watch } from 'vue';
+import { defineAsyncComponent, nextTick, ref, TransitionGroup, useTemplateRef, watch } from 'vue';
 import * as Misskey from 'misskey-js';
+import { isSafeMode } from '@@/js/config.js';
 import { swInject } from './sw-inject.js';
 import XNotification from './notification.vue';
-import { isSafeMode } from '@@/js/config.js';
 import { popups } from '@/os.js';
 import { unisonReload } from '@/utility/unison-reload.js';
 import { miLocalStorage } from '@/local-storage.js';
@@ -150,14 +151,25 @@ function cycleFocus(event: KeyboardEvent) {
 	}
 }
 
+// Vue unmounts v-if children at the start of leave. Keep the island alive
+// until the panel is off screen, including when a leave is interrupted.
+const drawerMounted = ref(!!drawerMenuShowing.value);
+watch(drawerMenuShowing, showing => {
+	if (showing) drawerMounted.value = true;
+});
 const drawer = useTemplateRef('drawer');
 const widgetsDrawer = useTemplateRef('widgetsDrawer');
-watch([drawer, widgetsDrawer], ([menu, widgets], _, cleanup) => {
+watch([() => drawerMenuShowing.value ? drawer.value : null, widgetsDrawer], ([menu, widgets], _, cleanup) => {
 	const panel = widgets ?? menu;
 	if (!panel) return;
 	const trigger = window.document.activeElement;
-	panel.focus({ preventScroll: true });
+	// v-show updates display in a post-render hook, after this watcher.
+	let active = true;
+	void nextTick(() => {
+		if (active) panel.focus({ preventScroll: true });
+	});
 	cleanup(() => {
+		active = false;
 		if (trigger instanceof HTMLElement && (panel.contains(window.document.activeElement) || window.document.activeElement === window.document.body)) {
 			trigger.focus({ preventScroll: true });
 		}
@@ -211,8 +223,8 @@ if ($i) {
 </script>
 
 <style lang="scss" module>
-.transition_menuDrawerBg_enterActive { transition: opacity 180ms ease-out; }
-.transition_menuDrawerBg_leaveActive { transition: opacity 140ms ease-in; }
+.transition_menuDrawerBg_enterActive { transition: opacity var(--MI-motion-duration-surface-enter, 280ms) var(--MI-easeOut); }
+.transition_menuDrawerBg_leaveActive { transition: opacity var(--MI-motion-duration-surface-leave, 200ms) ease-out; }
 .transition_menuDrawerBg_enterFrom,
 .transition_menuDrawerBg_leaveTo { opacity: 0; }
 
@@ -240,12 +252,12 @@ if ($i) {
 .transition_menuDrawer_enterActive,
 .transition_widgetsDrawer_enterActive {
 	will-change: transform;
-	transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1);
+	transition: transform var(--MI-motion-duration-surface-enter, 280ms) var(--MI-easeOut);
 }
 .transition_menuDrawer_leaveActive,
 .transition_widgetsDrawer_leaveActive {
 	will-change: transform;
-	transition: transform 160ms cubic-bezier(0.4, 0, 1, 1);
+	transition: transform var(--MI-motion-duration-surface-leave, 200ms) cubic-bezier(.4, 0, .6, 1);
 	pointer-events: none;
 }
 .transition_menuDrawer_enterFrom,
@@ -253,7 +265,7 @@ if ($i) {
 .transition_widgetsDrawer_enterFrom,
 .transition_widgetsDrawer_leaveTo {
 	// Use the panel width: the widgets drawer is wider than the navigation drawer.
-	transform: translateX(-100%);
+	transform: translate3d(-100%, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -288,6 +300,7 @@ if ($i) {
 }
 
 .menuDrawer {
+	width: min(calc(100vw - 44px), 336px);
 	position: fixed;
 	top: 0;
 	left: 0;
