@@ -26,9 +26,14 @@ const report = (error: unknown) => console.error('DatabaseStats island failed', 
 
 async function databasePromiseFactory(): Promise<DatabaseStatsInputs> {
 	const stats = await misskeyApi('admin/get-table-stats');
-	const rows = Object.entries(stats)
-		.sort((a, b) => b[1].size - a[1].size)
-		.map(([name, table]) => Object.freeze({ name, size: bytes(table.size), count: number(table.count) }));
+	const tables = Object.entries(stats).sort((a, b) => b[1].size - a[1].size);
+	const largest = tables[0]?.[1].size ?? 0;
+	const rows = tables.map(([name, table]) => Object.freeze({
+		name,
+		size: bytes(table.size),
+		count: number(table.count),
+		relativeSize: largest > 0 ? table.size / largest : 0,
+	}));
 	return Object.freeze({ rows: Object.freeze(rows) });
 }
 

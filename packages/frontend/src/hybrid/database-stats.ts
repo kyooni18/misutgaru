@@ -6,7 +6,7 @@ import { databaseStatsView } from '../pages/admin/database.mun';
 import { defineMunIsland } from './mun-island.js';
 
 export interface DatabaseStatsInputs extends Record<string, unknown> {
-	readonly rows: readonly { readonly name: string; readonly size: string; readonly count: string }[];
+	readonly rows: readonly { readonly name: string; readonly size: string; readonly count: string; readonly relativeSize: number }[];
 }
 
 export const databaseStats = defineMunIsland<DatabaseStatsInputs>(inputs => databaseStatsView(inputs));

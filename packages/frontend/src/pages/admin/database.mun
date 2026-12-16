@@ -20,7 +20,11 @@ struct DatabaseStats: View {
         Element('div') {
           Element('dt', { className: c.name }) { row.name }
           Element('dd', { className: '_selectable ' + c.stats }) {
-            row.size + ' (' + row.count + ' recs)'
+            Element('span', { className: c.count }) { row.count + ' recs' }
+            Element('strong', { className: c.size }) { row.size }
+            Element('span', { className: c.track, 'aria-hidden': 'true' }) {
+              Element('span', { className: c.fill, style: { width: (row.relativeSize * 100) + '%' } })
+            }
           }
         }.modifier(tableRow)
       }

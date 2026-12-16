@@ -18,9 +18,10 @@ struct CwButton: View {
   var body: some View {
     Element('button', { type: 'button', 'aria-expanded': String(input.expanded), onClick: toggle }) {
       Element('b') { Text(input.action) }
-      if (!input.expanded) {
+      if (!input.expanded && input.summary) {
         Element('span', { className: c.label }) { Text(input.summary) }
       }
+      Element('i', { className: 'ti ti-chevron-down ' + c.arrow, 'aria-hidden': 'true' })
     }.modifier(disclosureButton)
   }
 }

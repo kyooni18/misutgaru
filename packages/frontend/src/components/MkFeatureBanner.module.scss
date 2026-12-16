@@ -4,21 +4,24 @@
  */
 
 .root {
-	padding: 20px 24px;
-	text-align: center;
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 16px clamp(16px, 4%, 24px);
 	border-radius: var(--MI-radius);
-	background: linear-gradient(180deg, color(from var(--banner-color) srgb r g b / 0.1), color(from var(--banner-color) srgb r g b / 0));
+	background: color-mix(in srgb, var(--banner-color) 5%, transparent);
 }
 
 .img {
-	display: block;
-	margin: 0 auto;
-	width: 40px;
-	aspect-ratio: 1;
+	flex: none;
+	width: 36px;
+	height: 36px;
+	object-fit: contain;
 }
 
 .text {
-	margin-top: 12px;
-	font-size: 85%;
-	mix-blend-mode: luminosity;
+	line-height: 1.6;
+	font-size: 0.95em;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
 }

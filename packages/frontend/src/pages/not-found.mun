@@ -7,19 +7,35 @@ import { Element } from '@mun-ui/core'
 import type { ViewGraphValue } from '@mun-ui/core'
 import type { NotFoundInputs } from '../hybrid/not-found.js'
 import c from './not-found.module.scss'
-import { feedbackView } from '../components/global/MkFeedback.mun'
 
-export function notFoundView(inputs: NotFoundInputs): ViewGraphValue {
-  return NotFound(input: inputs)
+export function notFoundView(inputs: NotFoundInputs, home: () => void): ViewGraphValue {
+  return NotFound(input: inputs, home: home)
 }
 
 struct NotFound: View {
   let input
+  let home
   var body: some View {
     Element('div') {
-      feedbackView(input, () => {})
+      if (input.image) {
+        Element('img', { className: c.art, src: input.image, alt: '', draggable: false })
+      } else {
+        Element('i', { className: 'ti ti-zoom-question ' + c.icon, 'aria-hidden': 'true' })
+      }
+      Element('h1', { className: c.title }) { Text(input.title) }
+      Element('p', { className: c.message, role: 'status' }) { Text(input.text) }
+      Element('a', { href: '/', className: c.home, onClick: event => followHome(event, home) }) {
+        Element('i', { className: 'ti ti-home', 'aria-hidden': 'true' })
+        Text(input.home)
+      }
     }.modifier(centeredResult)
   }
+}
+
+function followHome(event, home) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  home()
 }
 
 const centeredResult = content => content.className(c.root)

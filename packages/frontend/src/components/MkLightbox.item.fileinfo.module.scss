@@ -4,17 +4,26 @@
  */
 
 .root {
-	padding: 4px 14px;
+	margin: 0;
+	padding: 6px 14px;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+.key {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.85em;
+	font-weight: 600;
+}
+
+.value {
+	margin: 4px 0 0;
+	line-height: 1.5;
 }
 
 .pre {
 	white-space: pre-wrap;
-}
-
-.root, .value { margin: 0; }
-
-.key {
-	font-size: 0.85em;
-	padding-bottom: 0.25em;
-	opacity: 0.75;
+	unicode-bidi: plaintext;
 }

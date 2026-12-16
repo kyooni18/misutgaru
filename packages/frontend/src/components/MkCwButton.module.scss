@@ -3,29 +3,37 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-.label {
-	margin-left: 4px;
-
-	&::before {
-		content: '(';
-	}
-
-	&::after {
-		content: ')';
-	}
-}
-
 .button {
-	display: block;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	gap: 2px 8px;
 	width: 100%;
+	min-height: 40px;
 	box-sizing: border-box;
-	padding: 6px 12px;
+	padding: 8px 32px;
 	font-size: 90%;
-	text-align: center;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 	background: var(--MI_THEME-buttonBg);
-	border-radius: 999px;
-	box-shadow: 0 0 0 1px var(--MI-hairline);
-	transition: background-color var(--MI-dur) var(--MI-easeOut);
+	border-radius: var(--MI-radius);
+	@media (prefers-reduced-motion: no-preference) {
+		transition: background-color var(--MI-dur) var(--MI-easeOut);
+	}
 
 	&:hover, &:active { background: var(--MI_THEME-buttonHoverBg); }
+	&:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+	&[aria-expanded='true'] .arrow { transform: rotate(180deg); }
+}
+
+.label { font-variant-numeric: tabular-nums; }
+
+.arrow {
+	position: absolute;
+	inset-inline-end: 12px;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: transform var(--MI-dur) var(--MI-easeOut);
+	}
 }

@@ -34,7 +34,10 @@ struct FileField: View {
   let multiline
   var body: some View {
     Element('div') {
-      Element('dt', { className: c.key }) { Text(label) }
+      Element('dt', { className: c.key }) {
+        Element('i', { className: multiline ? 'ti ti-align-left' : 'ti ti-file', 'aria-hidden': 'true' })
+        Text(label)
+      }
       Element('dd') { Text(value) }.modifier(selectableValue(multiline))
     }
   }
