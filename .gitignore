@@ -92,3 +92,7 @@ vite.config.local-dev.ts.timestamp-*
 
 # Mün checkout (its own git repo: https://github.com/kyooni18/Mun.git)
 /packages/modules/Mun/
+
+# Local tool state and browser automation captures (may contain personal data)
+/.yeet/
+/.playwright-cli/
